@@ -101,8 +101,9 @@ export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
   { key: "foundMoney", tone: "pos", weight: 4, denar: 4 },
 ] as const;
 
-/** Haftada malzeme olayı olasılığı (nadir). Olduğunda 1 olumsuz + 1 olumlu birlikte gelir (denge). */
-export const MATERIAL_WEEK_CHANCE = 0.22;
+/** Haftada malzeme olayı olasılığı. Olduğunda 1 olumsuz (kırılma) + 1 olumlu (harçlık) birlikte gelir (denge).
+ *  Beta canlılığı için 0.22→0.40 (kullanıcı 29.11): ~her 2-3 haftada bir kırılma + harçlık görünür. */
+export const MATERIAL_WEEK_CHANCE = 0.4;
 
 /** Bir hafta: olasılıkla (nadir) 1 olumsuz (kırılma/yıpranma) + 1 olumlu (harçlık/hediye) malzeme olayı. */
 export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEvent[] {
@@ -119,7 +120,7 @@ export interface GearOffer {
   discountPct: number; // 30/40/50
   expiresDay: number; // bu dünya gününe kadar geçerli (dahil)
 }
-export const OFFER_WEEK_CHANCE = 0.2; // haftada ~1/5 fırsat çıkar
+export const OFFER_WEEK_CHANCE = 0.35; // beta canlılığı: ~haftada 1/3 fırsat çıkar (kullanıcı 29.11, 0.20→0.35)
 
 /** Bir hafta: olasılıkla, oyuncunun silahına uygun RASTGELE bir parça için süreli indirim teklifi (her malzeme). */
 export function rollOffer(rng: SeededRng, weapon: Weapon, currentDay: number, gender?: Gender): GearOffer | null {
