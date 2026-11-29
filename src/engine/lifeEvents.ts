@@ -1,7 +1,8 @@
 /**
  * Hayat Olayları (Event) Motoru — Dilim 3 (docs/EKIPMAN_VE_OLAYLAR.md §5). Bir çocuk→genç sporcunun
- * kariyerinde ~haftada 2 küçük olay yaşanır (psikoloji). Deterministik (seeded), etkiler KÜÇÜK (sık çıkar),
- * olumlu/olumsuz dengeli. 3-1: yalnız psikoloji; malzeme olayları + fırsat teklifleri sonraki dilimler.
+ * kariyerinde ~haftada 1 küçük olay yaşanır (psikoloji; kullanıcı 29.11: 2→1). Deterministik (seeded),
+ * etkiler KÜÇÜK. Ton (olumlu/olumsuz) haftaya göre rng ile ~%50 → uzun vadede dengeli. 3-1: yalnız psikoloji;
+ * malzeme olayları + fırsat teklifleri sonraki dilimler.
  */
 import { clamp } from "./domain";
 import type { Gender, Weapon } from "./domain";
@@ -9,7 +10,7 @@ import type { SeededRng } from "./probability";
 import type { Psychology } from "./psychology";
 import { itemsForWeapon } from "./equipment";
 
-export const EVENTS_PER_WEEK = 2;
+export const EVENTS_PER_WEEK = 1;
 
 export interface LifeEvent {
   key: string; // i18n: event.<key>
@@ -61,14 +62,17 @@ function pickWeighted<T extends { weight: number }>(rng: SeededRng, pool: readon
 }
 
 /**
- * Bir haftanın olayları: DENGE için **1 olumlu + 1 olumsuz** (yaş kapısına uyanlar içinden, ağırlıklı, deterministik).
- * Böylece oyuncu hep kötü olaylardan yılıp bırakmaz. Bir taraf boşsa (yaş) yalnız diğeri gelir.
+ * Bir haftanın TEK psikoloji olayı (kullanıcı 29.11: 2→1/hafta). Ton (olumlu/olumsuz) rng ile ~%50/%50 seçilir
+ * → her hafta tek olay ama uzun vadede dengeli (oyuncu hep kötüden yılmaz). Yaş kapısı seçilen tonu boşaltırsa
+ * diğer tondan alınır. Ağırlıklı + deterministik (oyuncu+hafta tohumu).
  */
 export function rollWeeklyEvents(rng: SeededRng, age: number): LifeEvent[] {
   const fits = (e: LifeEvent) => (e.minAge == null || age >= e.minAge) && (e.maxAge == null || age <= e.maxAge);
-  const pos = pickWeighted(rng, LIFE_EVENTS.filter((e) => e.tone === "pos" && fits(e)));
-  const neg = pickWeighted(rng, LIFE_EVENTS.filter((e) => e.tone === "neg" && fits(e)));
-  return [pos, neg].filter((e): e is LifeEvent => e != null);
+  const primary = rng.next() < 0.5 ? "pos" : "neg";
+  const pick =
+    pickWeighted(rng, LIFE_EVENTS.filter((e) => e.tone === primary && fits(e))) ??
+    pickWeighted(rng, LIFE_EVENTS.filter((e) => e.tone !== primary && fits(e)));
+  return pick ? [pick] : [];
 }
 
 // ——— Malzeme olayları (Dilim 3-2): kırılma/yıpranma (olumsuz) + harçlık/hediye (olumlu). DENGE: olunca 1 neg + 1 pos.
@@ -102,8 +106,8 @@ export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
 ] as const;
 
 /** Haftada malzeme olayı olasılığı. Olduğunda 1 olumsuz (kırılma) + 1 olumlu (harçlık) birlikte gelir (denge).
- *  Beta canlılığı için 0.22→0.40 (kullanıcı 29.11): ~her 2-3 haftada bir kırılma + harçlık görünür. */
-export const MATERIAL_WEEK_CHANCE = 0.4;
+ *  Beta canlılığı için %50 (kullanıcı 29.11): ortalama ~her 2 haftada bir kırılma + harçlık görünür. */
+export const MATERIAL_WEEK_CHANCE = 0.5;
 
 /** Bir hafta: olasılıkla (nadir) 1 olumsuz (kırılma/yıpranma) + 1 olumlu (harçlık/hediye) malzeme olayı. */
 export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEvent[] {
@@ -120,7 +124,7 @@ export interface GearOffer {
   discountPct: number; // 30/40/50
   expiresDay: number; // bu dünya gününe kadar geçerli (dahil)
 }
-export const OFFER_WEEK_CHANCE = 0.35; // beta canlılığı: ~haftada 1/3 fırsat çıkar (kullanıcı 29.11, 0.20→0.35)
+export const OFFER_WEEK_CHANCE = 0.5; // beta canlılığı: %50 (kullanıcı 29.11) → ortalama ~2 haftada 1 fırsat
 
 /** Bir hafta: olasılıkla, oyuncunun silahına uygun RASTGELE bir parça için süreli indirim teklifi (her malzeme). */
 export function rollOffer(rng: SeededRng, weapon: Weapon, currentDay: number, gender?: Gender): GearOffer | null {

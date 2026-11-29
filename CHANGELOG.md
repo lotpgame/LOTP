@@ -9,11 +9,14 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
-### Değişti (29.11 — Olay sıklığı artırıldı (beta canlılığı))
-- Hayat/malzeme olayları haftada ~1 oyun haftası geçince işliyor (1 oyun günü = 1 gerçek gün). Malzeme olayı
-  (silah kırılma + harçlık birlikte) çok nadirdi → betada test eden oyuncular hiç görmüyordu. **Orta artış** (kullanıcı 29.11):
-  `MATERIAL_WEEK_CHANCE` 0.22→**0.40** (~her 2-3 haftada kırılma + harçlık), `OFFER_WEEK_CHANCE` 0.20→**0.35** (daha sık
-  süreli indirim). Psikoloji olayları (2/hafta) zaten her hafta geliyordu (Kariyer Günlüğü'nde). Denge sonradan ayarlanabilir.
+### Değişti (29.11 — Olay sıklığı ayarlandı (beta canlılığı))
+- Olaylar haftalık işliyor (1 oyun günü = 1 gerçek gün). Malzeme olayı (silah kırılma + harçlık birlikte) çok
+  nadirdi → betada test eden oyuncular hiç görmüyordu. Kullanıcı 29.11 ayarı:
+  - **Malzeme** `MATERIAL_WEEK_CHANCE` 0.22→**0.50** (ortalama ~2 haftada bir kırılma + harçlık).
+  - **Fırsat/indirim** `OFFER_WEEK_CHANCE` 0.20→**0.50** (ortalama ~2 haftada bir süreli indirim).
+  - **Psikoloji olayı** 2/hafta → **1/hafta** (`EVENTS_PER_WEEK` 2→1; `rollWeeklyEvents` artık tek olay döndürür,
+    ton rng ile ~%50 olumlu/olumsuz → uzun vadede dengeli). Test güncellendi.
+  - Denge sonradan tek satır ayarlanabilir.
 
 ### Düzeltildi (26.11 — Asılı kalan canlı turnuvalar + eksik klasmanlar)
 - **Kök hata:** Canlı turnuva yalnız SAYFASI yüklenince ilerliyordu (`tickLiveTournament`). İzleyen kimse

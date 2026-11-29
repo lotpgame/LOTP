@@ -344,13 +344,21 @@ describe("Malzeme çantası (equipmentState)", () => {
 });
 
 describe("Hayat Olayları (Dilim 3-1)", () => {
-  it("haftada 1 olumlu + 1 olumsuz (denge), deterministik, yaş kapılı", () => {
+  it("haftada 1 olay (tek), deterministik, uzun vadede dengeli, yaş kapılı", () => {
     const a = rollWeeklyEvents(createRng("w1"), 14);
     const b = rollWeeklyEvents(createRng("w1"), 14);
     expect(a).toEqual(b); // deterministik
-    expect(a.length).toBe(2);
-    expect(a.filter((e) => e.tone === "pos").length).toBe(1);
-    expect(a.filter((e) => e.tone === "neg").length).toBe(1);
+    expect(a.length).toBe(1); // kullanıcı 29.11: haftada TEK olay
+    // Uzun vadede denge: 100 haftada hem olumlu hem olumsuz çıkar (hep tek ton değil)
+    let pos = 0;
+    let neg = 0;
+    for (let i = 0; i < 100; i++) {
+      const e = rollWeeklyEvents(createRng(`bal${i}`), 14)[0];
+      if (e?.tone === "pos") pos++;
+      else if (e?.tone === "neg") neg++;
+    }
+    expect(pos).toBeGreaterThan(0);
+    expect(neg).toBeGreaterThan(0);
     // Yaş kapısı: 8 yaşında examWeek (minAge 10) ve growthSpurt (minAge 12) çıkmaz
     for (let i = 0; i < 50; i++) {
       for (const e of rollWeeklyEvents(createRng(`y${i}`), 8)) {
