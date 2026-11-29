@@ -226,7 +226,7 @@ import {
 } from "@/engine/environment";
 import { BASE_COACH_SKILL, BASE_FACILITY, computeFacility, decideCoachUpgrade } from "@/engine/club";
 import { applyKitPurchase, applyMatchWear, applyRestAging, damageActive, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
-import { applyEventsToPsych, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
+import { applyEventsToPsych, BIRTHDAY_DENAR, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
 import { AD_REWARD, adReadyAtMs, canWatchAd, watchAd, type AdState } from "@/engine/ads";
 import { appendLedger, encodeLedger, entriesForWeek, parseLedger, totals as ledgerTotals, type LedgerEntry } from "@/engine/ledger";
 import { planWeaponChange, canChangeWeaponThisSeason, WEAPON_CHANGE_SHARPNESS } from "@/engine/weaponChange";
@@ -2047,16 +2047,29 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   const toWeek = Math.floor(d / DAYS_PER_MONTH);
   const weekEvents: { key: string }[] = [];
   const matEvents: MaterialEvent[] = [];
+  const birthdayKeys: string[] = []; // doğum günü ("Sen yokken" özetinde de görünsün — yılda 1, özel)
+  let harclik = 0;
   for (let w = Math.max(fromWeek, toWeek - 8); w < toWeek; w++) {
     const wDay = w * DAYS_PER_MONTH + (DAYS_PER_MONTH - 1); // haftanın son günü (günlükte gösterim tarihi)
+    // Psikoloji: haftada 1 olay (ton rng ile olumlu/olumsuz).
     for (const ev of rollWeeklyEvents(createRng(`events:${human.id}:${w}`), cur.age)) {
       weekEvents.push({ key: ev.key });
-      diaryDays.push({ day: wDay, kind: "event", key: ev.key }); // psikoloji olayı
+      diaryDays.push({ day: wDay, kind: "event", key: ev.key });
     }
+    // Harçlık: HER hafta 1 (kullanıcı 29.11) — kırılmadan BAĞIMSIZ, düzenli küçük gelir.
+    const allow = rollWeeklyAllowance(createRng(`allow:${human.id}:${w}`));
+    harclik += allow.denar ?? 0;
+    diaryDays.push({ day: wDay, kind: "event", key: allow.key, denar: allow.denar });
+    // Doğum günü: oyun YILINDA 1 kez (quarter sınırı = yaş artışı, ~84 gün/~3 ay). (kullanıcı 29.11)
+    if (w > 0 && quarterOf(w * DAYS_PER_MONTH) > quarterOf((w - 1) * DAYS_PER_MONTH)) {
+      harclik += BIRTHDAY_DENAR;
+      birthdayKeys.push("birthdayMoney");
+      diaryDays.push({ day: wDay, kind: "event", key: "birthdayMoney", denar: BIRTHDAY_DENAR });
+    }
+    // Silah/kordon kırılma: nadir, TEK BAŞINA (negatif).
     for (const mv of rollWeeklyMaterial(createRng(`matev:${human.id}:${w}`), human.weapon as Weapon)) {
-      matEvents.push(mv); // 3-2: nadir malzeme olayı
-      // Kırılma/yıpranma → olay; harçlık/hediye → olay + tutar (lezzetiyle: "büyükanneden hediye +10").
-      diaryDays.push({ day: wDay, kind: "event", key: mv.key, denar: mv.denar });
+      matEvents.push(mv);
+      diaryDays.push({ day: wDay, kind: "event", key: mv.key });
     }
   }
   const eventDefs = weekEvents.map((e) => LIFE_EVENTS.find((d2) => d2.key === e.key)!).filter(Boolean);
@@ -2069,7 +2082,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     else if (mv.effect === "breakCord") eventKit = damageActive(eventKit, "CORD", cur.age, cur.ageCategory, { break: true });
     else if (mv.effect === "breakMaskCord") eventKit = damageActive(eventKit, "MASK_CORD", cur.age, cur.ageCategory, { break: true });
   }
-  const harclik = matEvents.reduce((s, e) => s + (e.denar ?? 0), 0);
+  // harçlık (haftalık) + doğum günü (yıllık) yukarıda `harclik`'te birikti.
 
   // Kulüp HAFTALIK aidatı (kullanıcı 10.11): her geçilen Pazar'da facility tier'ına göre kesilir
   // (clubWeeklyDues). Bakiye (+harçlık) yetmezse o hafta(lar) ÖDENMEZ → o hafta(lar)ın antrenman kazancı
@@ -2092,6 +2105,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
 
   const allEventKeys = [
     ...weekEvents.map((e) => e.key),
+    ...birthdayKeys, // doğum günü (yılda 1) özet raporda da görünsün
     ...matEvents.map((e) => e.key),
     ...(unpaidWeeks > 0 ? ["duesUnpaid"] : []),
   ];

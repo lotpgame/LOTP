@@ -19,7 +19,7 @@ import {
 import { equipmentUpgradeCost, prizeFor } from "@/engine/economy";
 import { applyKitPurchase, applyMatchWear, applyRestAging, activeInSlot, damageActive, discardKitItem, encodeKit, itemById, itemsForWeapon, itemsInSlot, kitItemFits, requiredSize, resolveKit, sizeLabel, validateKit, weaponsInKit, weaponSizeLabel, starterKit } from "@/engine/equipment";
 import { clubWeeklyDues, entryFee } from "@/engine/economy";
-import { applyEventsToPsych, discountedPrice, offerActive, rollOffer, rollWeeklyEvents, rollWeeklyMaterial } from "@/engine/lifeEvents";
+import { applyEventsToPsych, discountedPrice, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial } from "@/engine/lifeEvents";
 import {
   clubTrainingBase,
   coachSpecialtyBonus,
@@ -366,21 +366,29 @@ describe("Hayat Olayları (Dilim 3-1)", () => {
       }
     }
   });
-  it("malzeme olayları (3-2): nadir; olunca 1 olumsuz + 1 olumlu (denge)", () => {
+  it("malzeme olayları (3-2): nadir; olunca TEK kırılma (negatif), harçlık ayrı", () => {
     let fired = 0;
-    let twoBreaks = 0;
     for (let i = 0; i < 400; i++) {
       const m = rollWeeklyMaterial(createRng(`m${i}`), "FOIL");
       if (m.length === 0) continue;
       fired++;
-      expect(m.length).toBe(2);
-      expect(m.filter((e) => e.tone === "pos").length).toBe(1);
-      expect(m.filter((e) => e.tone === "neg").length).toBe(1); // ASLA 2 kırılma
-      if (m.filter((e) => e.tone === "neg").length === 2) twoBreaks++;
+      expect(m.length).toBe(1);
+      expect(m[0].tone).toBe("neg"); // artık yalnız kırılma; harçlık rollWeeklyAllowance'ta
+      expect(m[0].denar).toBeUndefined();
     }
     expect(fired).toBeGreaterThan(0); // bazen olur
     expect(fired).toBeLessThan(400); // ama nadir (her hafta değil)
-    expect(twoBreaks).toBe(0);
+  });
+  it("harçlık (kullanıcı 29.11): HER hafta tek pozitif olay, +Denar, doğum günü havuzda yok, deterministik", () => {
+    const a = rollWeeklyAllowance(createRng("a1"));
+    const b = rollWeeklyAllowance(createRng("a1"));
+    expect(a).toEqual(b); // deterministik
+    expect(a.tone).toBe("pos");
+    expect(a.denar ?? 0).toBeGreaterThan(0);
+    for (let i = 0; i < 100; i++) {
+      // doğum günü yılda 1 (ayrı) → haftalık harçlık havuzunda ÇIKMAZ
+      expect(rollWeeklyAllowance(createRng(`a${i}`)).key).not.toBe("birthdayMoney");
+    }
   });
   it("damageActive: aktif silahı kırar / dayanıklılık düşürür (yedek korunur)", () => {
     let kit = starterKit("FOIL");

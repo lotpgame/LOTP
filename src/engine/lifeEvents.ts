@@ -75,7 +75,7 @@ export function rollWeeklyEvents(rng: SeededRng, age: number): LifeEvent[] {
   return pick ? [pick] : [];
 }
 
-// ——— Malzeme olayları (Dilim 3-2): kırılma/yıpranma (olumsuz) + harçlık/hediye (olumlu). DENGE: olunca 1 neg + 1 pos.
+// ——— Malzeme olayları (Dilim 3-2): kırılma/yıpranma (NEGATİF). Harçlık/hediye (POZİTİF) artık AYRI grup (haftalık).
 // Kırılma NADİR — her hafta değil; `MATERIAL_WEEK_CHANCE` ile kapılı. Kırılınca yedek devreye girer (2C).
 export interface MaterialEvent {
   key: string; // i18n: event.<key>
@@ -87,13 +87,17 @@ export interface MaterialEvent {
   weapons?: readonly Weapon[]; // yalnız bu silahlarda geçerli (ör. maske kordonu flöre+kılıç; epede yok). yoksa hepsi.
 }
 
+// Yalnız NEGATİF (kırılma/yıpranma). Harçlık ayrı (ALLOWANCE_EVENTS, haftalık).
 export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
-  // — Olumsuz (malzeme) —
   { key: "weaponBroke", tone: "neg", weight: 4, effect: "breakWeapon" },
   { key: "gearChipped", tone: "neg", weight: 7, effect: "wearWeapon", durabilityHit: 15 },
   { key: "bodyCordBroke", tone: "neg", weight: 4, effect: "breakCord" }, // vücut kordonu — tüm silahlar
   { key: "maskCordBroke", tone: "neg", weight: 3, effect: "breakMaskCord", weapons: ["FOIL", "SABRE"] }, // maske kordonu yalnız flöre/kılıç
-  // — Olumlu (Denar harçlığı) — çeşitli, sıcak küçük anlar (kullanıcı 10.11): oyuncuyu gülümsetsin.
+] as const;
+
+// Harçlık/hediye (POZİTİF, +Denar) — HER hafta 1 tane (kullanıcı 29.11: kırılmadan bağımsız, düzenli küçük gelir).
+// Sıcak küçük anlar; oyuncuyu gülümsetsin. Doğum günü BURADA YOK → oyun yılında 1 kez, ayrı (BIRTHDAY_DENAR).
+export const ALLOWANCE_EVENTS: readonly MaterialEvent[] = [
   { key: "pocketMoney", tone: "pos", weight: 8, denar: 8 },
   { key: "clubGift", tone: "pos", weight: 4, denar: 12 },
   { key: "mowedLawn", tone: "pos", weight: 6, denar: 6 },
@@ -101,21 +105,27 @@ export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
   { key: "grandmaGift", tone: "pos", weight: 5, denar: 10 },
   { key: "washedCar", tone: "pos", weight: 5, denar: 6 }, // babanın arabası
   { key: "washedMomCar", tone: "pos", weight: 5, denar: 6 }, // annenin arabası
-  { key: "birthdayMoney", tone: "pos", weight: 3, denar: 15 },
   { key: "foundMoney", tone: "pos", weight: 4, denar: 4 },
 ] as const;
 
-/** Haftada malzeme olayı olasılığı. Olduğunda 1 olumsuz (kırılma) + 1 olumlu (harçlık) birlikte gelir (denge).
- *  Beta canlılığı için %50 (kullanıcı 29.11): ortalama ~her 2 haftada bir kırılma + harçlık görünür. */
+/** Doğum günü harçlığı — oyun YILINDA 1 kez (quarter sınırı = yaş artışı, ~84 gün). (kullanıcı 29.11) i18n: event.birthdayMoney */
+export const BIRTHDAY_DENAR = 15;
+
+/** Haftada silah kırılma/yıpranma olasılığı (nadir). Harçlık ARTIK ayrı (haftalık, ALLOWANCE_EVENTS).
+ *  %50 (kullanıcı 29.11): tek başına, ortalama ~her 2 haftada bir kırılma. */
 export const MATERIAL_WEEK_CHANCE = 0.5;
 
-/** Bir hafta: olasılıkla (nadir) 1 olumsuz (kırılma/yıpranma) + 1 olumlu (harçlık/hediye) malzeme olayı. */
+/** Bir hafta: olasılıkla (nadir) 1 malzeme olayı (silah/kordon kırılma ya da yıpranma). Harçlık ayrı rollWeeklyAllowance. */
 export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEvent[] {
   if (rng.next() >= MATERIAL_WEEK_CHANCE) return [];
   const fits = (e: MaterialEvent) => !e.weapons || e.weapons.includes(weapon); // silaha uygun (ör. maske kordonu epede yok)
-  const neg = pickWeighted(rng, MATERIAL_EVENTS.filter((e) => e.tone === "neg" && fits(e)));
-  const pos = pickWeighted(rng, MATERIAL_EVENTS.filter((e) => e.tone === "pos" && fits(e)));
-  return [neg, pos].filter((e): e is MaterialEvent => e != null);
+  const neg = pickWeighted(rng, MATERIAL_EVENTS.filter(fits));
+  return neg ? [neg] : [];
+}
+
+/** HER hafta 1 harçlık/hediye olayı (kullanıcı 29.11): kırılmadan bağımsız, düzenli küçük Denar geliri. Hep bir olay döner. */
+export function rollWeeklyAllowance(rng: SeededRng): MaterialEvent {
+  return pickWeighted(rng, ALLOWANCE_EVENTS)!;
 }
 
 // ——— Fırsat / indirim teklifleri (Dilim 3-3): HER malzeme için süreli indirim. Kaçırırsan gider. ———

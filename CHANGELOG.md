@@ -9,6 +9,17 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (29.11 — Harçlık ayrıldı (haftalık) + doğum günü (yıllık))
+- Harçlık/hediye olayları artık silah kırılmadan **bağımsız, kendi grubunda** (kullanıcı 29.11). Yeni akış:
+  - **Harçlık** `ALLOWANCE_EVENTS` + `rollWeeklyAllowance` → **HER hafta 1** küçük Denar olayı (pocketMoney/büyükanne/
+    araba yıkama/bulunan para…). Düzenli küçük gelir; kırılmayla eşleşmez.
+  - **Doğum günü** (`BIRTHDAY_DENAR`=15) → **oyun yılında 1 kez**: quarter sınırında (yaş artışı; ~84 gün ≈ ~3 ay)
+    `birthdayMoney` olayı + Denar. Haftalık harçlık havuzundan çıkarıldı. "Sen yokken" özetinde de görünür.
+  - **Silah/kordon kırılma** `MATERIAL_EVENTS` + `rollWeeklyMaterial` → artık **yalnız negatif** (kırılma/yıpranma),
+    tek başına, nadir (`MATERIAL_WEEK_CHANCE`=0.50 ≈ ~2 haftada 1; harçlık eşlik etmez).
+  - Harçlık + doğum günü `balance`'a eklenir (kulüp aidatı düşülür), ledger'a "allowance" kaydı. Günlük'te her olay
+    görünür. Test eklendi/güncellendi (haftalık harçlık, tek-kırılma). 1 oyun günü = 1 gerçek gün (worldclock).
+
 ### Değişti (29.11 — Olay sıklığı ayarlandı (beta canlılığı))
 - Olaylar haftalık işliyor (1 oyun günü = 1 gerçek gün). Malzeme olayı (silah kırılma + harçlık birlikte) çok
   nadirdi → betada test eden oyuncular hiç görmüyordu. Kullanıcı 29.11 ayarı:
