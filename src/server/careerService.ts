@@ -23,6 +23,7 @@ import { MAX_FIELD, deRoundLabel } from "@/engine/tournament/live";
 import { LIVE_POOL_STEPS, LIVE_RESULTS_STEP, liveStepAtMs } from "@/engine/schedule";
 import { MS_PER_GAME_DAY, worldDayStartMs, worldEventStartMs } from "@/engine/worldclock";
 import { prisma } from "@/db";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   ageToCategory,
   clamp,
@@ -666,7 +667,10 @@ function makeClubData(city: string, rng: ReturnType<typeof createRng>, countryCo
  * Bölge sahası hedefi: bir (ülke+şehir+cinsiyet+silah) bölgesinde İl sahası bu kadar kişiye dolar.
  * Bot sayısı = hedef − o bölgedeki gerçek oyuncu. Gerçek oyuncuya limit YOK (17. oyuncu botları bitse de kaydolur).
  */
-const LOCAL_FIELD_TARGET = 16;
+const LOCAL_FIELD_TARGET = 8; // slot hedefi 8 sporcu → bot = 8 − gerçek oyuncu; insan geldikçe bot emekli (kullanıcı 30.11)
+// AI-gelişimi istek başına EN ÇOK bu kadar bot işler (en geride olan önce); gerisi sonraki isteklerde yetişir →
+// binlerce botta world-advance yavaşlamaz (botlar ~1-2 yıl yarışmayacağı için yavaş yetişme önemsiz). (kullanıcı 30.11)
+const AI_DEV_BATCH = 500;
 
 /**
  * Bir (ülke, şehir, cinsiyet, silah) bölgesinde aktif bot sayısını (hedef − gerçek oyuncu)'a getirir:
@@ -737,22 +741,22 @@ async function ensureBucketBots(
 // ulusal şampiyonalar hep tek şehir olmasın, uluslararası saha karışık ülke gelsin. Botlar dünyayla yaşlanır.
 // NOT: "her ülkede her şehir" hedefine genişletmek = `worldSeedTargets` listesini büyütmek — ama ~2400 bota çıkınca
 // önce AI-dev toplu-işleme optimize edilmeli (world-advance yavaşlamasın). Şimdilik güvenli set (~624 bot). ———
-const SEED_PER_SLOT = 4; // her (cinsiyet × silah) için bot → 6 × 4 = 24/kulüp
+const SEED_PER_SLOT = 8; // her (cinsiyet × silah) için hedef 8 sporcu → 6 × 8 = 48/kulüp (bot + gerçek oyuncu)
 
-/** Tohum hedefleri: TR 8 şehir (Kocaeli hariç — insan şehri zaten dolu), diğer ülkeler 1 ana şehir. */
+/** Tohum hedefleri: HER ülkenin HER şehri (kullanıcı 30.11). Dünya baştan sona dolu görünsün. */
 function worldSeedTargets(): { country: string; city: string }[] {
   const targets: { country: string; city: string }[] = [];
-  for (const city of ["İstanbul", "Ankara", "İzmir", "Bursa", "Antalya", "Konya", "Trabzon", "Erzurum"]) {
-    targets.push({ country: "TR", city });
-  }
   for (const co of COUNTRIES) {
-    if (co.code === "TR") continue;
-    if (co.cities[0]) targets.push({ country: co.code, city: co.cities[0] });
+    for (const city of co.cities) {
+      targets.push({ country: co.code, city });
+    }
   }
   return targets;
 }
 
-/** Bir şehre kulüp + 24 bot (8 yaşında) tohumlar. Idempotent: eksik (cinsiyet×silah) dilimlerini tamamlar. Üretilen bot sayısı döner. */
+/** Bir şehre kulüp + 8/slot (8 yaşında) tohumlar. Hedef 8 TOPLAM/slot (bot + GERÇEK oyuncu). Idempotent.
+ *  TOPLU-ekleme (createManyAndReturn + createMany, tek transaction) → şehir başına ~birkaç DB işlemi → binlerce
+ *  bot hızlı kurulur (eski tek-tek create çok yavaştı). Bot kodu `AI-...` (benzersiz; nadiren görünür). */
 async function seedCityBots(countryCode: string, city: string): Promise<number> {
   const seedBase = `worldseed:${countryCode}:${city}`;
   const rng = createRng(seedBase);
@@ -761,13 +765,20 @@ async function seedCityBots(countryCode: string, city: string): Promise<number> 
   const existingClub = await prisma.club.findFirst({ where: { city } });
   const clubId = existingClub ? existingClub.id : (await prisma.club.create({ data: makeClubData(city, rng, countryCode) })).id;
   const aiStartMonth = Math.floor(serverEventDay() / DAYS_PER_MONTH);
-  let created = 0;
+
+  // Slot başına mevcut aktif (bot + GERÇEK oyuncu) — TEK groupBy. Hedef 8 TOPLAM → insanlı slotu şişirmez.
+  const groups = await prisma.player.groupBy({
+    by: ["gender", "weapon"],
+    where: { club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
+    _count: { _all: true },
+  });
+  const haveOf = new Map(groups.map((gr) => [`${gr.gender}:${gr.weapon}`, gr._count._all]));
+
+  const players: Prisma.PlayerCreateManyInput[] = [];
+  const skillsPer: PlayerSkills[] = []; // players ile hizalı (aynı sıra)
   for (const gender of GENDERS) {
     for (const weapon of WEAPONS) {
-      const have = await prisma.player.count({
-        where: { isAI: true, gender, weapon, club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
-      });
-      const need = SEED_PER_SLOT - have;
+      const need = SEED_PER_SLOT - (haveOf.get(`${gender}:${weapon}`) ?? 0);
       if (need <= 0) continue;
       const specs = generateAiOpponents(createRng(`${seedBase}:${gender}:${weapon}`), {
         count: need, gender, weapon, ageCategory: ageToCategory(START_AGE), gameDate: GAME_START, age: START_AGE, countries: [countryCode],
@@ -775,32 +786,39 @@ async function seedCityBots(countryCode: string, city: string): Promise<number> 
       for (let i = 0; i < specs.length; i++) {
         const spec = specs[i];
         const g = generateGenetics(createRng(`${seedBase}:phys:${gender}:${weapon}:${i}`), spec.gender);
-        const ai = await prisma.player.create({
-          data: {
-            code: "P-TEMP",
-            firstName: spec.firstName, lastName: spec.lastName, gender: spec.gender, birthDate: spec.birthDate,
-            weapon: spec.weapon, profile: spec.profile, nationalityId: countryId, isAI: true,
-            careerStartDate: GAME_START, clubId,
-            traits: encodeTraitPlan(generateTraitPlan(createRng(`${seedBase}:traits:${gender}:${weapon}:${i}`))),
-            aiDevMonth: aiStartMonth, ...geneticsData(g),
-            avatar: pickAvatar(spec.gender, `${seedBase}:av:${gender}:${weapon}:${i}`),
-            skills: { create: skillCreateData(spec.skills) },
-          },
+        players.push({
+          code: `AI-${countryCode}-${city}-${gender}-${weapon}-${i}`, // benzersiz (atomik şehir → çakışmaz)
+          firstName: spec.firstName, lastName: spec.lastName, gender: spec.gender, birthDate: spec.birthDate,
+          weapon: spec.weapon, profile: spec.profile, nationalityId: countryId, isAI: true,
+          careerStartDate: GAME_START, clubId,
+          traits: encodeTraitPlan(generateTraitPlan(createRng(`${seedBase}:traits:${gender}:${weapon}:${i}`))),
+          aiDevMonth: aiStartMonth, avatar: pickAvatar(spec.gender, `${seedBase}:av:${gender}:${weapon}:${i}`),
+          ...geneticsData(g),
         });
-        await prisma.player.update({ where: { id: ai.id }, data: { code: formatPlayerCode(ai.id) } });
-        created++;
+        skillsPer.push(spec.skills);
       }
     }
   }
-  return created;
+  if (players.length === 0) return 0;
+
+  // Player + skill TEK transaction (atomik → kısmi kalmaz; re-run temiz). createManyAndReturn sırayı korur.
+  await prisma.$transaction(async (tx) => {
+    const madeIds = await tx.player.createManyAndReturn({ data: players, select: { id: true } });
+    const skillRows: Prisma.PlayerSkillCreateManyInput[] = [];
+    for (let k = 0; k < madeIds.length; k++) {
+      for (const row of skillCreateData(skillsPer[k])) skillRows.push({ playerId: madeIds[k].id, ...row });
+    }
+    await tx.playerSkill.createMany({ data: skillRows });
+  });
+  return players.length;
 }
 
-/** Bu şehir (ülke) zaten tam tohumlanmış mı? (24 = 6 slot × 4). Ucuz tek-sorgu → dolu şehirleri hızlı atla. */
+/** Bu şehir (ülke) zaten tam tohumlanmış mı? (48 = 6 slot × 8, bot + gerçek oyuncu). Ucuz tek-sorgu → dolu şehri atla. */
 async function cityIsSeeded(countryCode: string, city: string): Promise<boolean> {
   const n = await prisma.player.count({
-    where: { isAI: true, club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
+    where: { club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
   });
-  return n >= SEED_PER_SLOT * GENDERS.length * WEAPONS.length; // 24
+  return n >= SEED_PER_SLOT * GENDERS.length * WEAPONS.length; // 48 (bot + gerçek oyuncu)
 }
 
 /**
@@ -842,16 +860,9 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
   // Ev (yerel) AI'lar artık ülke/şehir bazında ensureBucketBots ile üretilir (18 ülke launch modeli):
   // her oyuncu kendi bölgesine (şehir) yerleşir, o bölge 16'ya bot ile tamamlanır (aşağıda, tx sonrası).
 
-  // Çok-ülkeli dünya: yabancı AI havuzu (uluslararası turnuvalar + dünya/kıta klasmanları için).
-  const foreignSpecs = generateAiOpponents(createRng(`${seed}:worldfx`), {
-    count: FOREIGN_AI_COUNT,
-    gender: data.gender,
-    weapon: data.weapon,
-    ageCategory: identity.ageCategory,
-    gameDate: GAME_START,
-    age: identity.age,
-    countries: FOREIGN_AI_POOL,
-  });
+  // Yabancı AI havuzu artık BURADA üretilmez (kullanıcı 30.11): dünya botları /api/seed-world ile her ülke/şehre
+  // yapılandırılmış 8/slot kurulur. Eski "worldfx" serpintisi (1-3'lük dağınık kulüpler) kaldırıldı.
+  const foreignSpecs: ReturnType<typeof generateAiOpponents> = [];
   // Yabancı ülkeleri DB'de garanti et (kod → id), ev ülkesi dâhil.
   const countryIdByCode = new Map<string, number>([["TR", countryId]]);
   for (const code of [...new Set(foreignSpecs.map((s) => s.countryCode))]) {
@@ -1914,6 +1925,8 @@ async function worldAdvanceTx(
     const ais = await tx.player.findMany({
       where: { isAI: true, status: { not: "RETIRED" }, aiDevMonth: { lt: toMonth } }, // emekli bot gelişmez
       include: { skills: true },
+      orderBy: { aiDevMonth: "asc" }, // en geride kalan önce (adil yakalama)
+      take: AI_DEV_BATCH, // istek başına sınır → binlerce botta yavaşlamaz (kullanıcı 30.11)
     });
     const devQuarter = quarterOf(toDay);
     for (const ai of ais) {

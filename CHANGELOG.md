@@ -9,6 +9,19 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (30.11 — Bot sistemi yeniden kurgulandı: hedef-8, her şehir, throttle, hızlı seed)
+- Tüm botlar silinip sistem temizlendi (kullanıcı 30.11). Yeni tek-temiz kurgu:
+  - **Hedef 8 TOPLAM/slot** (kulüp × branş × cinsiyet): **bot = 8 − gerçek oyuncu**. İnsan katıldıkça bot emekli
+    (`ensureBucketBots` hedef 16→**8**; `seedCityBots` de toplam aktifi sayar → insanlı slotu şişirmez). İl sahası
+    küçük/gerçekçi (~8), Türkiye (ulusal) tüm şehirlerden → bol. Eski "16'ya tamamla" (36 sorunu) kalktı.
+  - **Kapsam: HER ülkenin HER şehri** (`worldSeedTargets` tüm şehirler, ~100 şehir × 48 = ~4800 tavan).
+  - **AI-dev throttle** (`AI_DEV_BATCH`=500): dünya-ilerletmede istek başına sınırlı bot işlenir → binlerce botta
+    yavaşlamaz (en geride olan önce; gerisi sonraki isteklerde yetişir — botlar yıllarca yarışmayacağı için önemsiz).
+  - **Hızlı seed:** `seedCityBots` artık **toplu-ekleme** (`createManyAndReturn` + `createMany`, tek transaction) →
+    şehir başına ~birkaç DB işlemi; `/api/seed-world` ~2-3 çağrıda biter (eski tek-tek create çok yavaştı).
+  - **Eski yabancı serpinti kapatıldı** (`resetCareer` worldfx) → bir daha 1-3'lük dağınık kulüp olmaz.
+- Combat handikabı (bot insana karşı ×0.9, finaller gerçek oyuncularda) zaten canlı. 277 test yeşil, tsc temiz.
+
 ### Eklendi (30.11 — Dünya botları (çeşitlilik) + beta combat handikabı)
 - **Sorun:** Botlar şu an yalnız insanın şehrinde (Kocaeli) üretiliyordu → Türkiye şampiyonası bile hep Kocaeli;
   diğer kategoriler/ülkeler boş. (Kullanıcı 30.11.)
