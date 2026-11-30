@@ -813,27 +813,30 @@ async function seedCityBots(countryCode: string, city: string): Promise<number> 
   return players.length;
 }
 
-/** Bu şehir (ülke) zaten tam tohumlanmış mı? (48 = 6 slot × 8, bot + gerçek oyuncu). Ucuz tek-sorgu → dolu şehri atla. */
-async function cityIsSeeded(countryCode: string, city: string): Promise<boolean> {
-  const n = await prisma.player.count({
-    where: { club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
-  });
-  return n >= SEED_PER_SLOT * GENDERS.length * WEAPONS.length; // 48 (bot + gerçek oyuncu)
-}
-
 /**
- * Dünya bot tohumlama sürücüsü (admin endpoint'ten). ZAMAN BÜTÇESİYLE çalışır (timeout olmasın): bütçe
- * (varsayılan ~7 sn) dolana kadar eksik şehirleri doldurur, sonra döner. Dolmuş şehirler ucuz tek-sorguyla
- * atlanır. `done:false` ise AYNI URL tekrar çağrılır (kaldığı yerden). Idempotent — çifte üretmez.
+ * Dünya bot tohumlama sürücüsü (admin endpoint'ten). ZAMAN BÜTÇESİYLE çalışır (timeout olmasın). Dolu şehirleri
+ * TEK ÖN-SORGUYLA belirler (101 ayrı count DEĞİL → büyüyen tabloda yavaşlamaz), sonra bütçe dolana kadar eksik
+ * şehirleri doldurur. `done:false` ise AYNI URL tekrar çağrılır (kaldığı yerden). Idempotent — çifte üretmez.
  */
 export async function seedWorldBots(opts: { budgetMs?: number } = {}): Promise<{ created: number; done: boolean }> {
   const deadline = Date.now() + (opts.budgetMs ?? 7000);
   const targets = worldSeedTargets();
+  const fullThreshold = SEED_PER_SLOT * GENDERS.length * WEAPONS.length; // 48 (bot + gerçek oyuncu)
+
+  // Dolu şehirleri TEK geçişte bul: kulüp→şehir (küçük) + kulüp başına aktif oyuncu (tek groupBy). Bellekte topla →
+  // döngüde şehir başına SORGU YOK (eski 101 count büyüyen tabloda bütçeyi yiyordu → çağrı başına 1 şehir kalmıştı).
+  const clubs = await prisma.club.findMany({ select: { id: true, city: true } });
+  const perClub = await prisma.player.groupBy({ by: ["clubId"], where: { status: { not: "RETIRED" } }, _count: { _all: true } });
+  const countByClub = new Map(perClub.map((c) => [c.clubId, c._count._all]));
+  const activeByCity = new Map<string, number>();
+  for (const club of clubs) activeByCity.set(club.city, (activeByCity.get(club.city) ?? 0) + (countByClub.get(club.id) ?? 0));
+
   let created = 0;
   for (const target of targets) {
-    if (await cityIsSeeded(target.country, target.city)) continue; // zaten dolu → atla
-    if (Date.now() > deadline) return { created, done: false }; // bütçe bitti, bu şehir daha dolmadı
+    if ((activeByCity.get(target.city) ?? 0) >= fullThreshold) continue; // zaten dolu → atla (bellekte, sorgusuz)
+    if (Date.now() > deadline) return { created, done: false };
     created += await seedCityBots(target.country, target.city);
+    activeByCity.set(target.city, fullThreshold); // artık dolu — aynı çağrıda tekrar denenmesin
   }
   return { created, done: true };
 }
