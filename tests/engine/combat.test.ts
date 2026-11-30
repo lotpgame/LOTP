@@ -45,6 +45,18 @@ describe("Combat Engine", () => {
     expect(r1.log[0]).toContain("Maç gücü"); // açıklanabilir giriş satırı
   });
 
+  it("beta handikabı (kullanıcı 30.11): bot bir İNSANA karşı daha zayıf; iki bot eşit", () => {
+    // Aynı güçte iki oyuncu: A = insan, B = bot → B'nin etkili gücü düşer, A'nın kazanma şansı > %50.
+    const human: Combatant = { ...combatant(1, "İnsan", 60), isHuman: true };
+    const bot: Combatant = { ...combatant(2, "Bot", 60), isHuman: false };
+    const r = simulateMatch(human, bot, createRng("hc"), MATCH_FORMATS.DE);
+    expect(r.analysis.effB).toBeLessThan(r.analysis.effA); // bot handikaplı
+    expect(r.analysis.winProbA).toBeGreaterThan(0.5); // insan avantajlı
+    // İki bot (isHuman yok) → handikap uygulanmaz, eşit güç.
+    const bothBots = simulateMatch(combatant(1, "A", 60), combatant(2, "B", 60), createRng("hc2"), MATCH_FORMATS.DE);
+    expect(bothBots.analysis.effA).toBe(bothBots.analysis.effB);
+  });
+
   it("her tuş için anlatım satırı üretir (15 tuşluk elemede detay)", () => {
     const r = simulateMatch(combatant(1, "A", 65), combatant(2, "B", 65), createRng("narr"), MATCH_FORMATS.DE);
     // Öncelik motoru (#5): çift-tuş (epe) ve iptal turları yüzünden satır sayısı tuş sayısıyla birebir

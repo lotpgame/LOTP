@@ -9,6 +9,21 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (30.11 — Dünya botları (çeşitlilik) + beta combat handikabı)
+- **Sorun:** Botlar şu an yalnız insanın şehrinde (Kocaeli) üretiliyordu → Türkiye şampiyonası bile hep Kocaeli;
+  diğer kategoriler/ülkeler boş. (Kullanıcı 30.11.)
+- **Dünya bot tohumlama:** ülke/şehir + kulüp + **24 bot (8 yaşında, 6 cinsiyet×silah × 4)**. Güvenli başlangıç
+  seti: **TR 8 şehir** (İstanbul/Ankara/İzmir/Bursa/Antalya/Konya/Trabzon/Erzurum) + **diğer 18 ülke 1'er kulüp**
+  → ~**624 bot**. Ulusal şampiyona artık karışık şehir, uluslararası saha karışık ülke. Botlar dünyayla yaşlanır.
+  Idempotent admin endpoint **`/api/seed-world?key=...`** (FEEDBACK_ADMIN_KEY ile korumalı); her çağrı birkaç şehir,
+  `done:false` ise tekrar çağrılır. Yalnız ekler, canlı veriye dokunmaz. (`seedWorldBots`/`seedCityBots`.)
+  - NOT: "her ülkede her şehir" (~2400 bot) hedefi için önce AI-dev toplu-işleme optimize edilmeli (world-advance
+    yavaşlamasın); `worldSeedTargets` listesi büyütülerek genişler.
+- **Beta combat handikabı:** `BOT_VS_HUMAN_HANDICAP = 0.9` (combat/index.ts) — bot bir İNSANA karşı oynarken etkili
+  gücü ×0.90 (görünmez; iki insan/iki bot → etki yok). Amaç: finaller çoğunlukla gerçek oyuncularda olsun. Gerçek
+  oyuncular çoğaldıkça tek satırla 1.0'a çekilir. `Combatant.isHuman` eklendi; snapshot + live path'lerinde set edilir.
+  Test: `combat.test.ts` (bot→insan zayıf, iki bot eşit). 277 test yeşil.
+
 ### Değişti (29.11 — Harçlık ayrıldı (haftalık) + doğum günü (yıllık))
 - Harçlık/hediye olayları artık silah kırılmadan **bağımsız, kendi grubunda** (kullanıcı 29.11). Yeni akış:
   - **Harçlık** `ALLOWANCE_EVENTS` + `rollWeeklyAllowance` → **HER hafta 1** küçük Denar olayı (pocketMoney/büyükanne/

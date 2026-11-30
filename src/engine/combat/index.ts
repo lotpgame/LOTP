@@ -52,6 +52,7 @@ export interface Combatant {
   age?: number; // tam yaş — ~30 sonrası combat'ta kademeli gerileme (verilmezse yaş etkisi yok)
   tactic?: Tactic; // maç öncesi taktik tercihi (GDD 18.22); verilmezse "BALANCED" (nötr)
   traits?: readonly TraitKey[]; // taktik-trait sinerjisi için (Agresif/Soğukkanlı…)
+  isHuman?: boolean; // beta handikabı: bot bir İNSANA karşı oynarken etkili gücü düşer (kullanıcı 30.11)
 }
 
 /** Maç formatları (GDD 18.8): havuz 5 tuş, eleme 15 tuş. */
@@ -59,6 +60,13 @@ export const MATCH_FORMATS = { POOL: 5, DE: 15 } as const;
 
 /** Eleme maçı zamanlaması (GDD 18.8): 3 periyot × 3 dk (9 dk). Havuz tek 3 dk periyot. */
 export const PERIOD_SECONDS = 180;
+
+/**
+ * Beta handikabı (kullanıcı 30.11): bot bir İNSANA karşı oynarken etkili gücü ×bu değer (1 = kapalı).
+ * Amaç: dünya botlarla dolu olsa da turnuva finalleri çoğunlukla GERÇEK oyuncularda olsun. İki taraf da insan
+ * ya da iki taraf da bot → etki yok. Gerçek oyuncular çoğaldıkça 1.0'a çekilir (tek satır). buildMatchup uygular.
+ */
+export const BOT_VS_HUMAN_HANDICAP: number = 0.9;
 
 /**
  * Yaş kategorisine göre eleme maç formatı (USA Fencing gençler SYC — doğrulandı 12.10):
@@ -1407,6 +1415,15 @@ function buildMatchup(a: Combatant, b: Combatant): Matchup {
   if (gpB > 0.05) {
     esB.modifiers.push({ label: "Sportmenlik", value: -Math.round(gpB * 10) / 10 });
     esB.total = Math.round((esB.total - gpB) * 10) / 10;
+  }
+
+  // Beta handikabı (kullanıcı 30.11): bot İNSANA karşı oynuyorsa etkili gücü ×BOT_VS_HUMAN_HANDICAP (görünmez,
+  // modifier basmaz — bot sadece bir tık zayıf görünür). İki taraf aynı türse (ikisi insan / ikisi bot) etki yok.
+  const aHuman = a.isHuman === true;
+  const bHuman = b.isHuman === true;
+  if (aHuman !== bHuman && BOT_VS_HUMAN_HANDICAP !== 1) {
+    if (!aHuman) esA.total = Math.round(esA.total * BOT_VS_HUMAN_HANDICAP * 10) / 10;
+    if (!bHuman) esB.total = Math.round(esB.total * BOT_VS_HUMAN_HANDICAP * 10) / 10;
   }
 
   // Kaos: (eski model — öncelik motoru geldi, artık döngüde kullanılmıyor; geriye uyum için tutulur).

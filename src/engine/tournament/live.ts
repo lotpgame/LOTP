@@ -188,8 +188,8 @@ export function resolveLiveMatch(
 ): ResolvedLiveMatch {
   const tacticA = tacticOf(a);
   const tacticB = tacticOf(b);
-  const ca: Combatant = { ...a.combatant, fatigue: a.fatigue, tactic: tacticA };
-  const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB };
+  const ca: Combatant = { ...a.combatant, fatigue: a.fatigue, tactic: tacticA, isHuman: a.isHuman };
+  const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB, isHuman: b.isHuman };
   const r =
     m.phase === "POOL"
       ? simulateMatch(ca, cb, createRng(m.seed), MATCH_FORMATS.POOL, ctx.locale)
@@ -221,8 +221,8 @@ export function resolveLiveDePeriod(
 ): { state: DeBoutState; tacticA: Tactic; tacticB: Tactic } {
   const tacticA = tacticOf(a);
   const tacticB = tacticOf(b);
-  const ca: Combatant = { ...a.combatant, fatigue: a.fatigue, tactic: tacticA };
-  const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB };
+  const ca: Combatant = { ...a.combatant, fatigue: a.fatigue, tactic: tacticA, isHuman: a.isHuman };
+  const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB, isHuman: b.isHuman };
   const state = advanceDeBoutPeriod(ca, cb, m.seed, prev ?? newDeBout(), {
     touches: ctx.deFormat.touches,
     periods: ctx.deFormat.periods,
@@ -244,8 +244,8 @@ function deResultFromState(
   touches: number,
   locale?: Locale,
 ): ResolvedLiveMatch {
-  const ca: Combatant = { ...a.combatant };
-  const cb: Combatant = { ...b.combatant };
+  const ca: Combatant = { ...a.combatant, isHuman: a.isHuman };
+  const cb: Combatant = { ...b.combatant, isHuman: b.isHuman };
   return {
     scoreA: state.scoreA,
     scoreB: state.scoreB,
