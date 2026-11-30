@@ -795,24 +795,29 @@ async function seedCityBots(countryCode: string, city: string): Promise<number> 
   return created;
 }
 
+/** Bu şehir (ülke) zaten tam tohumlanmış mı? (24 = 6 slot × 4). Ucuz tek-sorgu → dolu şehirleri hızlı atla. */
+async function cityIsSeeded(countryCode: string, city: string): Promise<boolean> {
+  const n = await prisma.player.count({
+    where: { isAI: true, club: { city }, nationality: { code: countryCode }, status: { not: "RETIRED" } },
+  });
+  return n >= SEED_PER_SLOT * GENDERS.length * WEAPONS.length; // 24
+}
+
 /**
- * Dünya bot tohumlama sürücüsü (admin endpoint'ten çağrılır). Her çağrıda eksik hedeflerden en çok `maxCities`
- * şehri doldurur (timeout olmasın); hepsi dolunca done:true. Idempotent — tekrar çağrılabilir, çifte üretmez.
+ * Dünya bot tohumlama sürücüsü (admin endpoint'ten). ZAMAN BÜTÇESİYLE çalışır (timeout olmasın): bütçe
+ * (varsayılan ~7 sn) dolana kadar eksik şehirleri doldurur, sonra döner. Dolmuş şehirler ucuz tek-sorguyla
+ * atlanır. `done:false` ise AYNI URL tekrar çağrılır (kaldığı yerden). Idempotent — çifte üretmez.
  */
-export async function seedWorldBots(opts: { maxCities?: number } = {}): Promise<{ created: number; cities: number; done: boolean }> {
-  const maxCities = opts.maxCities ?? 6;
+export async function seedWorldBots(opts: { budgetMs?: number } = {}): Promise<{ created: number; done: boolean }> {
+  const deadline = Date.now() + (opts.budgetMs ?? 7000);
   const targets = worldSeedTargets();
   let created = 0;
-  let cities = 0;
   for (const target of targets) {
-    if (cities >= maxCities) return { created, cities, done: false };
-    const n = await seedCityBots(target.country, target.city);
-    if (n > 0) {
-      created += n;
-      cities++;
-    }
+    if (await cityIsSeeded(target.country, target.city)) continue; // zaten dolu → atla
+    if (Date.now() > deadline) return { created, done: false }; // bütçe bitti, bu şehir daha dolmadı
+    created += await seedCityBots(target.country, target.city);
   }
-  return { created, cities, done: true };
+  return { created, done: true };
 }
 
 /**
