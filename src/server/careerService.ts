@@ -1318,6 +1318,7 @@ export interface AwayTournamentEntry {
   points: number; // kazanılan ranking puanı
   newRank: number | null; // turnuva sonrası Quarter Ranking sıran
   dateLabel: string; // "Q1 · H3"
+  kitOut?: boolean; // ekipman yedeksiz kırık olduğu için SAHAYA ALINMADIN (ücret yandı) — kullanıcı 01.12
 }
 
 export interface CareerHeaderDTO {
@@ -2187,6 +2188,10 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     else if (mv.effect === "breakCord") eventKit = damageActive(eventKit, "CORD", cur.age, cur.ageCategory, { break: true });
     else if (mv.effect === "breakMaskCord") eventKit = damageActive(eventKit, "MASK_CORD", cur.age, cur.ageCategory, { break: true });
   }
+  // Önden uyarı (kullanıcı 01.12): malzeme olayı sonrası ekipman YEDEKSİZ kırık/geçersiz kaldıysa → "hemen al"
+  // uyarısı Günlük + "Sen yokken"e. Böylece oyuncu maça kadar yedek alır; almazsa sahaya alınmaz (ücret yanar).
+  const kitUnusable = matEvents.length > 0 && validateKit(eventKit, human.weapon as Weapon, cur.age, cur.ageCategory, human.gender as Gender) !== null;
+  if (kitUnusable) diaryDays.push({ day: d, kind: "event", key: "kitUnusable" });
   // harçlık (haftalık) + doğum günü (yıllık) yukarıda `harclik`'te birikti.
 
   // Kulüp HAFTALIK aidatı (kullanıcı 10.11): her geçilen Pazar'da facility tier'ına göre kesilir
@@ -2212,6 +2217,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     ...weekEvents.map((e) => e.key),
     ...birthdayKeys, // doğum günü (yılda 1) özet raporda da görünsün
     ...matEvents.map((e) => e.key),
+    ...(kitUnusable ? ["kitUnusable"] : []), // yedeksiz kırık uyarısı (kullanıcı 01.12)
     ...(unpaidWeeks > 0 ? ["duesUnpaid"] : []),
   ];
   // 3-3: markette süreli fırsat/indirim. Mevcut teklif süresi geçtiyse düşer; yoksa son hafta için yeni teklif denenir.
@@ -4595,10 +4601,16 @@ async function ensureLiveTournament(
         geoScopeForLevel(level, p.nationality.code, p.club?.city ?? "") === myScope,
     )
     .sort((a, b) => regOrder.get(a.id)! - regOrder.get(b.id)!);
-  const humans: CombatantRow[] = [
+  // Ekipman kapısı (kullanıcı 01.12): kayıtlı ama ekipmanı GEÇERSİZ (yedeksiz kırık/eksik/yanlış beden) oyuncu
+  // SAHAYA ALINMAZ — kayıt ücreti yanar (kayıtta düşmüştü, iade yok). Her gerekli slotta ≥1 geçerli parça şart.
+  const kitValid = (p: { equipmentState: string | null; weapon: string; gender: string }) =>
+    validateKit(resolveKit(p.equipmentState, p.weapon as Weapon), p.weapon as Weapon, base.age, base.ageCategory, p.gender as Gender) === null;
+  const candidates = [
     ...(opts.attendee && !inScope.some((p) => p.id === human.id) ? [human] : []),
     ...inScope,
-  ].slice(0, MAX_FIELD);
+  ];
+  const humans: CombatantRow[] = candidates.filter(kitValid).slice(0, MAX_FIELD);
+  const kitExcluded = candidates.filter((p) => !kitValid(p)); // yedeksiz kırık → sahaya alınmadı (bildirilecek)
 
   const aiNeeded = Math.max(0, FIELD_TARGET - humans.length);
   const aiPlayers = await selectFieldAi(level, country?.code ?? "TR", myCity, scopeKey, human.gender, human.weapon, aiNeeded);
@@ -4619,9 +4631,10 @@ async function ensureLiveTournament(
       registeredTactic: null,
     })),
   ];
-  return createLiveTournament({
+  const tournamentName = `${base.ageCategory} ${TOURNAMENT_LABEL_TR[level]}`;
+  const tournamentId = await createLiveTournament({
     scopeKey,
-    name: `${base.ageCategory} ${TOURNAMENT_LABEL_TR[level]}`,
+    name: tournamentName,
     categoryId: base.categoryId,
     level,
     quarter,
@@ -4631,6 +4644,15 @@ async function ensureLiveTournament(
     startsAt: new Date(startsAt),
     entrants,
   });
+  // Ekipman yüzünden sahaya alınmayan insanlara "Sen yokken" bildirimi (ücret yandı). kitOut → UI özel satır.
+  if (kitExcluded.length > 0) {
+    const states = await prisma.gameState.findMany({ where: { humanPlayerId: { in: kitExcluded.map((p) => p.id) } }, select: { id: true } });
+    const dateLabel = `Q${quarter} · H${monthOfQuarter(gs.dayIndex)}`;
+    for (const st of states) {
+      await appendAwayReport(st.id, { tournamentId, name: tournamentName, categoryId: base.categoryId, position: 0, fieldSize: 0, points: 0, newRank: null, dateLabel, kitOut: true });
+    }
+  }
+  return tournamentId;
 }
 
 /**

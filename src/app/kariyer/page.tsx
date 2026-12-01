@@ -145,6 +145,13 @@ export default async function BugunPage({
             <ul className={`flex flex-col ${report ? "mt-3 border-t border-line pt-2" : "mt-1"}`}>
               {h.awayTournaments.map((tr) => (
                 <li key={tr.tournamentId}>
+                  {tr.kitOut ? (
+                    // Ekipman yedeksiz kırık → sahaya alınmadın (ücret yandı). (kullanıcı 01.12)
+                    <div className="flex min-h-12 items-start gap-2 rounded-md px-1 py-2 text-[14px]">
+                      <Icon name="injury" size={16} className="mt-0.5 shrink-0 text-sig-red" />
+                      <span className="leading-snug">{t(locale, "away.kitOut", { name: tr.name })}</span>
+                    </div>
+                  ) : (
                   <Link href={`/turnuva/${tr.tournamentId}`} className="flex min-h-12 items-center gap-2 rounded-md px-1 active:bg-arena-2">
                     <div className="min-w-0 flex-1">
                       <div className="text-[15px] font-medium leading-snug">
@@ -161,6 +168,7 @@ export default async function BugunPage({
                     </div>
                     <Icon name="chevron-right" size={18} className="shrink-0 text-steel" />
                   </Link>
+                  )}
                 </li>
               ))}
             </ul>

@@ -9,6 +9,17 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (01.12 — Kırık ekipman: maç günü kuralı + uyarı)
+- Kayıt kapısı zaten vardı (ekipman geçersizse kayıt YAPILAMAZ, `validateKit`). Yeni: kayıttan SONRA ekipman
+  **yedeksiz** kırılırsa (haftalık malzeme olayı):
+  - **Maç günü engeli:** kayıtlı ama ekipmanı geçersiz oyuncu **sahaya ALINMAZ** (`ensureLiveTournament`,
+    her slotta ≥1 geçerli parça şart). **Kayıt ücreti yanar** (kayıtta düşmüştü, iade yok). Yeri AI dolgusuyla kapanır.
+  - **Önden uyarı:** malzeme olayı sonrası ekipman yedeksiz kırık kalırsa Günlük + "Sen yokken"de
+    *"⚠️ Ekipmanın yedeksiz kırık — maça kadar yedek al, yoksa katılamazsın!"* (`event.kitUnusable`, 9 dil).
+  - **Bildirim:** sahaya alınmayan oyuncuya "Sen yokken"de *"Ekipmanın kırıktı — X'e katılamadın (ücret yandı)"*
+    satırı (`AwayTournamentEntry.kitOut` + `away.kitOut`, 9 dil). (Kullanıcı 01.12.)
+- Not: Kırılma olayları zaten Kariyer Günlüğü + Bugün sayfasında görünüyordu (teyit edildi). 277 test yeşil.
+
 ### Değişti (30.11 — Bot sistemi yeniden kurgulandı: hedef-8, her şehir, throttle, hızlı seed)
 - Tüm botlar silinip sistem temizlendi (kullanıcı 30.11). Yeni tek-temiz kurgu:
   - **Hedef 8 TOPLAM/slot** (kulüp × branş × cinsiyet): **bot = 8 − gerçek oyuncu**. İnsan katıldıkça bot emekli
