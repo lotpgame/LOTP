@@ -60,7 +60,7 @@ export default async function Home({
   return (
     <main className="lg:grid lg:grid-cols-2">
       {/* ——— Vitrin (her zaman koyu) ——— */}
-      <section data-scope="console" className="mesh relative lg:sticky lg:top-0 lg:h-svh lg:self-start">
+      <section data-scope="console" className="mesh relative lg:sticky lg:top-0 lg:h-[calc(100svh-45px)] lg:self-start">
         <div className="mx-auto flex min-h-[58svh] w-full max-w-lg flex-col px-4 pt-5 pb-6 sm:px-6 lg:h-full lg:min-h-0 lg:max-w-xl lg:justify-center-safe lg:overflow-y-auto lg:px-12 lg:py-10 lg:*:shrink-0">
           <div className="flex items-start justify-between gap-3">
             <span className="kicker">{t(locale, "landing.kicker")}</span>
@@ -122,7 +122,7 @@ export default async function Home({
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:flex lg:h-svh lg:flex-col lg:overflow-y-auto lg:py-12">
+      <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:flex lg:h-[calc(100svh-45px)] lg:flex-col lg:overflow-y-auto lg:py-12">
         {/* ——— 3 adım (telefonda; masaüstünde vitrinde) ——— */}
         <Steps locale={locale} className="pt-6 lg:hidden" />
 
