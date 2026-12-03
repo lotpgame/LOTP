@@ -109,17 +109,15 @@ export default async function Home({
           )}
 
           {/* Ürünün creative kredisi — LKN Labs (kullanıcı 03.12): markanın altında, altın, WhatsApp'a bağlı. */}
-          <p className="mt-6 text-[12px] text-console-steel lg:mt-8">
-            Bir{" "}
+          <p className="mt-6 lg:mt-8">
             <a
               href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold tracking-wide text-[#e0b23f] no-underline hover:underline"
+              className="text-[13px] font-semibold tracking-wide text-[#e0b23f] no-underline hover:underline"
             >
               LKN&nbsp;Labs
-            </a>{" "}
-            yapımı
+            </a>
           </p>
         </div>
       </section>
