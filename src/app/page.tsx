@@ -107,6 +107,20 @@ export default async function Home({
               <Icon name="chevron-down" size={18} />
             </a>
           )}
+
+          {/* Ürünün creative kredisi — LKN Labs (kullanıcı 03.12): markanın altında, altın, WhatsApp'a bağlı. */}
+          <p className="mt-6 text-[12px] text-console-steel lg:mt-8">
+            Bir{" "}
+            <a
+              href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold tracking-wide text-[#e0b23f] no-underline hover:underline"
+            >
+              LKN&nbsp;Labs
+            </a>{" "}
+            yapımı
+          </p>
         </div>
       </section>
 
@@ -206,7 +220,7 @@ export default async function Home({
       </div>
 
       {/* Alt bilgi — yasal/politika sayfaları siteden erişilebilsin (Paddle doğrulaması + şeffaflık). İki sütunu kaplar. */}
-      <footer className="border-t border-line px-4 py-6 text-center text-[13px] text-steel lg:col-span-2">
+      <footer className="border-t border-line px-4 py-6 text-center text-[13px] text-steel lg:col-start-2">
         <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-ink">
           <a href="/eskrim">Eskrim Nedir?</a>
           <span aria-hidden>·</span>
@@ -227,17 +241,6 @@ export default async function Home({
           <a href="mailto:lotpgame@gmail.com">İletişim</a>
         </nav>
         <p className="mt-2 text-[12px]">© 2026 Legends of the Piste</p>
-        <p className="mt-1.5 text-[12px]">
-          Oyun tasarımı:{" "}
-          <a
-            href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-[#e0b23f] no-underline hover:underline"
-          >
-            LKN Labs
-          </a>
-        </p>
       </footer>
 
       {/* "App gibi yükle" uyarısı (yalnız tarayıcıda, yüklü değilken) — iOS'ta yönerge, Android'de tek dokunuş. */}

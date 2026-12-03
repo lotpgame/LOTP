@@ -9,9 +9,13 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
-### Eklendi (03.12 — Giriş sayfası footer: LKN Labs (tasarımcı kredisi))
-- Giriş/landing footer'ına **"Oyun tasarımı: LKN Labs"** eklendi. LKN Labs **altın** renkte (`#e0b23f`), tıklanınca
-  **WhatsApp**'tan `+44 7772785641`'e hazır mesajla açılır (`wa.me/447772785641?text=…`, yeni sekme). (Kullanıcı 03.12.)
+### Düzeltildi (03.12 — Giriş sayfası footer overlap + LKN Labs creative kredisi)
+- **Footer overlap:** Masaüstünde sol vitrin sütunu `sticky h-svh` olduğundan, `col-span-2` footer'ın SOL yarısı
+  (Kullanım Koşulları/Gizlilik vb.) bu sabit sütunun ALTINDA kalıyordu. Footer `lg:col-span-2`→**`lg:col-start-2`**
+  (sağ sütun) → legal linkler tam görünür.
+- **LKN Labs yeri:** Legal footer'dan alındı, sol **marka vitrinine** ürünün creative kredisi olarak kondu:
+  *"Bir **LKN Labs** yapımı"* — LKN Labs **altın** (`#e0b23f`), tıklanınca **WhatsApp** `+44 7772785641`'e hazır
+  mesajla (`wa.me/447772785641?text=…`, yeni sekme). (Kullanıcı 03.12.)
 
 ### Eklendi (01.12 — Kırık ekipman: maç günü kuralı + uyarı)
 - Kayıt kapısı zaten vardı (ekipman geçersizse kayıt YAPILAMAZ, `validateKit`). Yeni: kayıttan SONRA ekipman
