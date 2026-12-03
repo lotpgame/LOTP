@@ -14,6 +14,10 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
   hem sol sütunun altında kalıyordu hem ilk ekranın altına düşüp **gereksiz dikey scroll** çıkarıyordu. Footer
   **sağ sütunun İÇİNE** alındı (en altta `lg:mt-auto`); sağ sütun `lg:h-svh lg:overflow-y-auto` (sol sabit, sağ
   **iç-kayar**) → her şey tek ekrana sığar, page-scroll yok, legal linkler tam görünür. (Kullanıcı 03.12.)
+- **Kalan 45px scroll düzeltildi:** Site genelindeki global marka footer'ı (45px, `layout.tsx`) ekranın altına
+  ekleniyordu → `h-svh` (100vh) + 45px = 45px taşma. İki sütun da `h-[calc(100svh_-_45px)]` yapıldı. Tailwind
+  arbitrary value'da boşluk **alt çizgi** olmalı (`_-_` → geçerli `calc(100svh - 45px)`); ilk denemede boşluksuz
+  yazım geçersiz CSS üretip çalışmamıştı. (Kullanıcı 03.12.)
 - **LKN Labs yeri:** Legal footer'dan alındı, sol **marka vitrinine** ürünün creative kredisi olarak kondu:
   *"Bir **LKN Labs** yapımı"* — LKN Labs **altın** (`#e0b23f`), tıklanınca **WhatsApp** `+44 7772785641`'e hazır
   mesajla (`wa.me/447772785641?text=…`, yeni sekme). (Kullanıcı 03.12.)
