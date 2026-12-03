@@ -60,8 +60,8 @@ export default async function Home({
   return (
     <main className="lg:grid lg:grid-cols-2">
       {/* ——— Vitrin (her zaman koyu) ——— */}
-      <section data-scope="console" className="mesh relative lg:sticky lg:top-0 lg:h-[calc(100svh_-_45px)] lg:self-start">
-        <div className="mx-auto flex min-h-[58svh] w-full max-w-lg flex-col px-4 pt-5 pb-6 sm:px-6 lg:h-full lg:min-h-0 lg:max-w-xl lg:justify-center-safe lg:overflow-y-auto lg:px-12 lg:py-10 lg:*:shrink-0">
+      <section data-scope="console" className="mesh relative lg:sticky lg:top-0 lg:flex lg:h-[calc(100svh_-_45px)] lg:flex-col lg:self-start">
+        <div className="mx-auto flex min-h-[58svh] w-full max-w-lg flex-col px-4 pt-5 pb-6 sm:px-6 lg:min-h-0 lg:max-w-xl lg:flex-1 lg:justify-center-safe lg:overflow-y-auto lg:px-12 lg:pt-6 lg:pb-4 lg:*:shrink-0">
           <div className="flex items-start justify-between gap-3">
             <span className="kicker">{t(locale, "landing.kicker")}</span>
             <LangSelect current={locale} />
@@ -73,13 +73,13 @@ export default async function Home({
             alt="Legends of the Piste"
             width={560}
             height={560}
-            className="mt-1 w-60 self-center lg:w-72"
+            className="mt-1 w-56 self-center lg:w-52"
           />
           <h1 lang="en" className="sr-only">Legends of the Piste</h1>
           <p className="mt-3 text-[15px] text-console-steel lg:text-[17px]">{t(locale, "landing.lead")}</p>
 
           <ScoreBug
-            className="mt-5 border border-console-line"
+            className="mt-4 border border-console-line"
             left={t(locale, "landing.demoA")}
             right={t(locale, "landing.demoB")}
             scoreL={4}
@@ -96,7 +96,7 @@ export default async function Home({
             <li className="border-l-2 border-sig-red pl-2.5 font-medium">{t(locale, "landing.demo4")}</li>
           </ol>
 
-          <Steps locale={locale} className="mt-8 hidden lg:grid" />
+          <Steps locale={locale} className="mt-5 hidden lg:grid" />
 
           {/* Masaüstünde form zaten yanda görünür → atlama butonu yalnız telefonda.
               Yalnız girişliyken: `#olustur` formu yalnız o zaman render edilir; giriş yoksa hedef yok →
@@ -108,18 +108,21 @@ export default async function Home({
             </a>
           )}
 
-          {/* Ürünün creative kredisi — LKN Labs (kullanıcı 03.12): markanın altında, altın, WhatsApp'a bağlı. */}
-          <p className="mt-6 lg:mt-8">
-            <a
-              href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[13px] font-semibold tracking-wide text-[#e0b23f] no-underline hover:underline"
-            >
-              LKN&nbsp;Labs
-            </a>
-          </p>
         </div>
+
+        {/* Ürünün creative kredisi — LKN Labs (kullanıcı 03.12): altın, WhatsApp'a bağlı.
+            Masaüstünde iç-kayan hero'nun DIŞINDA, vitrinin dibine SABİT → kaydırma gerekmeden
+            her zaman görünür (kullanıcı 03.12: "ürünün creative'i gibi olmalı"). */}
+        <p className="mx-auto mt-6 w-full max-w-lg px-4 pb-6 sm:px-6 lg:mt-0 lg:max-w-xl lg:shrink-0 lg:px-12 lg:pb-5">
+          <a
+            href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] font-semibold tracking-wide text-[#e0b23f] no-underline hover:underline"
+          >
+            LKN&nbsp;Labs
+          </a>
+        </p>
       </section>
 
       <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:flex lg:h-[calc(100svh_-_45px)] lg:flex-col lg:overflow-y-auto lg:py-12">

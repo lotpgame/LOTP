@@ -18,6 +18,12 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
   ekleniyordu → `h-svh` (100vh) + 45px = 45px taşma. İki sütun da `h-[calc(100svh_-_45px)]` yapıldı. Tailwind
   arbitrary value'da boşluk **alt çizgi** olmalı (`_-_` → geçerli `calc(100svh - 45px)`); ilk denemede boşluksuz
   yazım geçersiz CSS üretip çalışmamıştı. (Kullanıcı 03.12.)
+- **LKN Labs kredisi hep görünür + vitrin sığdırıldı:** Yükseklik sınırlanınca (`h-calc`) sol vitrin içeriği
+  (~870px) kutuya (755px) sığmayıp LKN Labs kredisi alta taşıp **kırpılıyordu**. Çözüm: sol `<section>` flex-kolon;
+  hero içeriği `flex-1 overflow-y-auto` ile **kendi içinde** kayar (kısa laptoplarda sayfa değil hero kayar),
+  LKN Labs kredisi hero'nun **DIŞINDA, vitrin dibine SABİT** (`shrink-0`) → kaydırma gerekmeden her zaman görünür.
+  Ek olarak logo `lg:w-72→lg:w-52` ve dikey boşluklar kısıldı → normal masaüstünde (≥800px) hiç iç-scroll da
+  çıkmaz. Doğrulandı: 1280×800'de `pageOverflow:0`, LKN görünür. (Kullanıcı 03.12.)
 - **LKN Labs yeri:** Legal footer'dan alındı, sol **marka vitrinine** ürünün creative kredisi olarak kondu:
   *"Bir **LKN Labs** yapımı"* — LKN Labs **altın** (`#e0b23f`), tıklanınca **WhatsApp** `+44 7772785641`'e hazır
   mesajla (`wa.me/447772785641?text=…`, yeni sekme). (Kullanıcı 03.12.)
