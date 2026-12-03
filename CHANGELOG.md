@@ -10,9 +10,10 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
 `docs/NOTLAR.md`.
 
 ### Düzeltildi (03.12 — Giriş sayfası footer overlap + LKN Labs creative kredisi)
-- **Footer overlap:** Masaüstünde sol vitrin sütunu `sticky h-svh` olduğundan, `col-span-2` footer'ın SOL yarısı
-  (Kullanım Koşulları/Gizlilik vb.) bu sabit sütunun ALTINDA kalıyordu. Footer `lg:col-span-2`→**`lg:col-start-2`**
-  (sağ sütun) → legal linkler tam görünür.
+- **Footer overlap + gereksiz page-scroll:** Masaüstünde sol vitrin `sticky h-svh`, footer ise ayrı satırdaydı →
+  hem sol sütunun altında kalıyordu hem ilk ekranın altına düşüp **gereksiz dikey scroll** çıkarıyordu. Footer
+  **sağ sütunun İÇİNE** alındı (en altta `lg:mt-auto`); sağ sütun `lg:h-svh lg:overflow-y-auto` (sol sabit, sağ
+  **iç-kayar**) → her şey tek ekrana sığar, page-scroll yok, legal linkler tam görünür. (Kullanıcı 03.12.)
 - **LKN Labs yeri:** Legal footer'dan alındı, sol **marka vitrinine** ürünün creative kredisi olarak kondu:
   *"Bir **LKN Labs** yapımı"* — LKN Labs **altın** (`#e0b23f`), tıklanınca **WhatsApp** `+44 7772785641`'e hazır
   mesajla (`wa.me/447772785641?text=…`, yeni sekme). (Kullanıcı 03.12.)

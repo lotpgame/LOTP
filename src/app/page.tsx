@@ -122,7 +122,7 @@ export default async function Home({
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:py-12">
+      <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:flex lg:h-svh lg:flex-col lg:overflow-y-auto lg:py-12">
         {/* ——— 3 adım (telefonda; masaüstünde vitrinde) ——— */}
         <Steps locale={locale} className="pt-6 lg:hidden" />
 
@@ -215,10 +215,8 @@ export default async function Home({
           </button>
           </form>
         )}
-      </div>
-
-      {/* Alt bilgi — yasal/politika sayfaları siteden erişilebilsin (Paddle doğrulaması + şeffaflık). İki sütunu kaplar. */}
-      <footer className="border-t border-line px-4 py-6 text-center text-[13px] text-steel lg:col-start-2">
+        {/* Alt bilgi — footer sağ sütunun İÇİNDE, en altta (lg:mt-auto). Sol sabit, sağ iç-kayar → page-scroll yok. */}
+        <footer className="mt-6 border-t border-line py-6 text-center text-[13px] text-steel lg:mt-auto">
         <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-ink">
           <a href="/eskrim">Eskrim Nedir?</a>
           <span aria-hidden>·</span>
@@ -240,6 +238,7 @@ export default async function Home({
         </nav>
         <p className="mt-2 text-[12px]">© 2026 Legends of the Piste</p>
       </footer>
+      </div>
 
       {/* "App gibi yükle" uyarısı (yalnız tarayıcıda, yüklü değilken) — iOS'ta yönerge, Android'de tek dokunuş. */}
       <InstallPrompt locale={locale} />
