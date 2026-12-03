@@ -227,6 +227,17 @@ export default async function Home({
           <a href="mailto:lotpgame@gmail.com">İletişim</a>
         </nav>
         <p className="mt-2 text-[12px]">© 2026 Legends of the Piste</p>
+        <p className="mt-1.5 text-[12px]">
+          Oyun tasarımı:{" "}
+          <a
+            href={`https://wa.me/447772785641?text=${encodeURIComponent("Merhaba LKN Labs! Legends of the Piste üzerinden ulaşıyorum.")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#e0b23f] no-underline hover:underline"
+          >
+            LKN Labs
+          </a>
+        </p>
       </footer>
 
       {/* "App gibi yükle" uyarısı (yalnız tarayıcıda, yüklü değilken) — iOS'ta yönerge, Android'de tek dokunuş. */}
