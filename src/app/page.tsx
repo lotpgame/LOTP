@@ -87,7 +87,7 @@ export default async function Home({
             flash="left"
           />
           {/* Örnek anlatım — sabit yükseklik, hareketsiz (sayfa kaymaz) */}
-          <ol className="mt-3 flex min-h-[7.5rem] flex-col gap-1.5 text-[14px]">
+          <ol className="mt-3 flex min-h-[6.5rem] flex-col gap-1.5 text-[14px]">
             {[1, 2, 3].map((n) => (
               <li key={n} className="border-l-2 border-console-line pl-2.5 text-console-steel">
                 {t(locale, `landing.demo${n}`)}
