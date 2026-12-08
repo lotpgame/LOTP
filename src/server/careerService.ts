@@ -671,6 +671,9 @@ const LOCAL_FIELD_TARGET = 8; // slot hedefi 8 sporcu → bot = 8 − gerçek oy
 // AI-gelişimi istek başına EN ÇOK bu kadar bot işler (en geride olan önce); gerisi sonraki isteklerde yetişir →
 // binlerce botta world-advance yavaşlamaz (botlar ~1-2 yıl yarışmayacağı için yavaş yetişme önemsiz). (kullanıcı 30.11)
 const AI_DEV_BATCH = 500;
+// Bot AI gelişimi en-iyi-çaba çalışır (oyuncu transaction'ının DIŞINDA); bir istekte en çok bu kadar süre harcar,
+// bütçe dolunca kesilir — kalan botlar sonraki ilerlemede yetişir. Oyuncu kaydını ASLA kilitlemez. (kullanıcı 08.12)
+const WORLD_DEV_BUDGET_MS = 3000;
 
 /**
  * Bir (ülke, şehir, cinsiyet, silah) bölgesinde aktif bot sayısını (hedef − gerçek oyuncu)'a getirir:
@@ -1916,32 +1919,47 @@ async function worldAdvanceTx(
     });
     await tx.player.updateMany({ where: { isAI: true, fatigue: { lt: 0 } }, data: { fatigue: 0 } });
   }
-  // M11.5 düzeltmesi: AI havuzu ORTAK (bkz. resetCareer yorumu) — birden fazla insanın kendi gün
-  // ilerletmesi AYNI ayı geçebiliyordu, ve önceden burada "bu ay zaten işlendi mi?" kontrolü yoktu:
-  // her geçiş TÜM AI'ların o ayki gelişimini yeniden zar atıp uyguluyordu → aynı ay birkaç kez üst üste
-  // işlenip AI'lar tasarlanandan hızlı/tutarsız gelişebiliyordu. Artık her AI kendi `aiDevMonth`'unu
-  // (en son işlenen ay) taşıyor; bir ay yalnız BİR KERE, ATOMİK bir "hak ediş" (updateMany + koşullu
-  // WHERE) ile işleniyor — aynı anda iki insan aynı AI'yı aynı ay için işlemeye çalışırsa yalnız biri
-  // kazanır, kaybeden `count===0` görüp atlar (Postgres satır kilidi bunu güvenli yapar). Tohum da artık
-  // çözen kişiye değil, sabit `ai.id + ay`'a bağlı — kim kazanırsa kazansın sonuç aynı. Bkz. DEVIR.md.
+  // Bot AI gelişimi buradan ÇIKARILDI (kullanıcı 08.12 donma düzeltmesi): 4800+ bot, oyuncunun antrenman
+  // transaction'ının İÇİNDE işlenince tek commit'te binlerce sorgu olup zaman aşımına uğruyor → transaction
+  // komple geri alınıyordu → oyuncunun antrenmanı/eventi de yazılamıyordu (4 Aralık'tan beri donma). Artık
+  // bot gelişimi oyuncu kaydından AYRI, transaction DIŞINDA, en-iyi-çaba: `developWorldBotsBestEffort` (altta),
+  // advanceDay commit'inden SONRA çağrılır. Burada yalnız hafif iş kalır: bot dinlenmesi (üstte) + gün commit'i.
+  await tx.gameState.update({
+    where: { id: gs.id },
+    data: { dayIndex: toDay, currentDate: dayDate(toDay) },
+  });
+}
+
+/**
+ * Dünya botlarının AI gelişimi — oyuncunun ilerleme transaction'ından AYRI, en-iyi-çaba (kullanıcı 08.12).
+ * Neden ayrı: 4800+ bot, oyuncunun antrenman commit'inin içinde işlenince zaman aşımı → tüm transaction geri
+ * alınıyor → oyuncu donuyordu. Artık transaction DIŞINDA, zaman bütçeli, hata-yutan çalışır: patlasa/kesilse
+ * bile oyuncu etkilenmez, kalan botlar bir sonraki ilerlemede yetişir. aiDevMonth "hak ediş" kilidi idempotent
+ * (updateMany + koşullu WHERE) → aynı ay bir botta yalnız bir kez işlenir; eşzamanlı iki insan yarışırsa biri
+ * kazanır, diğeri `count===0` görüp atlar. Tohum sabit `ai.id + ay` → kim işlerse işlesin sonuç aynı.
+ */
+async function developWorldBotsBestEffort(toDay: number): Promise<void> {
   const toMonth = Math.floor(toDay / DAYS_PER_MONTH);
-  if (toMonth > 0) {
-    const ais = await tx.player.findMany({
+  if (toMonth <= 0) return;
+  const deadline = Date.now() + WORLD_DEV_BUDGET_MS;
+  try {
+    const ais = await prisma.player.findMany({
       where: { isAI: true, status: { not: "RETIRED" }, aiDevMonth: { lt: toMonth } }, // emekli bot gelişmez
       include: { skills: true },
       orderBy: { aiDevMonth: "asc" }, // en geride kalan önce (adil yakalama)
-      take: AI_DEV_BATCH, // istek başına sınır → binlerce botta yavaşlamaz (kullanıcı 30.11)
+      take: AI_DEV_BATCH,
     });
     const devQuarter = quarterOf(toDay);
     for (const ai of ais) {
+      if (Date.now() > deadline) break; // bütçe doldu → kalanlar sonraki ilerlemede
       if (ai.skills.length === 0) continue;
-      const aiAge = currentAge(ai.birthDate, devQuarter); // yaşa uygun gelişim tavanı için
+      const aiAge = currentAge(ai.birthDate, devQuarter);
       for (let month = ai.aiDevMonth + 1; month < toMonth; month++) {
-        const claim = await tx.player.updateMany({
+        const claim = await prisma.player.updateMany({
           where: { id: ai.id, aiDevMonth: { lt: month } },
           data: { aiDevMonth: month },
         });
-        if (claim.count === 0) continue; // başka bir insan bu ayı bu AI için zaten işledi/işliyor
+        if (claim.count === 0) continue; // başka bir insan bu ayı bu bot için zaten işledi/işliyor
         const rng = createRng(`world:aidev:${ai.id}:${month}`);
         const row = rng.pick(ai.skills);
         const grown = growSkill(
@@ -1951,19 +1969,17 @@ async function worldAdvanceTx(
           skillAgeCeiling(row.potential, row.floor, aiAge),
         );
         if (grown.current !== row.current) {
-          row.current = grown.current; // aynı AI'da sonraki ay için tutarlı
-          await tx.playerSkill.update({
+          row.current = grown.current; // aynı botta sonraki ay için tutarlı
+          await prisma.playerSkill.update({
             where: { playerId_key: { playerId: ai.id, key: row.key } },
             data: { current: grown.current },
           });
         }
       }
     }
+  } catch {
+    // en-iyi-çaba: bot gelişimi patlasa bile oyuncu etkilenmez; bir sonraki ilerlemede devam eder
   }
-  await tx.gameState.update({
-    where: { id: gs.id },
-    data: { dayIndex: toDay, currentDate: dayDate(toDay) },
-  });
 }
 
 /**
@@ -2291,6 +2307,10 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
       },
     });
   });
+
+  // Oyuncu kaydı artık güvende (commit oldu). Dünya botlarını AYRI + en-iyi-çaba geliştir (kullanıcı 08.12
+  // donma düzeltmesi): patlasa/zaman aşımına uğrasa bile oyuncunun antrenmanı/eventi etkilenmez.
+  await developWorldBotsBestEffort(d);
 
   // M11.2: geçmiş bir turnuvaya kayıtlıysak, güncel durumu tazeleyip offline oynat.
   // (finalizeTournament dünyayı turnuva gününden bir sonraki güne ilerletir; AutoAdvance

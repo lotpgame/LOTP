@@ -9,6 +9,21 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (08.12 — 🚨 Dünya donması: bot gelişimi oyuncu transaction'ından ayrıldı)
+- **Belirti:** 4 Aralık'tan beri hiç oyuncuya antrenman/event düşmüyordu; Kariyer Günlüğü o günde donuktu
+  (Bugün sayfası açılıyor ama ilerleme yok).
+- **Kök neden:** `advanceDay`, oyuncunun antrenman/event'ini yazan **aynı DB transaction'ının içinde**
+  `worldAdvanceTx` ile **tüm dünya botlarını** (Kasım sonunda eklenen ~4800 bot) geliştiriyordu. Hafta sınırında
+  tüm botlar birden "gelişmeyi hak edince" tek commit'te binlerce sorgu oluşup **zaman aşımına** uğruyor →
+  transaction **komple geri alınıyor** → oyuncunun kaydı da yazılamıyordu (deterministik donma: her denemede
+  aynı yerde). Neon'da `COUNT(*) isAI AND status<>'RETIRED'` = **4828** ile teyit edildi.
+- **Düzeltme:** Bot AI-gelişimi `worldAdvanceTx`'ten çıkarıldı. `worldAdvanceTx` artık yalnız **hafif** iş yapar
+  (bot dinlenmesi = bulk updateMany + oyuncunun gün commit'i) → transaction asla ağırlaşmaz. Bot gelişimi yeni
+  `developWorldBotsBestEffort`'a taşındı: oyuncu commit'inden **SONRA**, transaction **DIŞINDA**, **zaman bütçeli**
+  (`WORLD_DEV_BUDGET_MS=3000`) ve **hata-yutan** çalışır → patlasa/kesilse bile oyuncu etkilenmez, kalan botlar
+  sonraki ilerlemede yetişir. `aiDevMonth` "hak ediş" kilidi korundu (idempotent, eşzamanlı-güvenli). İlke:
+  **oyuncunun ilerlemesi hiçbir zaman binlerce botun simülasyonuna bağlı olmamalı.** tsc + 277 test yeşil. (Kullanıcı 08.12.)
+
 ### Düzeltildi (03.12 — Giriş sayfası footer overlap + LKN Labs creative kredisi)
 - **Footer overlap + gereksiz page-scroll:** Masaüstünde sol vitrin `sticky h-svh`, footer ise ayrı satırdaydı →
   hem sol sütunun altında kalıyordu hem ilk ekranın altına düşüp **gereksiz dikey scroll** çıkarıyordu. Footer
