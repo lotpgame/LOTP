@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (24.12 — Sunucu veritabanının yanına taşındı)
+- Oyun sunucusu Washington'da (`iad1`), veritabanı Frankfurt'taydı; her sorgu okyanusu geçiyordu. `vercel.json` ile
+  sunucu **Frankfurt'a** (`fra1`) alındı. Taşımadan önce ölçülen: Kulüp sayfası ~2,4 sn, teklif geri çekme 5,7 sn.
+
 ### Eklendi (24.12 — Test hesabı girişi)
 - Canlıyı kontrol etmek için **iki sabit test hesabı** (`/api/test-login`). Yalnız `TEST_LOGIN_KEY` (Vercel env, en az 32
   karakter) tanımlıysa açılır, yoksa 404. Bu kapıdan **gerçek oyuncu hesabına girilemez**; anahtar yalnız POST ile gider.
