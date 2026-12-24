@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { actionOf, choreograph, posesFor, sceneOf, STAGE_W, type SceneEvent, type SceneWeapon } from "@/app/turnuva/canli/sahne";
+import { actionOf, choreograph, footwork, posesFor, sceneOf, STAGE_W, targetOf, type FencerLook, type SceneEvent, type SceneWeapon, type Target } from "@/app/turnuva/canli/sahne";
 import { MATCH_FORMATS, simulateMatch, TOUCH_LINES_BY_TEMPO, type Combatant } from "@/engine/combat";
 import { createRng } from "@/engine/probability";
 import { SKILL_KEYS, type PlayerSkills } from "@/engine/skill";
@@ -13,7 +13,7 @@ const kinds = (l: Locale, w: SceneWeapon) =>
 
 describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
   it("adı geçen parat çizilir", () => {
-    expect(actionOf("parat dört ile durdurup ripost yaptı", "FOIL")).toEqual({ kind: "PARRY", parry: "parat4" });
+    expect(actionOf("parat dört ile durdurup ripost yaptı", "FOIL")).toMatchObject({ kind: "PARRY", parry: "parat4" });
     expect(actionOf("parat sekiz sonrası ripost ile el üstüne dokundu", "EPEE").parry).toBe("parat8");
     expect(actionOf("parat beş ile başı koruyup ripost kesişi yaptı", "SABRE").parry).toBe("parat5");
   });
@@ -51,18 +51,76 @@ describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
         }
   });
 
-  it("koreografi: pistten taşmaz, her tuşun tek teması var, gardda biter; sağ taraf solun aynasıdır", () => {
-    for (const weapon of WEAPONS)
-      for (const kind of ["ATTACK", "FLECHE", "PARRY", "COUNTER"] as const) {
-        const ev = (side: "left" | "right"): SceneEvent => ({ type: "touch", side, action: { kind, feint: kind === "ATTACK", parry: "parat4" } });
-        const L = choreograph(ev("left"), weapon);
-        const R = choreograph(ev("right"), weapon);
-        expect(L.filter((b) => b.hit)).toHaveLength(1);
-        expect(L.at(-1)!.left.pose).toBe("gard");
-        for (const b of L) expect(b.left.x > 150 && b.right.x < STAGE_W - 150 && b.right.x > b.left.x).toBe(true);
-        expect(L.find((b) => b.hit)!.at).toBeLessThan(1500); // satır aralığından (1,8 sn) kısa
-        L.forEach((b, i) => expect(R[i].right.x).toBe(STAGE_W - b.left.x));
+  it("yazıda geçen hedef sahnede de vurulur; savunulan baş hedef sayılmaz", () => {
+    const t = (text: string, w: SceneWeapon) => actionOf(text, w).target;
+    expect(t("el üstüne kısa ve temiz bir dokunuşla sayıyı aldı", "EPEE")).toBe("HAND");
+    expect(t("ön kola hızlı bir kontr atakla değdi", "EPEE")).toBe("ARM");
+    expect(t("bacağa/dize alçalan bir dokunuşla sayı aldı", "EPEE")).toBe("LEG");
+    expect(t("feint–feint–yan–baş kesme kombinasyonuyla vurdu", "SABRE")).toBe("HEAD");
+    expect(targetOf("parat beş ile başı koruyup ripost kesişi yaptı")).toBeUndefined();
+    expect(targetOf("patlayıcı bir hücum başlattı")).toBeUndefined();
+    expect(targetOf("uzun bir hazırlık dizisinin sonunda açığı buldu")).toBeUndefined();
+  });
+
+  it("aynı cümle her dilde aynı hareketi ve hedefi verir", () => {
+    const read = (l: Locale, w: SceneWeapon) =>
+      Object.values(TOUCH_LINES_BY_TEMPO[l]![w]).flat().map((p) => {
+        const { kind, parry, feints, blade, remise } = actionOf(p, w);
+        return { p, got: JSON.stringify({ kind, parry, feints, blade, remise, target: targetOf(p) }) };
+      });
+    const diff: string[] = [];
+    for (const w of WEAPONS) {
+      const tr = read("tr", w);
+      for (const l of LOCALES) {
+        const other = read(l, w);
+        if (l === "en") continue; // İngilizce havuz daha kısa: satırlar birebir eşleşmez
+        expect(other.length).toBe(tr.length);
+        other.forEach((x, k) => x.got !== tr[k].got && diff.push(`${w} ${l}: ${x.p} → ${x.got} | tr: ${tr[k].p} → ${tr[k].got}`));
       }
+    }
+    expect(diff).toEqual([]);
+  });
+
+  it("kılıç anlatımında fleş geçmez (kural: ayak çaprazı yasak)", () => {
+    for (const l of LOCALES) for (const p of Object.values(TOUCH_LINES_BY_TEMPO[l]!["SABRE"]).flat()) expect(p).not.toMatch(/fleş|flèche|flecha|frecci|флеш|飞刺/i);
+  });
+
+  const LOOKS = (weapon: SceneWeapon): { left: FencerLook; right: FencerLook }[] =>
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => ({
+      left: { weapon, female: !!(n & 1), leftHanded: !!(n & 2) },
+      right: { weapon, female: !!(n & 4), leftHanded: !!(n & 8) },
+    }));
+
+  it("koreografi: pistten taşmaz, tek temas, zamanında biter, gardda kapanır (her hareket × hedef × sporcu)", () => {
+    const targets: Target[] = ["HEAD", "BODY", "FLANK", "ARM", "HAND", "LEG"];
+    for (const weapon of WEAPONS)
+      for (const looks of LOOKS(weapon))
+        for (const kind of ["ATTACK", "EXTEND", "FLECHE", "PARRY", "COUNTER"] as const)
+          for (const target of targets)
+            for (const side of ["left", "right"] as const) {
+              const heavy = kind !== "PARRY" && kind !== "COUNTER";
+              const ev: SceneEvent = { type: "touch", side, action: { kind, target, parry: "parat4", remise: kind === "PARRY", ...(heavy && { feints: 2, blade: "BIND" }) } };
+              const beats = choreograph(ev, looks);
+              const id = `${weapon} ${kind} ${target} ${side} ${JSON.stringify(looks)}`;
+              expect(beats.filter((b) => b.hit), id).toHaveLength(1);
+              expect(beats.at(-1)!.left.pose).toBe("gard");
+              for (const b of beats) expect(b.left.x >= 120 && b.right.x <= STAGE_W - 120 && b.right.x > b.left.x, `${id} ${b.left.x} ${b.right.x}`).toBe(true);
+              const hit = beats.find((b) => b.hit)!;
+              expect(hit.at, id).toBeLessThanOrEqual(1600); // satır aralığından (1,8 sn) kısa
+              expect(Math.abs(hit[side].aim!), id).toBeLessThan(45); // kol doğal sınırda döner
+            }
+  });
+
+  it("ayak oyunu: pistte kalır, uçlar rakibe değmez", () => {
+    for (const w of WEAPONS)
+      for (let seed = 0; seed < 12; seed++)
+        for (let n = 0; n < 60; n++) {
+          const b = footwork(seed, n, w);
+          expect(b.hit).toBeUndefined();
+          expect(b.at).toBeGreaterThanOrEqual(b.ms - 1);
+          expect(b.left.x > 200 && b.right.x < STAGE_W - 200).toBe(true);
+          expect(b.right.x - b.left.x).toBeGreaterThanOrEqual(1300);
+        }
   });
 
   it("her pozun çizimi var (cinsiyet × el × silah × taraf)", () => {

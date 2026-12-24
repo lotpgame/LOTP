@@ -6,40 +6,95 @@
  * Hareketi azalt tercihinde kayma yok: doğrudan tuş karesi gösterilir.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { choreograph, posesFor, sceneOf, STAGE_W, type Beat, type FencerFrame, type FencerLook, type Pose } from "./sahne";
+import { armShape, choreograph, footwork, posesFor, sceneOf, SHOULDER, STAGE_W, type ArmShape, type Beat, type FencerFrame, type FencerLook, type Pose, type ReachPose } from "./sahne";
 
 const SPRITE_W = 1200;
 const SPRITE_H = 720;
 const FOOT = 100;
 const COLOR = { red: "var(--sig-red)", green: "var(--sig-green)", white: "#fff" } as const;
 
+// Silahlı kol ayrı katman olarak omuzdan döner (uç cümledeki hedefe insin diye). Sınırlar 1200×720 çizim pikseli;
+// gövdedeki kesik birkaç piksel içeride başlar → dönünce omuzda boşluk görünmez.
+type Points = readonly (readonly [number, number])[];
+const ARM: Record<ArmShape, { arm: Points; hole: Points }> = {
+  goster: {
+    arm: [[305, 188], [372, 172], [520, 90], [1200, 40], [1200, 330], [345, 300], [305, 270]],
+    hole: [[335, 180], [372, 172], [520, 90], [1200, 40], [1200, 330], [345, 300], [335, 285]],
+  },
+  hamle: {
+    arm: [[478, 202], [545, 182], [700, 90], [1200, 0], [1200, 330], [520, 300], [478, 275]],
+    hole: [[508, 193], [545, 182], [700, 90], [1200, 0], [1200, 330], [520, 300], [508, 290]],
+  },
+  fles: {
+    arm: [[465, 200], [530, 182], [690, 90], [1200, 0], [1200, 330], [510, 300], [465, 275]],
+    hole: [[495, 192], [530, 182], [690, 90], [1200, 0], [1200, 330], [510, 300], [495, 290]],
+  },
+  flesOn: {
+    arm: [[532, 216], [592, 210], [720, 150], [1200, 60], [1200, 330], [590, 312], [532, 288]],
+    hole: [[562, 213], [592, 210], [720, 150], [1200, 60], [1200, 330], [590, 312], [562, 302]],
+  },
+};
+const clip = (pts: Points, flip: boolean, cutOut: boolean) => {
+  const p = [...pts, pts[0]].map(([x, y]) => `${((flip ? SPRITE_W - x : x) / SPRITE_W) * 100}% ${(y / SPRITE_H) * 100}%`);
+  return cutOut ? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${p.join(", ")}, 0 0)` : `polygon(${p.join(", ")})`;
+};
+const reaches = (p: Pose): p is ReachPose => p === "goster" || p === "hamle" || p === "fles";
+
 function Fencer({ look, side, frame, ms }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number }) {
   const poses = useMemo(() => posesFor(look.weapon), [look.weapon]);
   const dir = `/img/pist/${look.female ? "f" : "m"}-${look.leftHanded ? "l" : "r"}/${look.weapon}-${side === "left" ? "L" : "R"}`;
   // translateX yüzdesi öğenin kendi genişliğine göredir → sahne genişliğinden bağımsız ölçeklenir.
   const px = side === "left" ? frame.x - FOOT : frame.x - (SPRITE_W - FOOT);
-  const show = (p: Pose) => p === frame.pose;
+  const flip = side === "right";
+  const { pose, aim = 0 } = frame;
+  const turned = aim !== 0 && reaches(pose) ? pose : null;
+  const shape = turned && armShape(look, side, turned);
   return (
     <div
       className="absolute bottom-[6%] left-0"
       style={{
         width: `${(SPRITE_W / STAGE_W) * 100}%`,
         aspectRatio: "5 / 3",
-        transform: `translate(${(px / SPRITE_W) * 100}%, ${((frame.y ?? 0) / SPRITE_H) * 100}%)`,
-        zIndex: (frame.y ?? 0) > 0 ? 1 : undefined, // öne çıkan önde çizilir
+        transform: `translateX(${(px / SPRITE_W) * 100}%)`,
         transition: `transform ${ms}ms cubic-bezier(0.23, 1, 0.32, 1)`,
       }}
     >
       <span
         className="absolute bottom-[0.5%] h-[5%] w-[46%] rounded-[50%] bg-black/45 blur-[3px]"
-        style={side === "left" ? { left: "4%" } : { right: "4%" }}
+        style={flip ? { right: "4%" } : { left: "4%" }}
       />
-      <div className={`absolute inset-0 ${frame.pose === "gard" ? "pist-bob" : ""}`} style={side === "right" ? { animationDelay: "-420ms" } : undefined}>
-        {poses.map((p) => (
-          // Pozlar üst üste hazır bekler; geçişte yalnız görünürlük değişir (yükleme beklemesi/titreme olmaz).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={p} src={`${dir}/${p}.webp`} alt="" draggable={false} className={`absolute inset-0 h-full w-full ${show(p) ? "" : "opacity-0"}`} />
-        ))}
+      <div
+        className="absolute inset-0"
+        style={{ transform: `scaleX(${frame.wide ? 1.05 : 1})`, transformOrigin: flip ? "91.7% 100%" : "8.3% 100%", transition: `transform ${ms}ms ease-out` }}
+      >
+        <div className={`absolute inset-0 ${pose === "gard" ? "pist-bob" : ""}`} style={flip ? { animationDelay: "-420ms" } : undefined}>
+          {poses.map((p) => (
+            // Pozlar üst üste hazır bekler; geçişte yalnız görünürlük değişir (yükleme beklemesi/titreme olmaz).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={p}
+              src={`${dir}/${p}.webp`}
+              alt=""
+              draggable={false}
+              className={`absolute inset-0 h-full w-full ${p === pose ? "" : "opacity-0"}`}
+              style={p === turned && shape ? { clipPath: clip(ARM[shape].hole, flip, true) } : undefined}
+            />
+          ))}
+          {shape && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`${dir}/${turned}.webp`}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 h-full w-full"
+              style={{
+                clipPath: clip(ARM[shape].arm, flip, false),
+                transform: `rotate(${flip ? -aim : aim}deg)`,
+                transformOrigin: `${((flip ? SPRITE_W - SHOULDER[shape][0] : SHOULDER[shape][0]) / SPRITE_W) * 100}% ${(SHOULDER[shape][1] / SPRITE_H) * 100}%`,
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -69,21 +124,36 @@ export function PistSahnesi({
   onLand: (step: number) => void;
 }) {
   const { weapon } = left;
-  const [beat, setBeat] = useState<Beat>(() => choreograph({ type: "idle" }, weapon)[0]);
+  const [beat, setBeat] = useState<Beat>(() => choreograph({ type: "idle" }, { left, right })[0]);
   const land = useRef(onLand);
   useEffect(() => {
     land.current = onLand;
   }, [onLand]);
 
   useEffect(() => {
-    const beats = choreograph(sceneOf(log, step - 1, { aName, bName, scoreA, scoreB, weapon }), weapon);
+    const beats = choreograph(sceneOf(log, step - 1, { aName, bName, scoreA, scoreB, weapon }), { left, right });
     const hitAt = beats.find((b) => b.hit)?.at ?? 0;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timers = calm
       ? [setTimeout(() => setBeat({ ...(beats.find((b) => b.hit) ?? beats[0]), ms: 0 }), 0)]
       : beats.map((b) => setTimeout(() => setBeat(b), b.at));
     timers.push(setTimeout(() => land.current(step), calm ? 0 : hitAt));
-    return () => timers.forEach(clearTimeout);
+    // Sonraki tuşa kadar ayak oyunu; maç bitince gardda kalırlar.
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    if (!calm && step < log.length) {
+      let n = 0;
+      const move = () => {
+        const b = footwork(step, n++, weapon);
+        setBeat(b);
+        idle = setTimeout(move, b.at);
+      };
+      const last = beats[beats.length - 1];
+      idle = setTimeout(move, last.at + last.ms);
+    }
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(idle);
+    };
     // `log` her sunucu yenilemesinde yeni dizi olabilir; aynı adımı baştan oynatmamak için bağımlılık değil.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, weapon]);
@@ -114,7 +184,10 @@ export function PistSahnesi({
         <span
           key={`${step}-${h.color}`}
           className="pist-spark absolute z-[2] h-[9%] w-[3.6%] rounded-full"
-          style={{ left: `${(h.x / STAGE_W) * 100}%`, bottom: `${((700 - h.y + 70) / 830) * 100}%`, background: COLOR[h.color], boxShadow: `0 0 18px 6px ${COLOR[h.color]}` }}
+          style={{ left: `${(h.x / STAGE_W) * 100}%`, bottom: `${((700 - h.y + 70) / 830) * 100}%`, background: COLOR[h.color],
+            // Beyaz ışık beyaz kıyafette kaybolmasın diye koyu halkayla çizilir.
+            boxShadow: `${h.color === "white" ? "0 0 0 3px rgb(12 16 24 / 0.75), " : ""}0 0 18px 6px ${COLOR[h.color]}`,
+          }}
         />
       ))}
     </div>

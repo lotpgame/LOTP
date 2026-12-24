@@ -232,7 +232,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "baş kesmeyle sayıyı aldı",
         "hızlı bir hücumla öne çıkıp kesti",
-        "fleşle patlayıp baş kesişi yaptı",
+        "patlayıcı bir hamleyle baş kesişi yaptı",
         "reaksiyon hızıyla ilk dokunan oldu",
         "yanağa temiz bir kesişle sayı buldu",
         "mesafeyi kapatıp kola kesiş yaptı",
@@ -243,7 +243,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "parat üç sonrası ripost ile yanağa kesti",
         "yanağa dönüp kesişi tamamladı",
         "feint sonrası yan kesişiyle dokundu",
-        "apel–fleşle patlayıp başı kesti",
+        "apel–hamleyle patlayıp başı kesti",
         "bate sonrası dönüşle güzel bir kesiş yaptı",
       ],
       3: [
@@ -321,7 +321,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "scored with a head cut (tête)",
         "surged ahead with a quick attack and cut",
-        "burst in with a flèche to the head",
+        "burst in with a lunge to the head",
         "was first to land on pure reaction",
         "cut cleanly to the cheek (joue)",
         "closed distance and cut to the arm",
@@ -331,7 +331,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "took the point with a parry–riposte",
         "changed to the cheek and finished the cut",
         "cut to the flank after a feint",
-        "exploded with an appel–flèche to the head",
+        "exploded with an appel–lunge to the head",
       ],
       3: [
         "bound the head cut after a double feint",
@@ -417,7 +417,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "a marqué d'un coup à la tête",
         "a pris les devants d'une attaque rapide et taillé",
-        "a jailli d'une flèche à la tête",
+        "a jailli d'une fente à la tête",
         "a touché le premier sur pure réaction",
         "a taillé proprement à la joue",
         "a fermé la distance et taillé au bras",
@@ -428,7 +428,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "a taillé à la joue d'une riposte après parade de tierce",
         "a changé vers la joue pour finir la taille",
         "a taillé au flanc après une feinte",
-        "a explosé en appel–flèche à la tête",
+        "a explosé en appel–fente à la tête",
         "a taillé joliment après un battement et une volte",
       ],
       3: [
@@ -515,7 +515,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "traf mit einem Kopfhieb",
         "ging mit einem schnellen Angriff voran und hieb",
-        "stürmte mit einem Flèche-Angriff zum Kopf",
+        "stürmte mit einem Ausfall zum Kopf",
         "traf als Erster auf reine Reaktion",
         "hieb sauber zur Wange",
         "schloss die Distanz und hieb zum Arm",
@@ -526,7 +526,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "hieb zur Wange als Riposte nach Terz-Parade",
         "wechselte zur Wange und vollendete den Hieb",
         "hieb nach einer Finte zur Flanke",
-        "explodierte mit Appell–Flèche zum Kopf",
+        "explodierte mit Appell–Ausfall zum Kopf",
         "hieb schön nach einer Battuta und einer Wendung",
       ],
       3: [
@@ -613,7 +613,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "marcó con un corte a la cabeza",
         "tomó la delantera con un ataque rápido y cortó",
-        "irrumpió con una flecha a la cabeza",
+        "irrumpió con un fondo a la cabeza",
         "fue el primero en tocar por pura reacción",
         "cortó limpiamente a la mejilla",
         "cerró la distancia y cortó al brazo",
@@ -624,7 +624,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "cortó a la mejilla con una respuesta tras parada de tercera",
         "cambió hacia la mejilla y completó el corte",
         "cortó al flanco tras una finta",
-        "explotó con appel–flecha a la cabeza",
+        "explotó con appel–fondo a la cabeza",
         "cortó con elegancia tras un batimiento y un giro",
       ],
       3: [
@@ -711,7 +711,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "ha segnato con un colpo alla testa",
         "ha preso il comando con un attacco rapido e colpito",
-        "è scattato con una frecciata alla testa",
+        "è scattato con un affondo alla testa",
         "è stato il primo a toccare di pura reazione",
         "ha colpito pulito alla guancia",
         "ha chiuso la distanza e colpito al braccio",
@@ -722,7 +722,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "ha colpito alla guancia con una risposta dopo parata di terza",
         "è passato alla guancia e completato il colpo",
         "ha colpito al fianco dopo una finta",
-        "è esploso con appello–frecciata alla testa",
+        "è esploso con appello–affondo alla testa",
         "ha colpito con eleganza dopo una battuta e una girata",
       ],
       3: [
@@ -809,7 +809,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "забил ударом по маске",
         "вышел вперёд быстрой атакой и рубанул",
-        "рванул флешем в голову",
+        "рванул выпадом в голову",
         "первым нанёс удар на чистой реакции",
         "чисто рубанул по щеке",
         "сократил дистанцию и рубанул по руке",
@@ -820,7 +820,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "рубанул по щеке ответом после защиты-терц",
         "перевёл на щеку и завершил удар",
         "рубанул по флангу после финта",
-        "взорвался аппель–флешем в голову",
+        "взорвался аппель–выпадом в голову",
         "красиво рубанул после батмана и разворота",
       ],
       3: [
@@ -907,7 +907,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "marcou com um golpe na máscara",
         "tomou a frente com um ataque rápido e cortou",
-        "disparou numa flecha na cabeça",
+        "disparou num afundo na cabeça",
         "foi o primeiro a tocar por pura reação",
         "cortou limpo na bochecha",
         "fechou a distância e cortou no braço",
@@ -918,7 +918,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "cortou na bochecha com uma resposta após parada de terça",
         "mudou para a bochecha e completou o corte",
         "cortou no flanco após uma finta",
-        "explodiu num apelo–flecha na cabeça",
+        "explodiu num apelo–afundo na cabeça",
         "cortou com elegância após uma batida e um giro",
       ],
       3: [
@@ -1005,7 +1005,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
       1: [
         "以劈头得分",
         "以快速进攻抢先并劈中",
-        "以飞刺扑向头部",
+        "以弓步扑向头部",
         "凭纯反应率先击中",
         "干净地劈中脸颊",
         "拉近距离劈中手臂",
@@ -1016,7 +1016,7 @@ export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<
         "三号防守后以还击劈中脸颊",
         "转向脸颊完成劈击",
         "佯攻后劈中侧腹",
-        "顿足–飞刺爆发劈向头部",
+        "顿足–弓步爆发劈向头部",
         "击打与转身后漂亮地劈中",
       ],
       3: [

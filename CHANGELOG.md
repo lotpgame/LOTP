@@ -9,6 +9,18 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (24.12 — 2D sahne: uç, yazının söylediği yere değiyor)
+- **Hedef:** anlatımda geçen el/bilek, ön kol, bacak, baş/yanak, yan, gövde sahnede de vuruluyor (9 dil). Silahlı kol omuzdan
+  dönerek ucu hedefe indiriyor; flöredeki "pist derinliğinde ayrılma" hilesi kalktı. Uç konumları çizim çizim ölçüldü.
+- **Yeni hareketler:** kol uzatma (hamlesiz), bate, priz de fer, çift feint, uzatılmış kol tehdidi, römiz/karşı kesme, üç farklı
+  çift tuş. Kontrada rakip artık gerçekten hamle yapıyor ve eli/kolu vuruluyor; beyaz lambada uç geçersiz bölgeye değiyor.
+- **Tuş araları:** sporcular donup beklemiyor; ileri–geri adım, tehdit ve silah oyunu yapıyor (uçlar değmez, sonuç sezdirmez).
+
+### Düzeltildi (24.12 — Maç anlatımı)
+- Almanca, Fransızca, İspanyolca ve Portekizcede bazı parat–ripostlar sahnede hamle olarak görünüyordu.
+- Kılıç anlatımındaki "fleş" cümleleri hamleye çevrildi (kılıçta fleş yasak; 9 dil). Maç olasılıkları değişmedi.
+- Beyaz lambanın sahnedeki ışığı beyaz kıyafet üstünde görünmüyordu.
+
 ### Değişti (24.12 — Sunucu veritabanının yanına taşındı)
 - Oyun sunucusu Washington'da (`iad1`), veritabanı Frankfurt'taydı; her sorgu okyanusu geçiyordu. `vercel.json` ile
   sunucu **Frankfurt'a** (`fra1`) alındı. Taşımadan önce ölçülen: Kulüp sayfası ~2,4 sn, teklif geri çekme 5,7 sn.
