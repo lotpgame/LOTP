@@ -104,7 +104,7 @@ const narrPool = <T,>(pool: Partial<Record<Locale, T>>, l: Locale): T => pool[l]
 /** Satır-içi anlatım için dil seçici: istenen dil yoksa TR'ye düşer. */
 const pickLoc = (l: Locale, m: Partial<Record<Locale, string>> & { tr: string }): string => m[l] ?? m.tr;
 
-const ACTION_LINES: Partial<Record<Locale, Record<Weapon, string[]>>> = {
+export const ACTION_LINES: Partial<Record<Locale, Record<Weapon, string[]>>> = {
   tr: {
     FOIL: ["mesafeyi kapatıp atağa geçti", "tempoyu yükseltti", "hızlı bir fleş denedi"],
     EPEE: ["sabırla açığı kolladı", "bilek vuruşuyla karşılık verdi", "mesafeyi koruyup karşı atak yaptı"],
@@ -158,7 +158,7 @@ const ACTION_LINES: Partial<Record<Locale, Record<Weapon, string[]>>> = {
  */
 type Tempo = 1 | 2 | 3 | 4;
 
-const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<Tempo, string[]>>>> = {
+export const TOUCH_LINES_BY_TEMPO: Partial<Record<Locale, Record<Weapon, Record<Tempo, string[]>>>> = {
   tr: {
     FOIL: {
       1: [

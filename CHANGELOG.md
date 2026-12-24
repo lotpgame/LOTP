@@ -9,6 +9,15 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (24.12 — 2D pist sahnesi, önce dostluk maçında)
+- Dostluk maçında skorun altında **iki eskrimcili 2D sahne** (`src/app/turnuva/canli/PistSahnesi.tsx`): gard, hamle, fleş,
+  parat 4/5/6/7/8 + ripost, kontra atak, çift tuş, beyaz lamba ve "sayı yok" anları.
+- Hareket, **anlatım satırından** okunur (`sahne.ts`, 9 dil): yazıda "parat dört" geçiyorsa sahnede parat 4 yapılır.
+  Maç sonucu ve kazanma ihtimalleri değişmez; veritabanı değişikliği yok.
+- Çizim oyuncunun **cinsiyeti, silahı ve sağlak/solak** bilgisine göre seçilir (192 çizim, `public/img/pist`,
+  `scripts/pist-gorsel.mjs`). Skor, lamba ve yazı tuşun değdiği anda açılır. "Hareketi azalt" tercihine uyar.
+- Oynanmış dostluk maçı "Maçı izle" ile yeniden izlenebilir. (Kullanıcı 24.12.)
+
 ### Eklendi (24.12 — Dostluk maçı teklifi)
 - Kulüp sayfasındaki **Lisanslı Oyuncular** listesinde uygun sporcunun yanında **"Maç teklif et"** düğmesi. Kurallar
   (`src/engine/friendly`): aynı il + aynı silah, en fazla **1 yaş kategorisi** fark, kişi başı **günde 3 maç**, **5 tuş**.

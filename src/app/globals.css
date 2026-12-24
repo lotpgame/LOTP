@@ -581,3 +581,11 @@ dialog.modal {
   transition: transform 260ms ease, filter 260ms ease;
 }
 
+/* 2D pist sahnesi: gardda hafif yaylanma + tuş kıvılcımı */
+@keyframes pist-bob { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0.6%, -0.7%, 0); } }
+.pist-bob { animation: pist-bob 620ms ease-in-out infinite alternate; }
+@keyframes pist-spark { from { transform: translate(-50%, 50%) scale(0.5); opacity: 1; } to { transform: translate(-50%, 50%) scale(1.5); opacity: 0; } }
+.pist-spark { animation: pist-spark 480ms ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .pist-bob { animation: none; }
+}

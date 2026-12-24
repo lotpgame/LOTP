@@ -151,7 +151,7 @@ ekranı döndüremeyen — kullanıcıya bunun yerine "Oyunu tarayıcıda aç" +
 **Ayarlar sayfası** (dil/ses/kariyer) + **tam 9 dil desteği** (TR/EN/DE/FR/ES/IT/RU/PT/ZH;
 arayüz + maç anlatımları + hata mesajları; cookie tabanlı, oluşturma ekranından seçilebilir);
 **ekipman yaşam döngüsü** (bedava başlangıç takımı, beden/büyüme, dayanıklılık + yavaş yıpranma/kırılma, dolap + market,
-yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, 5 tuş, yalnız antrenman tecrübesi);
+yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, 5 tuş, yalnız antrenman tecrübesi; **2D pist sahnesiyle** izlenir);
 **hayat & malzeme olayları** (haftada dengeli 1 olumlu + 1 olumsuz; harçlık/kırılma; süreli
 fırsatlar); **monetization** — Market'teki "Denar Kazan & Al" köşesinde **ödüllü reklam** (+2 Denar, günde 3) +
 **Denar paketleri** (lansmanta Stripe'a bağlanır). İlke: ödeyen daha güçlü olmaz, yalnız kesintisiz oynar (pay-to-win yok);

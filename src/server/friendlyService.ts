@@ -320,6 +320,12 @@ export async function getFriendlyBoard(): Promise<FriendlyBoardDTO | null> {
   };
 }
 
+export interface FriendlyLook {
+  weapon: "FOIL" | "EPEE" | "SABRE";
+  female: boolean;
+  leftHanded: boolean;
+}
+
 export interface FriendlyMatchViewDTO {
   aName: string;
   bName: string;
@@ -327,6 +333,7 @@ export interface FriendlyMatchViewDTO {
   scoreB: number;
   log: string[];
   youSide: "left" | "right";
+  looks: { left: FriendlyLook; right: FriendlyLook }; // 2D sahnede kimin nasıl çizileceği
   xp: number;
 }
 
@@ -335,10 +342,17 @@ export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO
   const state = await loadState();
   if (!state) return null;
   const me = state.human.id;
-  const m = await prisma.friendlyMatch.findUnique({ where: { id }, include: { challenger: personSelect, opponent: personSelect } });
+  const person = { select: { firstName: true, lastName: true, gender: true, leftHanded: true } } as const;
+  const m = await prisma.friendlyMatch.findUnique({ where: { id }, include: { challenger: person, opponent: person } });
   if (!m || m.status !== "PLAYED" || (m.challengerId !== me && m.opponentId !== me)) return null;
   if (m.challengerId === me && !m.challengerSeen) await prisma.friendlyMatch.update({ where: { id }, data: { challengerSeen: true } });
+  const look = (p: { gender: string; leftHanded: boolean }): FriendlyLook => ({
+    weapon: m.weapon as FriendlyLook["weapon"],
+    female: p.gender === "FEMALE",
+    leftHanded: p.leftHanded,
+  });
   return {
+    looks: { left: look(m.challenger), right: look(m.opponent) },
     aName: nameOf(m.challenger),
     bName: nameOf(m.opponent),
     scoreA: m.scoreA ?? 0,

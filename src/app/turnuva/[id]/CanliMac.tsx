@@ -13,6 +13,8 @@ import { t, type Locale } from "@/i18n";
 import { Icon } from "@/app/ui/Icon";
 import { ScoreBug } from "@/app/ui/ScoreBug";
 import { whiteLampSide } from "@/app/ui/liveBand";
+import { PistSahnesi } from "../canli/PistSahnesi";
+import type { FencerLook } from "../canli/sahne";
 import { LogLines, SideScore, lastRevealedScore, periodBand, scoringSide } from "../canli/matchParts";
 
 export interface CanliMacProps {
@@ -27,6 +29,7 @@ export interface CanliMacProps {
   instantThrough?: number; // bu indeksten öncesi anında görünür (yalnız o anki periyodu animasyonla göster)
   youSide?: "left" | "right"; // oyuncu hangi tarafta (SEN etiketi); verilmezse etiket yok
   locale?: Locale;
+  scene?: { left: FencerLook; right: FencerLook }; // verilirse 2D pist sahnesi; skor/yazı tuş değince açılır
   // #51: SUNUCU-ZAMAN senkronu. Üçü de verilirse animasyon mount'tan değil sunucu saatinden sürer:
   // reveal = floor + ((now−playStart)/animMs)×kalan satır. Pure fonksiyon → tazeleme/remount baştan sardırmaz,
   // biten maç (now ≫ playStart+animMs) anında tam açılır (replay/asılı yok), sonuç oynama bitene dek sızmaz.
@@ -47,6 +50,7 @@ export function CanliMac({
   instantThrough = 0,
   youSide,
   locale = "tr",
+  scene,
   serverNow,
   playStartAt,
   animMs,
@@ -91,7 +95,9 @@ export function CanliMac({
     return () => clearTimeout(id);
   }, [synced, live, autoPlay, legacyRevealed, stepMs, log.length]);
 
-  const revealed = synced ? syncedRevealed() : legacyRevealed;
+  const step = synced ? syncedRevealed() : legacyRevealed; // zamanlayıcının açtığı satır
+  const [landed, setLanded] = useState(floor); // sahnede canlandırması tuşa ulaşan satır
+  const revealed = scene ? Math.max(floor, Math.min(step, landed)) : step;
   const started = revealed > 0 || autoPlay;
   const done = revealed >= log.length && started;
   const aWon = scoreA >= scoreB;
@@ -152,6 +158,19 @@ export function CanliMac({
           hitFx
           band={started ? periodBand(locale, log, revealed) : undefined}
         />
+        {scene && (
+          <PistSahnesi
+            left={scene.left}
+            right={scene.right}
+            log={log}
+            step={step}
+            aName={aName}
+            bName={bName}
+            scoreA={scoreA}
+            scoreB={scoreB}
+            onLand={setLanded}
+          />
+        )}
         {started && <LogLines log={log} shown={revealed} live={!done} />}
       </div>
       {done && afterDone ? <div className="mt-3">{afterDone}</div> : null}

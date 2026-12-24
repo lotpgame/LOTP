@@ -25,7 +25,7 @@ export default async function DostlukMaciPage({
 
   return (
     <ArenaPage bg="/img/bg-kulup.webp" className="flex flex-col gap-3">
-      <h1 className="display text-[28px]">{t(locale, "friendly.title")}</h1>
+      <h1 className="display text-[28px] [@media(max-height:480px)]:sr-only">{t(locale, "friendly.title")}</h1>
       <CanliMac
         aName={m.aName}
         bName={m.bName}
@@ -34,11 +34,17 @@ export default async function DostlukMaciPage({
         log={m.log}
         youSide={m.youSide}
         locale={locale}
+        scene={m.looks}
         past={!live}
         autoPlay={live}
         instantThrough={1}
         afterDone={gain}
       />
+      {!live && (
+        <Link href={`/kariyer/dostluk/${id}?izle=1`} className="press flex min-h-11 items-center justify-center rounded-md border border-line text-[14px] font-semibold">
+          {t(locale, "friendly.watch")}
+        </Link>
+      )}
       <Link href="/kariyer/kulup" className="btn-ink press flex h-12 items-center justify-center text-[15px]">
         {t(locale, "friendly.back")}
       </Link>
