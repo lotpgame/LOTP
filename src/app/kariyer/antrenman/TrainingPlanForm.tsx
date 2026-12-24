@@ -4,7 +4,7 @@
  * 7 günlük antrenman planı (Pzt..Paz) — her gün için ikonlu 5'li segment (KONTROLLÜ + onClick).
  * `<form action>` kullanılmıyor: React 19 server action sonrası formu resetleyip seçimi
  * eskiye döndürüyordu. Kaydet butonu server action'ı doğrudan çağırır; kontrollü state korunur.
- * Turnuva günlerinde (Sal/Prş/Cmt) seçilen seans yalnız o turnuvaya KATILMAZSAN uygulanır.
+ * Turnuva gününde (Prş) seçilen seans yalnız o turnuvaya KATILMAZSAN uygulanır.
  * Kaydedilmemiş değişiklik görünür (oyuncu seçip kaydetmeden çıkmasın).
  */
 import { useState, useTransition } from "react";
@@ -14,7 +14,7 @@ import { t, type Locale } from "@/i18n";
 import { Icon } from "@/app/ui/Icon";
 import { trainingImg } from "../trainingImage";
 
-const TOURNAMENT_DAYS = new Set([1, 3, 5]); // Salı / Perşembe / Cumartesi
+const TOURNAMENT_DAYS = new Set([3]); // Perşembe (ulusal şampiyona)
 
 export function TrainingPlanForm({ initial, locale }: { initial: string[]; locale: Locale }) {
   const normalized = () =>

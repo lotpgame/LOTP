@@ -13,6 +13,12 @@ describe("7 günlük hafta şeridi", () => {
     expect(w.slice(1).every((d) => !d.today)).toBe(true);
   });
 
+  it("yeni programda (24.12) geride kalan Salı antrenmandır, İl turnuvası gösterilmez", () => {
+    const w = buildWeek(99, plan, [], { dow: 0, kind: "TRAINING" }); // 99 = 29 Aralık Salı, kariyer Pazartesi'de
+    expect(w[1]).toMatchObject({ worldDay: 99, kind: "TRAINING", training: "PHYSICAL" });
+    expect(w[1].level).toBeUndefined();
+  });
+
   it("yaklaşan turnuvalar etiket + kayıt durumuyla; diğer günler plandaki seans", () => {
     const upcoming = [
       { worldDay: 10, level: "TURKIYE", label: "U10 Türkiye Şampiyonası", registered: true, qualified: true },

@@ -122,7 +122,7 @@ etkileşir), eleme tur tur; turnuva-içi gerçekçi saat, kariyer saati turnuva 
 panelde **kondisyon** (dolu başlar, azalır) ve tüm göstergeler %'li; terim **"pul"** (poule);
 **mobil öncelikli arayüz** — üstte ad + avatar, gizli/açılır **☰ menü** (Profil / Antrenman /
 Turnuvalar / Klasman / Kulüp / Ekipman / Geçmiş sayfaları); **gün-bazlı zaman** — Q=1 oyun yılı,
-12 ay (H1–H12), her ay 7 günlük sabit program (Salı İl · Perşembe Türkiye · Cmt Open · uluslararası
+12 ay (H1–H12), her ay 7 günlük sabit program (Perşembe ulusal şampiyona · diğer günler antrenman · uluslararası
 yılda 1); alt çubuktan **İlerle** (antrenmanları uygular, turnuva gününde durur) → **Katıl / Geç**
 (Geç = o gün planındaki antrenman/dinlenme); **7 günlük antrenman planı** (her güne antrenman veya
 **Dinlenme**); **kondisyon Dayanıklılık'a bağlı** — kademeli toparlanma (her sabah %100 değil), fit

@@ -1,7 +1,7 @@
 /**
  * 7 günlük hafta şeridi verisi — bugünden itibaren 7 gün. YALNIZ mevcut veriden: sabit haftalık program
  * (engine), yaklaşan turnuvalar + kayıt durumu (sunucu DTO'su) ve oyuncunun haftalık antrenman planı.
- * Yaklaşan listede olmayan program günü (ara hafta Cumartesi, yaşa kapalı uluslararası Pazar) antrenman sayılır.
+ * Yaklaşan listede olmayan program günü (yaşa kapalı uluslararası Pazar) antrenman sayılır.
  * Şerit, başlıktaki "bugün" (kariyer günü) ile başlar → "Bugün" kartı ve alt çubukla hep aynı gün. Kariyer günü
  * dünya gününün gerisindeyse (örn. dünkü turnuva hâlâ "Katıl/Geç" bekliyor) aradaki günlerin kaydı kapanmıştır ve
  * yaklaşan listede yoktur → programdan okunur (yalnız yurt içi turnuva; uluslararası yaş kuralı sunucuda, burada

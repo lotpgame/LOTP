@@ -52,8 +52,8 @@ export default function NasilOynanirPage() {
 
       <Section title="4. Turnuvalara katıl">
         <p>
-          Turnuvalar seviyelere ayrılır: <strong>İl</strong>, <strong>Ulusal (Türkiye)</strong>,{" "}
-          <strong>Open</strong> ve uluslararası (Satellite, Grand Prix, Avrupa, Dünya Kupası). Kaydolurken{" "}
+          Her perşembe ülkenin <strong>ulusal şampiyonası</strong> yapılır; sezonda birkaç kez de{" "}
+          <strong>uluslararası</strong> turnuvalar olur (Satellite, Grand Prix, Avrupa, Dünya Kupası). Kaydolurken{" "}
           <strong>taktiğini</strong> seçersin (hücum / dengeli / savunma). Turnuva, gerçek eskrimdeki gibi{" "}
           <strong>havuz + eleme</strong> formatında oynanır ve sonuçlar <strong>klasman puanı + tecrübe</strong>{" "}
           getirir. Dereceye girersen <strong>Denar ödülü</strong> de kazanırsın.
@@ -62,7 +62,7 @@ export default function NasilOynanirPage() {
 
       <Section title="5. Klasmanda yüksel, milli takıma gir">
         <p>
-          Sonuçların seni sıralamada yükseltir: <strong>şehir → ülke → kıta → dünya</strong>. Kategoriler yaşla
+          Sonuçların seni sıralamada yükseltir: <strong>ülke → kıta → dünya</strong>. Kategoriler yaşla
           ilerler (U10 → U12 → U14 → U17 → Genç → Büyükler). Ülke klasmanında <strong>ilk 4’e</strong> girersen{" "}
           <strong>milli takıma</strong> çağrılır ve uluslararası turnuvalara katılma hakkı kazanırsın.
         </p>

@@ -371,7 +371,7 @@ bağlanan derinlik maddeleri. Buraya yazılır ki hiçbiri kaybolmasın.
   > **Bekleyen karar:** kapsam — sadece *oyuncunun olduğu scope'lar* mı (hafif, batch gerekmez) yoksa
   > *her şehir baştan canlı* mı (İl-günü batch'lenir). Kullanıcı düşünüyor.
   > **24.12 KARARI (kullanıcı) — takvim sadeleşiyor + dostluk maçı. Yapım sırası:** (1) ✅ malzeme yumuşatma +
-  > kulüp ödüncü; (2) **İl ve Open KALKAR** (Salı/Cumartesi antrenman; kayıt ücreti iade; eski sonuç/madalya
+  > kulüp ödüncü; (2) ✅ **İl ve Open KALKTI** (Salı/Cumartesi antrenman; kayıt ücreti iade; eski sonuç/madalya
   > silinmez; şehir klasmanı da kalkar), ulusal şampiyona + puanı sürer; (3) **dostluk maçı teklifi**: buton
   > **lisanslı sporcular listesinde**; aynı il + aynı silah, en fazla 1 yaş kategorisi fark, günde 3 maç, teklif
   > eden 1 Đ öder, kazanç yalnız antrenman tecrübesi, malzeme yıpranmaz, botlar kabul eder; (4) maç motoru + 2D

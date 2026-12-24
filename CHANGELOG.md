@@ -9,6 +9,16 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Kaldırıldı (24.12 — İl şampiyonası, Open turnuva ve şehir klasmanı)
+- Haftada tek yurt içi turnuva kaldı: **Perşembe ulusal şampiyona** (puanı klasmana yazılmaya devam eder). Salı ve
+  Cumartesi **antrenman günü**. Uluslararası Pazarlar (Satellite / Avrupa / GP / Dünya) değişmedi.
+- **Geçiş günü 25 Aralık 2026** (`NEW_CALENDAR_FROM_DAY = 95`): önceki günler eski programla okunur → uzun süre
+  girmemiş oyuncunun kayıtlı/oynanmış İl/Open turnuvası kaybolmaz.
+- **İade:** ileri tarihli Open/İl kaydı olan oyuncunun kaydı silinir, kayıt + yol parası bir kez iade edilir
+  (`refundRemovedTournaments`, Kasa'da "iade" satırı).
+- **Şehir klasmanı** sekmesi kalktı (tek puan kaynağı İl'di); Klasman artık **Ülke** ile açılır. Eski sonuçlar, kupalar
+  ve puan satırları veritabanında durur. Program metinleri 9 dilde güncellendi. (Kullanıcı 24.12.)
+
 ### Değişti (24.12 — Malzeme çok çabuk bitmiyor + kulüp ödünç malzeme veriyor)
 - **Sorun:** silah ortalama ~5 haftada gidiyordu, yenisi 120 Đ; haftalık net harçlıkla biriktirmek aylar sürüyordu →
   oyuncu silahsız kalıp maçlara giremiyordu (oyun sahibinin kendi karakteri de).

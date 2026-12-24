@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   DAYS_PER_MONTH,
   DAYS_PER_QUARTER,
+  NEW_CALENDAR_FROM_DAY,
   activityForDay,
   dayOfWeek,
   monthOfQuarter,
   qualifies,
   quarterOf,
 } from "@/engine/season";
+import { worldDayStartMs } from "@/engine/worldclock";
 
 describe("Season/zaman modeli (gün-bazlı)", () => {
   it("Q = 12 ay × 7 gün = 84 gün", () => {
@@ -25,7 +27,21 @@ describe("Season/zaman modeli (gün-bazlı)", () => {
     expect(dayOfWeek(7)).toBe(0); // sonraki ayın Pazartesi'si
   });
 
-  it("günlük program: Pzt/Çrş/Cuma/Pazar antrenman; Salı İl, Perşembe Türkiye, Cmt Open", () => {
+  it("yeni program (24.12): yurt içinde yalnız Perşembe ulusal; İl ve Open yok; uluslararası Pazarlar sürer", () => {
+    // Geçiş günü = 25 Aralık 2026 (GMT)
+    expect(new Date(worldDayStartMs(NEW_CALENDAR_FROM_DAY, {})).toISOString()).toBe("2026-12-25T00:00:00.000Z");
+    const intl: string[] = [];
+    const yearStart = 2 * DAYS_PER_QUARTER; // tam bir yeni-program yılı
+    for (let d = NEW_CALENDAR_FROM_DAY; d < yearStart + DAYS_PER_QUARTER; d++) {
+      const a = activityForDay(d);
+      if (dayOfWeek(d) === 3) expect(a).toEqual({ kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" });
+      else if (dayOfWeek(d) !== 6) expect(a.kind).toBe("TRAINING");
+      else if (a.kind === "TOURNAMENT" && d >= yearStart) intl.push(a.level);
+    }
+    expect(intl).toEqual(["SATELLITE", "EUROPEAN", "GRAND_PRIX", "WORLD_CUP"]);
+  });
+
+  it("eski program (geçişten önceki günler): Salı İl, Perşembe Türkiye, 2 haftada bir Cmt Open", () => {
     expect(activityForDay(0).kind).toBe("TRAINING"); // Pazartesi
     expect(activityForDay(2).kind).toBe("TRAINING"); // Çarşamba
     expect(activityForDay(4).kind).toBe("TRAINING"); // Cuma

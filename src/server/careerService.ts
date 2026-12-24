@@ -94,6 +94,7 @@ import {
   activityForDay,
   dayOfWeek,
   monthOfQuarter,
+  NEW_CALENDAR_FROM_DAY,
   qualificationLabel,
   qualifies,
   quarterOf,
@@ -1167,14 +1168,16 @@ export async function getCareer(): Promise<CareerDTO | null> {
   // Bu yılın turnuva takvimi: haftalık (her ay) + uluslararası (yılda 1). GDD 17.7.
   const yearStart = Math.floor(gs.dayIndex / DAYS_PER_QUARTER) * DAYS_PER_QUARTER;
   const seasonCalendar: SeasonEventDTO[] = [];
+  // Haftalık program yılın SON haftasından okunur (o yıl içinde takvim değiştiyse güncel hâli görünsün).
+  const weekStart = yearStart + DAYS_PER_QUARTER - DAYS_PER_MONTH;
   for (const dow of [1, 3, 5]) {
-    const a = activityForDay(yearStart + dow);
+    const a = activityForDay(weekStart + dow);
     if (a.kind === "TOURNAMENT") {
       seasonCalendar.push({
         level: a.level,
         label: tournamentDisplayName(locale, cur.ageCategory, a.level, null, human.nationality?.code ?? "TR"),
         month: 0, // 0 = her ay
-        dayName: t(locale, `day.${dayOfWeek(yearStart + dow)}`),
+        dayName: t(locale, `day.${dow}`),
         qualified: qualifies(a.qualification, humanRank),
         requirement: t(locale, `qual.${a.qualification}`),
       });
@@ -1431,6 +1434,7 @@ export async function getCareerHeader(): Promise<CareerHeaderDTO | null> {
   const cur = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay));
   // Ekipman grandfather (her sayfa yüklemesinde): eski oyuncuya pantolon ver → turnuva kaydı/kontrolü güvenli.
   await migratedKit(human, cur.age, ageToCategory(cur.age));
+  await refundRemovedTournaments(human);
   const injured = human.injuryDaysRemaining > 0;
   const act = activityForDay(gs.dayIndex);
   const dayLabel = t(locale, `day.${dayOfWeek(gs.dayIndex)}`);
@@ -1694,22 +1698,46 @@ export async function unregisterTournament(worldDay: number, level: TournamentLe
   }
 }
 
-/** Klasman kapsamı: Şehir (İl) / Ülke (ulusal) / Kıta / Dünya (M-UI). */
+/**
+ * Kaldırılan İl/Open turnuvalarına (24.12) önceden kaydolmuş oyuncunun kaydını siler, kayıt + yol parasını iade eder.
+ * Silinen satır sayısı kilit görevi görür: aynı anda iki sayfa açılsa da iade BİR kez yapılır.
+ */
+async function refundRemovedTournaments(human: {
+  id: number;
+  club: { city: string } | null;
+  nationality: { code: string } | null;
+}): Promise<void> {
+  const regs = await prisma.registration.findMany({
+    where: { playerId: human.id, level: { in: ["IL", "OPEN"] }, worldDay: { gte: NEW_CALENDAR_FROM_DAY } },
+  });
+  for (const r of regs) {
+    const level = r.level as TournamentLevel;
+    const city = human.club?.city ?? "";
+    const total = entryFee(level) + travelCost(level, tournamentHostCity(level, r.worldDay, city, human.nationality?.code ?? "TR"), city);
+    await prisma.$transaction(async (tx) => {
+      const del = await tx.registration.deleteMany({ where: { id: r.id } });
+      if (del.count === 0 || total === 0) return;
+      await tx.player.update({ where: { id: human.id }, data: { balance: { increment: total } } });
+      const gs = await tx.gameState.findFirst({ where: { humanPlayerId: human.id }, select: { id: true, ledger: true } });
+      if (gs) {
+        await tx.gameState.update({
+          where: { id: gs.id },
+          data: { ledger: nextLedgerJson(gs.ledger, { day: serverWorldDay(), key: "refund", amount: total, arg: level }) },
+        });
+      }
+    });
+  }
+}
+
+/** Klasman kapsamı: Ülke (ulusal) / Kıta / Dünya (M-UI). Eski CITY:… satırları DB'de durur, gösterilmez. */
 interface RankingScope {
   continent?: string; // kıta kodu (EU/AS/AM/AF)
   country?: string; // ülke kodu (TR…)
-  city?: string; // şehir (İl klasmanı — country ile birlikte verilir)
 }
 
 async function buildRankingView(categoryId: string, quarter: number, humanId: number, scope: RankingScope = {}) {
-  // Kapsam → scope satırı: Şehir → CITY:<ülke>#<şehir> (İl klasmanı); Ülke → DOMESTIC (ulusal, yalnız Türkiye şamp.);
-  // Kıta/Dünya → WORLD (uluslararası). İl artık ulusala karışmaz (kullanıcı 27.10).
-  const scopeStr =
-    scope.city && scope.country
-      ? `CITY:${scope.country}#${scope.city}`
-      : scope.country && !scope.continent
-        ? "DOMESTIC"
-        : "WORLD";
+  // Kapsam → scope satırı: Ülke → DOMESTIC (ulusal şampiyona); Kıta/Dünya → WORLD (uluslararası).
+  const scopeStr = scope.country && !scope.continent ? "DOMESTIC" : "WORLD";
   const rows = await prisma.ranking.findMany({
     where: { categoryId, quarter, scope: scopeStr },
     orderBy: [{ points: "desc" }, { playerId: "asc" }],
@@ -1735,10 +1763,9 @@ async function buildRankingView(categoryId: string, quarter: number, humanId: nu
     ? await prisma.player.groupBy({ by: ["clubId"], where: { clubId: { in: clubIds }, isAI: false, status: { not: "RETIRED" } }, _count: { _all: true } })
     : [];
   const memberOf = new Map(memberGroups.map((g) => [g.clubId ?? 0, g._count._all]));
-  // Şehir satırları zaten o şehre ait (ek süzme yok). Ülke → o ülke; kıta → o kıta. Kapsam-içi 1..N sırası.
-  const narrowByNat = (!!scope.country && !scope.city) || !!scope.continent;
-  const narrowed = !!(scope.city || scope.country || scope.continent);
-  const scoped = narrowByNat
+  // Ülke → o ülke; kıta → o kıta. Kapsam-içi 1..N sırası.
+  const narrowed = !!(scope.country || scope.continent);
+  const scoped = narrowed
     ? rows.filter((r) => {
         const code = byId.get(r.playerId)?.nationality.code;
         if (!code) return false;
@@ -1774,7 +1801,7 @@ async function buildRankingView(categoryId: string, quarter: number, humanId: nu
 /** Herhangi bir kategorinin bu quarter'daki sıralaması (Klasman filtresi). */
 export async function getCategoryRanking(
   categoryId: string,
-  scope: { continent?: string; country?: string; city?: string } = {},
+  scope: RankingScope = {},
 ): Promise<RankingRowDTO[]> {
   const state = await loadState();
   if (!state) return [];

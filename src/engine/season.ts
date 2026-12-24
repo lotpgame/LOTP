@@ -3,7 +3,8 @@
  *
  * Q = 1 oyun yılı. İçinde 12 "ay" (h1–h12). Her ay 7 günlük SABİT program (Pazartesi→Pazar),
  * her ay aynı döner. Gün = oyunun temel birimi. Aynı güne asla iki turnuva gelmez.
- *   Pzt: Antrenman · Salı: İl · Çrş: Antrenman · Prş: Türkiye · Cuma: Antrenman · Cmt: Open
+ *   Perşembe: ulusal şampiyona · Pzt/Salı/Çrş/Cuma/Cmt: Antrenman
+ *   (İl ve Open 24.12'de kaldırıldı — bkz. NEW_CALENDAR_FROM_DAY.)
  *   Pazar: Antrenman — ama h4 Satellite · h6 Avrupa · h8 Grand Prix · h10 World Cup (yılda 1'er)
  * Quarter (yıl) sonunda yaş +1 ve kategori ranking'i sıfırlanır. Saf ve deterministik.
  */
@@ -37,9 +38,15 @@ export interface ScheduledEvent {
   qualification: Qualification;
 }
 
+/**
+ * İl ve Open turnuvalarının kalktığı ilk dünya günü (25 Aralık 2026 Cuma, kullanıcı kararı 24.12). Önceki günler ESKİ
+ * programla okunur: uzun süre girmemiş oyuncu geri dönünce o günlerdeki kayıtlı/oynanmış turnuvası kaybolmasın.
+ */
+export const NEW_CALENDAR_FROM_DAY = 95;
+
 /** Bir günün etkinliği: antrenman (plan seansı), dinlenme veya turnuva. */
 export type DayActivity =
-  | { kind: "TRAINING"; slot: number } // slot: hangi plan seansı (Pzt=0, Çrş=1, Cuma=2, Pazar=3)
+  | { kind: "TRAINING"; slot: number } // slot: hangi plan seansı (Pzt=0, Çrş=1, Cuma=2, Cmt/Pazar=3, Salı=4)
   | { kind: "TOURNAMENT"; level: TournamentLevel; qualification: Qualification };
 
 /** Uluslararası organizasyonun düzenlendiği ay (Pazar günü), yılda bir kez. */
@@ -59,6 +66,7 @@ export function activityForDay(dayIndex: number): DayActivity {
     case 0: // Pazartesi
       return { kind: "TRAINING", slot: 0 };
     case 1: // Salı
+      if (dayIndex >= NEW_CALENDAR_FROM_DAY) return { kind: "TRAINING", slot: 4 };
       return { kind: "TOURNAMENT", level: "IL", qualification: "OPEN" };
     case 2: // Çarşamba
       return { kind: "TRAINING", slot: 1 };
@@ -66,8 +74,8 @@ export function activityForDay(dayIndex: number): DayActivity {
       return { kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" };
     case 4: // Cuma
       return { kind: "TRAINING", slot: 2 };
-    case 5: // Cumartesi — Open 2 HAFTADA BİR (dönüşümlü); ara haftalarda antrenman (#23)
-      return Math.floor(dayIndex / DAYS_PER_MONTH) % 2 === 0
+    case 5: // Cumartesi — eski programda Open 2 HAFTADA BİR (#23)
+      return dayIndex < NEW_CALENDAR_FROM_DAY && Math.floor(dayIndex / DAYS_PER_MONTH) % 2 === 0
         ? { kind: "TOURNAMENT", level: "OPEN", qualification: "OPEN" }
         : { kind: "TRAINING", slot: 3 };
     default: {
