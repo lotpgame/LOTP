@@ -9,6 +9,17 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (24.12 — Malzeme çok çabuk bitmiyor + kulüp ödünç malzeme veriyor)
+- **Sorun:** silah ortalama ~5 haftada gidiyordu, yenisi 120 Đ; haftalık net harçlıkla biriktirmek aylar sürüyordu →
+  oyuncu silahsız kalıp maçlara giremiyordu (oyun sahibinin kendi karakteri de).
+- **Aşınma:** turnuva başına silah 5 → **2**, diğer malzeme 2 → **1** (`MATCH_WEAR`). Haftalık malzeme olayı
+  %50 → **%20** (`MATERIAL_WEEK_CHANCE`), hırpalanma 15 → **10**.
+- **Sağlam parça birden kırılmaz:** rastgele kırılma ancak dayanıklılık ≤ %50 iken olur (`BREAKABLE_AT`,
+  `applyMaterialEvent`); üstündeyse silah yalnız hırpalanır. Haftada 1 turnuvayla silah ömrü ~5-8 ay (test pinli).
+- **Kulüp ödünç malzeme:** silah, vücut kordonu ve maske kordonu artık maça girişi **engellemez**
+  (`CLUB_LOAN_SLOTS`); oyuncu ödünçle çıkar, yalnız o parçanın bonusunu almaz. Günlükte `event.clubLoan` (9 dil).
+  Diğer malzemede (maske, ceket, yelek…) eski kural sürer. (Kullanıcı 24.12.)
+
 ### Düzeltildi (08.12 — 🚨 Dünya donması: bot gelişimi oyuncu transaction'ından ayrıldı)
 - **Belirti:** 4 Aralık'tan beri hiç oyuncuya antrenman/event düşmüyordu; Kariyer Günlüğü o günde donuktu
   (Bugün sayfası açılıyor ama ilerleme yok).

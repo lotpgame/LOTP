@@ -8,7 +8,8 @@ import { clamp } from "./domain";
 import type { Gender, Weapon } from "./domain";
 import type { SeededRng } from "./probability";
 import type { Psychology } from "./psychology";
-import { itemsForWeapon } from "./equipment";
+import type { AgeCategory } from "./domain";
+import { activeInSlot, BREAKABLE_AT, damageActive, itemsForWeapon, type EquipmentSlot, type KitItemState } from "./equipment";
 
 export const EVENTS_PER_WEEK = 1;
 
@@ -90,7 +91,7 @@ export interface MaterialEvent {
 // Yalnız NEGATİF (kırılma/yıpranma). Harçlık ayrı (ALLOWANCE_EVENTS, haftalık).
 export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
   { key: "weaponBroke", tone: "neg", weight: 4, effect: "breakWeapon" },
-  { key: "gearChipped", tone: "neg", weight: 7, effect: "wearWeapon", durabilityHit: 15 },
+  { key: "gearChipped", tone: "neg", weight: 7, effect: "wearWeapon", durabilityHit: 10 },
   { key: "bodyCordBroke", tone: "neg", weight: 4, effect: "breakCord" }, // vücut kordonu — tüm silahlar
   { key: "maskCordBroke", tone: "neg", weight: 3, effect: "breakMaskCord", weapons: ["FOIL", "SABRE"] }, // maske kordonu yalnız flöre/kılıç
 ] as const;
@@ -112,8 +113,8 @@ export const ALLOWANCE_EVENTS: readonly MaterialEvent[] = [
 export const BIRTHDAY_DENAR = 15;
 
 /** Haftada silah kırılma/yıpranma olasılığı (nadir). Harçlık ARTIK ayrı (haftalık, ALLOWANCE_EVENTS).
- *  %50 (kullanıcı 29.11): tek başına, ortalama ~her 2 haftada bir kırılma. */
-export const MATERIAL_WEEK_CHANCE = 0.5;
+ *  %50 → %20 (kullanıcı 24.12): silah ~5 haftada gidiyordu, harçlıkla yenisi aylar sürüyordu. */
+export const MATERIAL_WEEK_CHANCE = 0.2;
 
 /** Bir hafta: olasılıkla (nadir) 1 malzeme olayı (silah/kordon kırılma ya da yıpranma). Harçlık ayrı rollWeeklyAllowance. */
 export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEvent[] {
@@ -121,6 +122,32 @@ export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEven
   const fits = (e: MaterialEvent) => !e.weapons || e.weapons.includes(weapon); // silaha uygun (ör. maske kordonu epede yok)
   const neg = pickWeighted(rng, MATERIAL_EVENTS.filter(fits));
   return neg ? [neg] : [];
+}
+
+const BREAK_SLOT: Partial<Record<NonNullable<MaterialEvent["effect"]>, EquipmentSlot>> = {
+  breakWeapon: "WEAPON",
+  breakCord: "CORD",
+  breakMaskCord: "MASK_CORD",
+};
+
+/**
+ * Malzeme olayını çantaya uygular. Sağlam parça (dayanıklılık > BREAKABLE_AT) kırılmaz: silah yalnız hırpalanır,
+ * kordona bir şey olmaz. Kullanılabilir parça yoksa olay da yok. `event` = oyuncuya gösterilecek olay (null → hiçbiri).
+ */
+export function applyMaterialEvent(
+  kit: readonly KitItemState[],
+  ev: MaterialEvent,
+  age: number,
+  ageCategory: AgeCategory,
+): { kit: KitItemState[]; event: MaterialEvent | null } {
+  const slot = (ev.effect && BREAK_SLOT[ev.effect]) || "WEAPON";
+  const active = activeInSlot(kit, slot, age, ageCategory);
+  if (!active) return { kit: [...kit], event: null };
+  if (ev.effect === "wearWeapon") return { kit: damageActive(kit, slot, age, ageCategory, { hit: ev.durabilityHit }), event: ev };
+  if (active.durability <= BREAKABLE_AT) return { kit: damageActive(kit, slot, age, ageCategory, { break: true }), event: ev };
+  if (slot !== "WEAPON") return { kit: [...kit], event: null };
+  const chipped = MATERIAL_EVENTS.find((e) => e.effect === "wearWeapon")!;
+  return { kit: damageActive(kit, slot, age, ageCategory, { hit: chipped.durabilityHit }), event: chipped };
 }
 
 /** HER hafta 1 harçlık/hediye olayı (kullanıcı 29.11): kırılmadan bağımsız, düzenli küçük Denar geliri. Hep bir olay döner. */

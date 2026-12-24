@@ -360,6 +360,26 @@ bağlanan derinlik maddeleri. Buraya yazılır ki hiçbiri kaybolmasın.
   haftalık **gelişiyor** ama kendi başlarına turnuvaya girmiyor (yalnız insanın girdiği
   turnuvalarda). Tam Hattrick-vari dünya (AI'ların bağımsız turnuvaları, emeklilik, yeni genç
   üretimi) + AI psikoloji/trait combat etkisi → **M8/Future**.
+  > 🔴 **ÖNCELİK — Akan dünya (kullanıcı onayı 2026-12-20):** Şu an dünya **insan hareketine bağlı**
+  > ilerliyor (cron yok; turnuva ancak bir insan o scope'ta kayıt olunca kuruluyor → kimse girmezse
+  > ranking boş kalıyor; canlıda görülen "oyun patlamış, ranking yok" bunun sonucu). İstenen = GDD'nin
+  > Hattrick vizyonu (CLAUDE.md §1): **dünya başlayınca zaman kendi aksın, botlar turnuvaları kendileri
+  > koşsun, insan gelince akan dünyaya katılsın.** Onaylı **3 faz:** (1) botlar insansız da turnuva koşsun
+  > (ranking hep dolu; `npm run sim` motoru buna hazır), (2) Vercel Cron günde 1 (18:00 GMT) + kaçan gün
+  > yakalama, (3) yeni insan bugünün dünya-gününde/quarter'ında başlar. **Yük:** takvim günde TEK seviye
+  > koşuyor (Salı=İl her şehir=tek ağır gün; Perşembe=ulusal / Cmt=Open / Pazar=uluslararası zaten hafif).
+  > **Bekleyen karar:** kapsam — sadece *oyuncunun olduğu scope'lar* mı (hafif, batch gerekmez) yoksa
+  > *her şehir baştan canlı* mı (İl-günü batch'lenir). Kullanıcı düşünüyor.
+  > **24.12 KARARI (kullanıcı) — takvim sadeleşiyor + dostluk maçı. Yapım sırası:** (1) ✅ malzeme yumuşatma +
+  > kulüp ödüncü; (2) **İl ve Open KALKAR** (Salı/Cumartesi antrenman; kayıt ücreti iade; eski sonuç/madalya
+  > silinmez; şehir klasmanı da kalkar), ulusal şampiyona + puanı sürer; (3) **dostluk maçı teklifi**: buton
+  > **lisanslı sporcular listesinde**; aynı il + aynı silah, en fazla 1 yaş kategorisi fark, günde 3 maç, teklif
+  > eden 1 Đ öder, kazanç yalnız antrenman tecrübesi, malzeme yıpranmaz, botlar kabul eder; (4) maç motoru + 2D
+  > grafik (önce dostluk maçında denenir). İl kalkınca aşağıdaki "tek ağır gün" yükü de ortadan kalkar.
+  > ⚠️ **İlgili bulgu — quarter takvimi beta'dan yaşlı:** epoch 21 Eylül 2026 sabit; "dünyayı sıfırlamak"
+  > DB'yi siler ama saati sıfırlamaz → takvim beta açılışından ~3 ay ileride. Beta ~3 haftalıkken quarter
+  > 14 Aralık'ta döndü (Q2) ve ranking sıfırlandı → "daha yeni açtık, quarter nasıl bitti?". Faz 1'den önce
+  > karar: epoch'u beta-başına çekmek mi (takvim hizalı, bir daha erken-reset olmaz) yoksa 21 Eylül kalsın mı.
 - **Yaş kategorisi ilerlemesi** (2026-09-13): rekabet kategorisi hâlâ **sabit** (yaş +1 gösterilir
   ama U17→U21 geçişi yok). Kategori ilerlemesi, kategori boşaldıkça yeni AI üretimi gerektirir;
   yukarıdaki emeklilik/yeniden-üretim ile birlikte **M8/Future**.

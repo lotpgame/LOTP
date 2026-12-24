@@ -228,8 +228,8 @@ import {
   equipmentTrainingMultiplier,
 } from "@/engine/environment";
 import { BASE_COACH_SKILL, BASE_FACILITY, computeFacility, decideCoachUpgrade } from "@/engine/club";
-import { applyKitPurchase, applyMatchWear, applyRestAging, damageActive, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
-import { applyEventsToPsych, BIRTHDAY_DENAR, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
+import { applyKitPurchase, applyMatchWear, applyRestAging, clubLoanSlots, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
+import { applyEventsToPsych, applyMaterialEvent, BIRTHDAY_DENAR, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
 import { AD_REWARD, adReadyAtMs, canWatchAd, watchAd, type AdState } from "@/engine/ads";
 import { appendLedger, encodeLedger, entriesForWeek, parseLedger, totals as ledgerTotals, type LedgerEntry } from "@/engine/ledger";
 import { planWeaponChange, canChangeWeaponThisSeason, WEAPON_CHANGE_SHARPNESS } from "@/engine/weaponChange";
@@ -2171,6 +2171,9 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   const matEvents: MaterialEvent[] = [];
   const birthdayKeys: string[] = []; // doğum günü ("Sen yokken" özetinde de görünsün — yılda 1, özel)
   let harclik = 0;
+  // 3-2: malzeme olayları kit'e hafta hafta işlenir (paslanma üstüne) — sağlam parça kırılmaz (applyMaterialEvent).
+  let eventKit = applyRestAging(resolveKit(human.equipmentState, human.weapon as Weapon), startDay, d);
+  const loansBefore = clubLoanSlots(eventKit, human.weapon as Weapon, cur.age, cur.ageCategory).length;
   for (let w = Math.max(fromWeek, toWeek - 8); w < toWeek; w++) {
     const wDay = w * DAYS_PER_MONTH + (DAYS_PER_MONTH - 1); // haftanın son günü (günlükte gösterim tarihi)
     // Psikoloji: haftada 1 olay (ton rng ile olumlu/olumsuz).
@@ -2190,24 +2193,22 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     }
     // Silah/kordon kırılma: nadir, TEK BAŞINA (negatif).
     for (const mv of rollWeeklyMaterial(createRng(`matev:${human.id}:${w}`), human.weapon as Weapon)) {
-      matEvents.push(mv);
-      diaryDays.push({ day: wDay, kind: "event", key: mv.key });
+      const res = applyMaterialEvent(eventKit, mv, cur.age, cur.ageCategory);
+      eventKit = res.kit;
+      if (!res.event) continue;
+      matEvents.push(res.event);
+      diaryDays.push({ day: wDay, kind: "event", key: res.event.key });
     }
   }
   const eventDefs = weekEvents.map((e) => LIFE_EVENTS.find((d2) => d2.key === e.key)!).filter(Boolean);
   const finalPsych = applyEventsToPsych(nextPsych, eventDefs);
-  // 3-2: malzeme olayları → kit (paslanma üstüne hasar: kırılma/yıpranma) + harçlık (Denar).
-  let eventKit = applyRestAging(resolveKit(human.equipmentState, human.weapon as Weapon), startDay, d);
-  for (const mv of matEvents) {
-    if (mv.effect === "breakWeapon") eventKit = damageActive(eventKit, "WEAPON", cur.age, cur.ageCategory, { break: true });
-    else if (mv.effect === "wearWeapon") eventKit = damageActive(eventKit, "WEAPON", cur.age, cur.ageCategory, { hit: mv.durabilityHit });
-    else if (mv.effect === "breakCord") eventKit = damageActive(eventKit, "CORD", cur.age, cur.ageCategory, { break: true });
-    else if (mv.effect === "breakMaskCord") eventKit = damageActive(eventKit, "MASK_CORD", cur.age, cur.ageCategory, { break: true });
-  }
   // Önden uyarı (kullanıcı 01.12): malzeme olayı sonrası ekipman YEDEKSİZ kırık/geçersiz kaldıysa → "hemen al"
   // uyarısı Günlük + "Sen yokken"e. Böylece oyuncu maça kadar yedek alır; almazsa sahaya alınmaz (ücret yanar).
   const kitUnusable = matEvents.length > 0 && validateKit(eventKit, human.weapon as Weapon, cur.age, cur.ageCategory, human.gender as Gender) !== null;
   if (kitUnusable) diaryDays.push({ day: d, kind: "event", key: "kitUnusable" });
+  // Silah/kordon YENİ bittiyse kulüp ödünç verir → maça çıkabilir; "yenisini al" hatırlatması (kullanıcı 24.12).
+  const clubLoan = clubLoanSlots(eventKit, human.weapon as Weapon, cur.age, cur.ageCategory).length > loansBefore;
+  if (clubLoan) diaryDays.push({ day: d, kind: "event", key: "clubLoan" });
   // harçlık (haftalık) + doğum günü (yıllık) yukarıda `harclik`'te birikti.
 
   // Kulüp HAFTALIK aidatı (kullanıcı 10.11): her geçilen Pazar'da facility tier'ına göre kesilir
@@ -2234,6 +2235,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     ...birthdayKeys, // doğum günü (yılda 1) özet raporda da görünsün
     ...matEvents.map((e) => e.key),
     ...(kitUnusable ? ["kitUnusable"] : []), // yedeksiz kırık uyarısı (kullanıcı 01.12)
+    ...(clubLoan ? ["clubLoan"] : []),
     ...(unpaidWeeks > 0 ? ["duesUnpaid"] : []),
   ];
   // 3-3: markette süreli fırsat/indirim. Mevcut teklif süresi geçtiyse düşer; yoksa son hafta için yeni teklif denenir.
@@ -4522,6 +4524,7 @@ interface EffectHuman {
 /** Combatant kurmak için gereken oyuncu alanları (insan veya AI). */
 interface CombatantRow {
   id: number;
+  equipmentState: string | null;
   firstName: string;
   lastName: string;
   weapon: string;
@@ -4559,11 +4562,14 @@ function snapshotCombatant(
   const ph = computePhysique(geneticsOf(p), age);
   const traits = activeTraitsOf(p.traits, age); // o yaşta aktif trait'ler (kademeli açılım)
   const mood = dailyMood(createRng(`${scopeKey}:mood:${p.id}`));
+  // Kulüpten ödünç alınan slotun kendi malzeme bonusu sayılmaz (kullanıcı 24.12).
+  const loans = isHuman ? clubLoanSlots(resolveKit(p.equipmentState, p.weapon as Weapon), p.weapon as Weapon, age, ageCategory) : [];
+  const ownedInUse = parseOwned(p.ownedEquipment).filter((id) => !loans.includes(itemById(id)!.slot));
   const conditionBonus =
     psychologyCombatModifier(psychologyOf(p)) +
     traitCombatModifier(traits) +
     equipmentCombatModifier(p.equipmentLevel) +
-    equipmentCombatBonus(parseOwned(p.ownedEquipment)) + // Gladius ekipman (çok küçük)
+    equipmentCombatBonus(ownedInUse) + // Gladius ekipman (çok küçük)
     experienceCombatModifier(p.experience) + // #28: birikmiş tecrübe (küçük, tavanlı)
     mood;
   return {
