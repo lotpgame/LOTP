@@ -150,7 +150,7 @@ kararı; dik tutunca "telefonu yan çevir" uyarısı — `RotateGate`; **Instagr
 ekranı döndüremeyen — kullanıcıya bunun yerine "Oyunu tarayıcıda aç" + linki kopyala yönlendirmesi, `OpenInBrowserGate`);
 **Ayarlar sayfası** (dil/ses/kariyer) + **tam 9 dil desteği** (TR/EN/DE/FR/ES/IT/RU/PT/ZH;
 arayüz + maç anlatımları + hata mesajları; cookie tabanlı, oluşturma ekranından seçilebilir);
-**ekipman yaşam döngüsü** (bedava başlangıç takımı, beden/büyüme, dayanıklılık + yavaş yıpranma, silah/kordon biterse kulüpten ödünç, dolap + market,
+**ekipman yaşam döngüsü** (bedava başlangıç takımı, beden/büyüme, dayanıklılık + yavaş yıpranma/kırılma, dolap + market,
 yedekler, çöp at); **hayat & malzeme olayları** (haftada dengeli 1 olumlu + 1 olumsuz; harçlık/kırılma; süreli
 fırsatlar); **monetization** — Market'teki "Denar Kazan & Al" köşesinde **ödüllü reklam** (+2 Denar, günde 3) +
 **Denar paketleri** (lansmanta Stripe'a bağlanır). İlke: ödeyen daha güçlü olmaz, yalnız kesintisiz oynar (pay-to-win yok);

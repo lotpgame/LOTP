@@ -17,7 +17,7 @@ import {
   traitInjuryMultiplier,
 } from "@/engine/trait";
 import { equipmentUpgradeCost, prizeFor } from "@/engine/economy";
-import { applyKitPurchase, applyMatchWear, BREAKABLE_AT, clubLoanSlots, applyRestAging, activeInSlot, damageActive, discardKitItem, encodeKit, itemById, itemsForWeapon, itemsInSlot, kitItemFits, requiredSize, resolveKit, sizeLabel, validateKit, weaponsInKit, weaponSizeLabel, starterKit } from "@/engine/equipment";
+import { applyKitPurchase, applyMatchWear, BREAKABLE_AT, applyRestAging, activeInSlot, damageActive, discardKitItem, encodeKit, itemById, itemsForWeapon, itemsInSlot, kitItemFits, requiredSize, resolveKit, sizeLabel, validateKit, weaponsInKit, weaponSizeLabel, starterKit } from "@/engine/equipment";
 import { clubWeeklyDues, entryFee } from "@/engine/economy";
 import { applyEventsToPsych, applyMaterialEvent, MATERIAL_EVENTS, discountedPrice, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial } from "@/engine/lifeEvents";
 import {
@@ -266,7 +266,7 @@ describe("Malzeme çantası (equipmentState)", () => {
     expect(active?.durability).toBe(100); // en sağlamı aktif
     const worn = applyMatchWear(kit, "FOIL", 9, "U10", 500);
     const weapons = itemsInSlot(worn, "WEAPON").map((k) => k.durability).sort((a, b) => a - b);
-    expect(weapons).toEqual([60, 98]); // aktif 100→98, yedek 60 sabit
+    expect(weapons).toEqual([60, 97]); // aktif 100→97, yedek 60 sabit
     expect(itemsInSlot(worn, "WEAPON").some((k) => k.lastUsedDay === 500)).toBe(true);
     // Dayanıklılık 0'a inince kırılır
     let low = starterKit("FOIL").map((k) => (k.slot === "WEAPON" ? { ...k, durability: 2 } : k));
@@ -321,20 +321,16 @@ describe("Malzeme çantası (equipmentState)", () => {
     const w = weaponsInKit(kit);
     const mixed = kit.map((k) => (k === w[0] ? { ...k, broken: true } : k));
     expect(validateKit(mixed, "FOIL", 9, "U10")).toBeNull();
-    expect(clubLoanSlots(mixed, "FOIL", 9, "U10")).toEqual([]);
-    // Tüm silahlar kırık → kulüp ödünç verir, oyuncu yine maça girer (kullanıcı 24.12)
+    // Tüm silahlar kırık → kit_broken
     const allBroken = kit.map((k) => (k.slot === "WEAPON" ? { ...k, broken: true } : k));
-    expect(validateKit(allBroken, "FOIL", 9, "U10")).toBeNull();
-    expect(clubLoanSlots(allBroken, "FOIL", 9, "U10")).toEqual(["WEAPON"]);
-    // Epede maske kordonu yok → eksik diye ödünç sayılmaz
-    expect(clubLoanSlots(starterKit("EPEE"), "EPEE", 9, "U10")).toEqual([]);
+    expect(validateKit(allBroken, "FOIL", 9, "U10")).toBe("kit_broken");
   });
   it("sağlam parça birden kırılmaz; yıpranmışsa kırılır (kullanıcı 24.12)", () => {
     const ev = (key: string) => MATERIAL_EVENTS.find((e) => e.key === key)!;
     const at = (slot: string, durability: number) => starterKit("FOIL").map((k) => (k.slot === slot ? { ...k, durability } : k));
     const fresh = applyMaterialEvent(at("WEAPON", 100), ev("weaponBroke"), 9, "U10");
     expect(fresh.event?.key).toBe("gearChipped");
-    expect(itemsInSlot(fresh.kit, "WEAPON")[0]).toMatchObject({ broken: false, durability: 90 });
+    expect(itemsInSlot(fresh.kit, "WEAPON")[0]).toMatchObject({ broken: false, durability: 95 });
     const old = applyMaterialEvent(at("WEAPON", BREAKABLE_AT), ev("weaponBroke"), 9, "U10");
     expect(old.event?.key).toBe("weaponBroke");
     expect(itemsInSlot(old.kit, "WEAPON")[0].broken).toBe(true);
@@ -342,7 +338,7 @@ describe("Malzeme çantası (equipmentState)", () => {
     expect(applyMaterialEvent(at("CORD", 100), ev("bodyCordBroke"), 9, "U10").event).toBeNull();
     expect(applyMaterialEvent(old.kit, ev("weaponBroke"), 9, "U10").event).toBeNull();
   });
-  it("silah ömrü: haftada 1 turnuvayla ortalama 5-8 ay dayanır (eskiden ~5 hafta)", () => {
+  it("silah ömrü: haftada 1 turnuvayla ortalama 5 ay+ dayanır (eskiden ~5 hafta)", () => {
     for (const w of ["EPEE", "FOIL", "SABRE"] as const) {
       let total = 0;
       const runs = 300;
@@ -356,7 +352,7 @@ describe("Malzeme çantası (equipmentState)", () => {
         }
         total += week;
       }
-      expect(total / runs).toBeGreaterThan(22);
+      expect(total / runs).toBeGreaterThan(20);
       expect(total / runs).toBeLessThan(35);
     }
   });

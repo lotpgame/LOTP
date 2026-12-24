@@ -90,8 +90,8 @@ Dağılım: 11 olumlu + 10 olumsuz psikoloji, 6 malzeme-olumsuz (kırılma NADİ
 | growthSpurt | özgüven ↓ (kısa) | "Hızlı büyüdün, hareketlerin biraz dağıldı." |
 | travelTired | keskinlik ↓ (kısa) | "Uzak turnuva dönüşü yorgunsun." |
 
-> **24.12 güncel kural:** aşınma turnuva başına silah 2 / diğer 1; haftalık olay %20; kırılma yalnız dayanıklılık
-> ≤ %50 iken; silah + kordonlar biterse **kulüp ödünç verir** (maça giriş engellenmez, o parçanın bonusu yok).
+> **24.12 güncel kural:** aşınma turnuva başına silah 3 / diğer 1; haftalık olay %25; hırpalanma 5 puan; kırılma yalnız
+> dayanıklılık ≤ %50 iken. Kulüp ödünç malzeme **vermez** (kullanıcı kararı); yedeksiz kırıkla maça girilmez.
 
 **Malzeme — OLUMSUZ (Denar talebi doğurur; ama hep ucuz alternatif var → kilit yok)**
 | key | etki | örnek metin |

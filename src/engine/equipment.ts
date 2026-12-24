@@ -450,26 +450,12 @@ export function weaponsInKit(kit: readonly KitItemState[]): KitItemState[] {
 }
 
 /**
- * Kulübün ÖDÜNÇ verdiği slotlar (kullanıcı 24.12: "karakterim silahsızlıktan maçlara giremedi"). Bunlarda geçerli
- * parça yoksa oyuncu maça yine çıkar, yalnız o parçanın bonusunu alamaz. Rastgele kırılan parçalar bunlardır.
- */
-export const CLUB_LOAN_SLOTS: readonly EquipmentSlot[] = ["WEAPON", "CORD", "MASK_CORD"];
-
-/** Şu an kulüpten ödünç alınması gereken slotlar (gerekli ama geçerli parçası yok). Boş → kendi takımı tam. */
-export function clubLoanSlots(kit: readonly KitItemState[], weapon: Weapon, age: number, ageCategory: AgeCategory): EquipmentSlot[] {
-  const required = new Set(itemsForWeapon(weapon).map((i) => i.slot));
-  return CLUB_LOAN_SLOTS.filter((slot) => required.has(slot) && activeInSlot(kit, slot, age, ageCategory) === null);
-}
-
-/**
  * Maça katılım için takım geçerli mi? Her gerekli slotta EN AZ BİR geçerli (kırık değil + doğru beden) parça
- * yeter (yedekler sayesinde). Silah ve kordonları kulüp ödünç verir → onlar asla engellemez.
- * Sorun → hata KODU (i18n err.<kod>), yoksa null.
+ * yeter (yedekler sayesinde). Sorun → hata KODU (i18n err.<kod>), yoksa null.
  */
 export function validateKit(kit: readonly KitItemState[], weapon: Weapon, age: number, ageCategory: AgeCategory, gender?: Gender): "kit_incomplete" | "kit_broken" | "kit_small" | null {
   const requiredSlots = new Set(itemsForWeapon(weapon, gender).filter((i) => !i.cosmetic).map((i) => i.slot));
   for (const slot of requiredSlots) {
-    if (CLUB_LOAN_SLOTS.includes(slot)) continue;
     const items = itemsInSlot(kit, slot);
     if (items.length === 0) return "kit_incomplete";
     if (items.some((k) => !k.broken && kitItemFits(k, age, ageCategory))) continue; // en az bir geçerli → ok
@@ -526,8 +512,8 @@ export function applyKitPurchase(kit: readonly KitItemState[], item: GladiusItem
 }
 
 // ——— Yıpranma (Dilim 2C-2): maçta KULLANILAN (aktif) parça aşınır; 0'da kırılır → yedek devreye girer. ———
-/** TURNUVA başına aşınma (dayanıklılık puanı). Silah en çok (uçta en çok zorlanır). 5/2 → 2/1 (kullanıcı 24.12). */
-export const MATCH_WEAR: Record<"WEAPON" | "DEFAULT", number> = { WEAPON: 2, DEFAULT: 1 };
+/** TURNUVA başına aşınma (dayanıklılık puanı). Silah en çok (uçta en çok zorlanır). 5/2 → 3/1 (kullanıcı 24.12). */
+export const MATCH_WEAR: Record<"WEAPON" | "DEFAULT", number> = { WEAPON: 3, DEFAULT: 1 };
 
 /** Sağlam parça birden kırılmaz: rastgele kırılma ancak dayanıklılık bu değere indiyse olur (kullanıcı 24.12). */
 export const BREAKABLE_AT = 50;

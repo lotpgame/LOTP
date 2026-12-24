@@ -91,7 +91,7 @@ export interface MaterialEvent {
 // Yalnız NEGATİF (kırılma/yıpranma). Harçlık ayrı (ALLOWANCE_EVENTS, haftalık).
 export const MATERIAL_EVENTS: readonly MaterialEvent[] = [
   { key: "weaponBroke", tone: "neg", weight: 4, effect: "breakWeapon" },
-  { key: "gearChipped", tone: "neg", weight: 7, effect: "wearWeapon", durabilityHit: 10 },
+  { key: "gearChipped", tone: "neg", weight: 7, effect: "wearWeapon", durabilityHit: 5 },
   { key: "bodyCordBroke", tone: "neg", weight: 4, effect: "breakCord" }, // vücut kordonu — tüm silahlar
   { key: "maskCordBroke", tone: "neg", weight: 3, effect: "breakMaskCord", weapons: ["FOIL", "SABRE"] }, // maske kordonu yalnız flöre/kılıç
 ] as const;
@@ -113,8 +113,8 @@ export const ALLOWANCE_EVENTS: readonly MaterialEvent[] = [
 export const BIRTHDAY_DENAR = 15;
 
 /** Haftada silah kırılma/yıpranma olasılığı (nadir). Harçlık ARTIK ayrı (haftalık, ALLOWANCE_EVENTS).
- *  %50 → %20 (kullanıcı 24.12): silah ~5 haftada gidiyordu, harçlıkla yenisi aylar sürüyordu. */
-export const MATERIAL_WEEK_CHANCE = 0.2;
+ *  %50 → %25 (kullanıcı 24.12): silah ~5 haftada gidiyordu, harçlıkla yenisi aylar sürüyordu. */
+export const MATERIAL_WEEK_CHANCE = 0.25;
 
 /** Bir hafta: olasılıkla (nadir) 1 malzeme olayı (silah/kordon kırılma ya da yıpranma). Harçlık ayrı rollWeeklyAllowance. */
 export function rollWeeklyMaterial(rng: SeededRng, weapon: Weapon): MaterialEvent[] {
