@@ -7,6 +7,7 @@
  */
 import { cookies } from "next/headers";
 import { COUNTRIES, continentOfCountry, countryByCode, citiesForCountry, clubNameFor, clubCityLabel, countryCodeOfCity } from "@/engine/geo";
+import { isTestAccount } from "./testLogin";
 import { serverEventDay, serverEventStartMs, serverWorldDay, worldClockConfig } from "./world";
 import {
   catchUpDueLiveTournaments,
@@ -636,6 +637,25 @@ export async function completeGoogleSignIn(email: string): Promise<void> {
   const token = globalThis.crypto.randomUUID();
   jar.set(USER_COOKIE, token, USER_COOKIE_OPTS);
   await prisma.user.create({ data: { token, email } });
+}
+
+/**
+ * İki sabit test hesabından birine oturum açar (yoksa hesabı kurar). Yetki kontrolü çağırandadır (api/test-login).
+ * completeGoogleSignIn'den farkı: tarayıcıdaki anonim kariyeri ASLA test hesabına bağlamaz; oturum 90 gün.
+ */
+export async function signInTestAccount(email: string): Promise<void> {
+  if (!isTestAccount(email)) throw new Error("Yalnız test hesapları");
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, token: globalThis.crypto.randomUUID() },
+    select: { token: true },
+  });
+  (await cookies()).set(USER_COOKIE, user.token, {
+    ...USER_COOKIE_OPTS,
+    maxAge: 60 * 60 * 24 * 90,
+    secure: process.env.NODE_ENV === "production",
+  });
 }
 
 // ---------- kulüp + bölge bot nüfusu (18 ülke launch modeli) ----------

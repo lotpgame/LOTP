@@ -6,6 +6,7 @@ Manager tarzı). Oyuncu bir eskrimci yaratır ve yıllar süren kariyerini yöne
 > 🟢 **Canlı (test haftası):** https://www.lotpgame.com — arkadaşlarla ortak dünya testi.
 > Her sayfada sağ altta **💬 Bildir** butonu var (hata/fikir). Bildirimler gizli-anahtarlı
 > panoda toplanır: `/geribildirim?key=…` (anahtar Vercel env `FEEDBACK_ADMIN_KEY`).
+> Canlı kontrol için iki test hesabı: `/api/test-login` (Vercel env `TEST_LOGIN_KEY`; yoksa kapalı).
 
 - **Yol haritası / teknik plan:** [`docs/ROADMAP.md`](docs/ROADMAP.md) — nasıl ve hangi
   sırayla inşa ediliyor (mimari kararlar + M0–M8 aşamaları).

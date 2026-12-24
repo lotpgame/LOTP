@@ -9,6 +9,11 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (24.12 — Test hesabı girişi)
+- Canlıyı kontrol etmek için **iki sabit test hesabı** (`/api/test-login`). Yalnız `TEST_LOGIN_KEY` (Vercel env, en az 32
+  karakter) tanımlıysa açılır, yoksa 404. Bu kapıdan **gerçek oyuncu hesabına girilemez**; anahtar yalnız POST ile gider.
+  Kapatmak için env değişkenini silip yeniden yayınlamak yeter. (Kullanıcı 24.12.)
+
 ### Eklendi (24.12 — 2D pist sahnesi, önce dostluk maçında)
 - Dostluk maçında skorun altında **iki eskrimcili 2D sahne** (`src/app/turnuva/canli/PistSahnesi.tsx`): gard, hamle, fleş,
   parat 4/5/6/7/8 + ripost, kontra atak, çift tuş, beyaz lamba ve "sayı yok" anları.
