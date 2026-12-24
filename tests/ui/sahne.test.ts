@@ -81,6 +81,17 @@ describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
     expect(diff).toEqual([]);
   });
 
+  it("paratlar: üç silahta 4-6-7-8, kılıçta ayrıca 5; parat 3 hiçbir dilde geçmez", () => {
+    const parries = (w: SceneWeapon) => posesFor(w).filter((p) => p.startsWith("parat")).sort();
+    for (const w of ["FOIL", "EPEE"] as const) expect(parries(w)).toEqual(["parat4", "parat6", "parat7", "parat8"]);
+    expect(parries("SABRE")).toEqual(["parat4", "parat5", "parat6", "parat7", "parat8"]);
+    for (const l of LOCALES) {
+      const lines = Object.values(TOUCH_LINES_BY_TEMPO[l]!["SABRE"]).flat();
+      expect(lines.map((p) => actionOf(p, "SABRE").parry), l).toEqual(expect.arrayContaining(["parat7", "parat8"]));
+      for (const p of lines) expect(p).not.toMatch(/üç|tierce|terz|tercera|terça|терц|三号/i);
+    }
+  });
+
   it("kılıç anlatımında fleş geçmez (kural: ayak çaprazı yasak)", () => {
     for (const l of LOCALES) for (const p of Object.values(TOUCH_LINES_BY_TEMPO[l]!["SABRE"]).flat()) expect(p).not.toMatch(/fleş|flèche|flecha|frecci|флеш|飞刺/i);
   });

@@ -62,18 +62,18 @@ const ANY_TARGET: Record<SceneWeapon, readonly Target[]> = {
   SABRE: ["HEAD", "BODY", "FLANK", "ARM"],
 };
 const OFF_TARGET: readonly Target[] = ["ARM", "LEG", "HEAD"]; // flörede geçersiz bölge (beyaz lamba)
-// Parat 3 (kılıç) için ayrı çizim yok; aynı hattı (dış-üst) kapatan parat 6 çizimi kullanılır.
 const PARRY_NO: readonly [RegExp, Pose][] = [
   [/dört|quart|cuarta|кварт|四号/iu, "parat4"],
   [/beş|quint|квинт|五号/iu, "parat5"],
-  [/altı|üç|sixt|sexta|sesta|сикст|六号|tierce|terz|tercera|terça|терц|三号/iu, "parat6"],
+  [/altı|sixt|sexta|sesta|сикст|六号/iu, "parat6"],
   [/yedi|septim|s[eé]ptim|settima|sétima|септим|七号/iu, "parat7"],
   [/sekiz|o[ck]tav|ottava|oitava|октав|八号/iu, "parat8"],
 ];
+// Oyun sahibinin kararı: üç silahta 4-6-7-8, kılıçta ayrıca 5; parat 3 yok.
 const PARRIES: Record<SceneWeapon, readonly Pose[]> = {
   FOIL: ["parat4", "parat6", "parat7", "parat8"],
   EPEE: ["parat6", "parat4", "parat8", "parat7"],
-  SABRE: ["parat4", "parat6", "parat5"],
+  SABRE: ["parat4", "parat6", "parat7", "parat8", "parat5"],
 };
 
 /** Cümlede adı geçen hedef; geçmiyorsa undefined. */
@@ -277,8 +277,7 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
     let at = 700;
     if (action.blade) {
       const bind = action.blade === "BIND";
-      const pushed = guards.includes("parat8") ? "parat8" : "parat6";
-      beats.push({ at: at - 40, ms: 120, s: { pose: bind ? "parat6" : "parat4", x: s.x - 45 }, o: { pose: pushed, x: oppX } });
+      beats.push({ at: at - 40, ms: 120, s: { pose: bind ? "parat6" : "parat4", x: s.x - 45 }, o: { pose: "parat8", x: oppX } });
       at += bind ? 230 : 130;
     }
     for (let k = 0; k < (action.feints ?? 0); k++) {

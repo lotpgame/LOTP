@@ -17,6 +17,7 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
 - **Tuş araları:** sporcular donup beklemiyor; ileri–geri adım, tehdit ve silah oyunu yapıyor (uçlar değmez, sonuç sezdirmez).
 
 ### Düzeltildi (24.12 — Maç anlatımı)
+- Paratlar: üç silahta **4, 6, 7, 8**, kılıçta ayrıca **5**. Parat 3 kaldırıldı (9 dil); kılıca parat 7 ve 8 eklendi.
 - Almanca, Fransızca, İspanyolca ve Portekizcede bazı parat–ripostlar sahnede hamle olarak görünüyordu.
 - Kılıç anlatımındaki "fleş" cümleleri hamleye çevrildi (kılıçta fleş yasak; 9 dil). Maç olasılıkları değişmedi.
 - Beyaz lambanın sahnedeki ışığı beyaz kıyafet üstünde görünmüyordu.
