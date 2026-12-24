@@ -3,16 +3,26 @@
 /**
  * Kulüp kadrosu — lisanslı sporcular listesi (kullanıcı kararı 15.11). Satır: online nokta (yeşil/kırmızı),
  * lisans no, ad soyad, yaş, silah, güçlü yön, cinsiyet (kısaltma). Overall GÖSTERİLMEZ. Üstte cinsiyet + silah
- * filtresi. Veri sunucudan prop ile gelir (getClubRoster).
+ * filtresi. Veri sunucudan prop ile gelir (getClubRoster). Uygun sporcuda "Maç teklif et" düğmesi çıkar (24.12).
  */
 import { useMemo, useState } from "react";
+import { offerFriendlyAction } from "@/app/actions";
 import { t, type Locale } from "@/i18n";
 import type { ClubRosterPlayerDTO } from "@/server/careerService";
+import { FriendlyButton } from "../dostluk/FriendlyButton";
 
 const WEAPONS = ["EPEE", "FOIL", "SABRE"] as const;
 const GENDERS = ["MALE", "FEMALE"] as const;
 
-export function ClubRoster({ locale, players }: { locale: Locale; players: ClubRosterPlayerDTO[] }) {
+export function ClubRoster({
+  locale,
+  players,
+  friendly,
+}: {
+  locale: Locale;
+  players: ClubRosterPlayerDTO[];
+  friendly: { eligibleCodes: string[]; pendingCodes: string[]; canOffer: boolean } | null;
+}) {
   const [weapon, setWeapon] = useState<string | null>(null);
   const [gender, setGender] = useState<string | null>(null);
 
@@ -57,7 +67,7 @@ export function ClubRoster({ locale, players }: { locale: Locale; players: ClubR
           {filtered.map((p) => (
             <li
               key={p.code}
-              className={`flex items-center gap-2.5 px-3 py-2.5 text-[14px] ${p.isMe ? "bg-ink/[0.06]" : ""}`}
+              className={`flex flex-wrap items-center gap-2.5 px-3 py-2.5 text-[14px] ${p.isMe ? "bg-ink/[0.06]" : ""}`}
             >
               {/* Online nokta: yeşil = online, kırmızı = offline */}
               <span
@@ -78,6 +88,11 @@ export function ClubRoster({ locale, players }: { locale: Locale; players: ClubR
                 <span className="w-14 text-steel">{t(locale, `profile.${p.profile}`)}</span>
                 <span className="num w-4 text-center font-semibold">{genderShort(p.gender)}</span>
               </div>
+              {friendly?.pendingCodes.includes(p.code) ? (
+                <span className="shrink-0 text-[13px] text-steel">{t(locale, "friendly.pending")}</span>
+              ) : friendly?.eligibleCodes.includes(p.code) ? (
+                <FriendlyButton action={offerFriendlyAction} name="code" value={p.code} label={t(locale, "friendly.offer")} primary disabled={!friendly.canOffer} />
+              ) : null}
             </li>
           ))}
         </ul>

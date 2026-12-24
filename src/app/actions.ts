@@ -41,6 +41,7 @@ import {
   unregisterTournament,
   watchRewardedAd,
 } from "@/server/careerService";
+import { cancelFriendly, offerFriendly, respondFriendly } from "@/server/friendlyService";
 import type { TacticSubmitResult } from "@/server/liveTournament";
 
 export async function createCareerAction(formData: FormData): Promise<void> {
@@ -106,6 +107,47 @@ export async function changeWeaponAction(formData: FormData): Promise<void> {
   }
   revalidatePath("/kariyer", "layout"); // silah/klasman/keskinlik değişti → başlık + sayfalar tazelensin
   redirect("/kariyer/antrenman?branch=ok");
+}
+
+/** Dostluk maçı işini çalıştırır: maç oynandıysa izleme ekranına, kural hatasında Kulüp sayfasına koduyla gider. */
+async function runFriendly(job: () => Promise<{ matchId: number | null }>): Promise<void> {
+  let matchId: number | null;
+  try {
+    ({ matchId } = await job());
+  } catch (e) {
+    if (e instanceof GameError) redirect(`/kariyer/kulup?err=${e.code}`);
+    throw e;
+  }
+  revalidatePath("/kariyer", "layout"); // Denar + teklif listeleri
+  if (matchId != null) redirect(`/kariyer/dostluk/${matchId}?izle=1`);
+}
+
+const friendlyId = (fd: FormData): number => {
+  const raw = String(fd.get("id") ?? "");
+  if (!/^\d{1,9}$/.test(raw)) throw new Error("Geçersiz teklif");
+  return Number(raw);
+};
+
+/** Aynı ildeki bir sporcuya dostluk maçı teklif eder. */
+export async function offerFriendlyAction(formData: FormData): Promise<void> {
+  const code = String(formData.get("code") ?? "");
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) throw new Error("Geçersiz sporcu");
+  await runFriendly(() => offerFriendly(code));
+}
+
+export async function acceptFriendlyAction(formData: FormData): Promise<void> {
+  const id = friendlyId(formData);
+  await runFriendly(() => respondFriendly(id, true));
+}
+
+export async function declineFriendlyAction(formData: FormData): Promise<void> {
+  const id = friendlyId(formData);
+  await runFriendly(() => respondFriendly(id, false));
+}
+
+export async function cancelFriendlyAction(formData: FormData): Promise<void> {
+  await cancelFriendly(friendlyId(formData));
+  revalidatePath("/kariyer", "layout");
 }
 
 /** 7 günlük antrenman planını kaydeder (Pzt..Paz; her gün antrenman türü veya Dinlenme). */

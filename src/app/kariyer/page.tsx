@@ -5,12 +5,14 @@ import { clearAllReportsAction } from "@/app/actions";
 import { t, fmtPct } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { getCareer, getCareerHeader, getUpcomingTournaments } from "@/server/careerService";
+import { getFriendlyNotices } from "@/server/friendlyService";
 import { Icon } from "@/app/ui/Icon";
 import { PisteLine } from "@/app/ui/Piste";
 import { bandMax } from "@/app/ui/bands";
 import { buildHeadline } from "@/app/ui/headlineText";
 import { serverWorldDay } from "@/server/world";
 import { CollapsibleSection } from "./CollapsibleSection";
+import { IncomingOffers } from "./dostluk/IncomingOffers";
 import { KimlikKarti } from "./KimlikKarti";
 import { SkillRadar } from "./SkillRadar";
 import { WeekStrip } from "./WeekStrip";
@@ -37,7 +39,7 @@ export default async function BugunPage({
 }) {
   const c = await getCareer();
   if (!c) redirect("/");
-  const [h, upcoming] = await Promise.all([getCareerHeader(), getUpcomingTournaments()]);
+  const [h, upcoming, friendly] = await Promise.all([getCareerHeader(), getUpcomingTournaments(), getFriendlyNotices()]);
   if (!h) redirect("/");
   const locale = await getLocale();
   const { err } = await searchParams;
@@ -77,6 +79,16 @@ export default async function BugunPage({
         avatar={h.avatar}
         locale={locale}
       />
+
+      {/* Dostluk maçı (24.12): gelen teklif + teklifini kabul edenlerin oynanmış maçı (skor izlenene kadar gizli) */}
+      {friendly.incoming.length > 0 && <IncomingOffers offers={friendly.incoming} locale={locale} />}
+      {friendly.results.map((r) => (
+        <Link key={r.id} href={`/kariyer/dostluk/${r.id}?izle=1`} className="panel flex min-h-12 items-center gap-2 p-3 active:bg-arena-2">
+          <span className="min-w-0 flex-1 text-[14px]">{t(locale, "friendly.played", { name: r.name })}</span>
+          <span className="shrink-0 text-[14px] font-semibold">{t(locale, "friendly.watch")}</span>
+          <Icon name="chevron-right" size={18} className="shrink-0 text-steel" />
+        </Link>
+      ))}
 
       {/* Sadeleştirme (#38): Son başarılar + "Bugün" aktivite bölümü + Sıradaki turnuva kartı kaldırıldı.
           "Önümüzdeki 7 gün" şeridi zaten bugünkü etkinliği/sıradaki turnuvayı gösteriyor. */}

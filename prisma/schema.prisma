@@ -136,6 +136,8 @@ model Player {
   tournamentEntries TournamentParticipant[]
   achievements      Achievement[]
   registrations     Registration[]
+  friendliesSent     FriendlyMatch[] @relation("friendlyChallenger")
+  friendliesReceived FriendlyMatch[] @relation("friendlyOpponent")
 
   @@index([nationalityId])
   @@index([gender, weapon]) // kategori/ranking sorguları için
@@ -418,6 +420,31 @@ model Feedback {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Dostluk maçı teklifi + sonucu (kullanıcı 24.12) — aynı ildeki iki sporcu. Turnuvadan bağımsız: klasman puanı ve ödül
+/// yok. Kurallar: src/engine/friendly. Eklemeli tablo.
+model FriendlyMatch {
+  id           Int       @id @default(autoincrement())
+  challengerId Int // teklif eden (ücreti öder); maçta A = sol taraf
+  challenger   Player    @relation("friendlyChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponentId   Int
+  opponent     Player    @relation("friendlyOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  status       String    @default("PENDING") // PENDING | PLAYED | DECLINED | CANCELLED | EXPIRED
+  weapon       String
+  expiresAt    DateTime // cevapsız teklifin düşeceği an
+  worldDay     Int? // oynandığı dünya günü (günlük 3 maç sınırı buradan sayılır)
+  playedAt     DateTime?
+  scoreA       Int?
+  scoreB       Int?
+  winnerId     Int?
+  seed         String?
+  log          String? // metin anlatım (satırlar \n ile)
+  challengerSeen Boolean @default(false) // teklif eden sonucu izledi mi ("Bugün" bildirimi)
+  createdAt    DateTime  @default(now())
+
+  @@index([challengerId, status])
+  @@index([opponentId, status])
 }
 
 /// Paddle (gerçek para) satın alma kaydı — ÇİFT KREDİ önlemek (idempotency) + kayıt. Webhook geldiğinde

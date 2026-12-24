@@ -237,7 +237,7 @@ import { planWeaponChange, canChangeWeaponThisSeason, WEAPON_CHANGE_SHARPNESS } 
 import { appendDiary, encodeDiary, parseDiary, type DiaryEntry } from "@/engine/diary";
 
 /** Kumbaram: mevcut ledger JSON'una yeni kayıt(lar) ekleyip güncel JSON string döndürür (saf). */
-function nextLedgerJson(currentJson: string | null | undefined, ...newEntries: LedgerEntry[]): string {
+export function nextLedgerJson(currentJson: string | null | undefined, ...newEntries: LedgerEntry[]): string {
   let next = parseLedger(currentJson);
   for (const e of newEntries) next = appendLedger(next, e);
   return encodeLedger(next);
@@ -409,7 +409,7 @@ function geneticsOf(p: {
 }
 
 /** Oyuncunun o quarter'daki yaşı (1 quarter = 1 oyun yılı, GDD 17.5). */
-function currentAge(birthDate: Date, quarter: number): number {
+export function currentAge(birthDate: Date, quarter: number): number {
   return computeAge(birthDate, GAME_START) + (quarter - 1);
 }
 
@@ -418,7 +418,7 @@ function currentAge(birthDate: Date, quarter: number): number {
  * dünya quarter'ından bu yana geçen quarter kadar ilerler. Böylece dünyaya sonradan katılan biri
  * doğru yaşta başlar. Açılışta (dayIndex == careerStartDay) sonuç 1'dir → başlangıç yaşı.
  */
-function careerQuarter(dayIndex: number, careerStartDay: number): number {
+export function careerQuarter(dayIndex: number, careerStartDay: number): number {
   return 1 + quarterOf(dayIndex) - quarterOf(careerStartDay);
 }
 
@@ -989,7 +989,7 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
   return { humanPlayerId };
 }
 
-async function loadState() {
+export async function loadState() {
   const uid = await currentUserId();
   if (uid == null) return null;
   const gs = await prisma.gameState.findUnique({ where: { userId: uid } });
@@ -1895,7 +1895,13 @@ export async function getClubRoster(): Promise<ClubRosterPlayerDTO[]> {
       updatedAt: true,
     },
   });
-  const gameDate = new Date(worldDayStartMs(serverWorldDay(), worldClockConfig()));
+  // Yaş, profildekiyle aynı kuralla (kariyer quarter'ı) — takvim tarihinden hesaplanınca bir yaş eksik görünüyordu.
+  const today = serverWorldDay();
+  const states = await prisma.gameState.findMany({
+    where: { humanPlayerId: { in: players.map((p) => p.id) } },
+    select: { humanPlayerId: true, careerStartDay: true },
+  });
+  const startDay = new Map(states.map((s) => [s.humanPlayerId, s.careerStartDay]));
   const now = Date.now();
   const rows: ClubRosterPlayerDTO[] = players.map((p) => {
     const isMe = p.id === human.id;
@@ -1903,7 +1909,7 @@ export async function getClubRoster(): Promise<ClubRosterPlayerDTO[]> {
     return {
       code: p.code,
       name: `${p.firstName} ${p.lastName}`,
-      age: computeAge(p.birthDate, gameDate),
+      age: currentAge(p.birthDate, careerQuarter(today, startDay.get(p.id) ?? today)),
       weapon: p.weapon,
       gender: p.gender,
       profile: p.profile,
@@ -4572,7 +4578,7 @@ interface CombatantRow {
  * alınıp DB'ye yazılır; turnuvanın bütün turları bundan çözülür (sonradan değişen skill/kondisyon sonucu
  * etkilemez → herkes aynı sonucu görür). Günün hâli oyuncudan değil turnuva anahtarından tohumlanır.
  */
-function snapshotCombatant(
+export function snapshotCombatant(
   p: CombatantRow,
   isHuman: boolean,
   quarter: number,

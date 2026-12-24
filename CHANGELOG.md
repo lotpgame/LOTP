@@ -9,6 +9,17 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (24.12 — Dostluk maçı teklifi)
+- Kulüp sayfasındaki **Lisanslı Oyuncular** listesinde uygun sporcunun yanında **"Maç teklif et"** düğmesi. Kurallar
+  (`src/engine/friendly`): aynı il + aynı silah, en fazla **1 yaş kategorisi** fark, kişi başı **günde 3 maç**, **5 tuş**.
+- **Ücret 1 Đ**, yalnız teklif eden öder; reddedilir, geri çekilir ya da 24 saat cevapsız kalırsa iade edilir (Kasa'da görünür).
+- **Kazanç yalnız antrenman tecrübesi (+4)**; klasman puanı, ödül, yorgunluk ve malzeme aşınması yok.
+- Gelen teklif **Bugün** ve **Kulüp** sayfasında *Kabul et / Reddet* ile çıkar (serbest yazı yok). Kabul edilince maç
+  sunucuda oynanır, satır satır izlenir; teklif eden sonucu izleyene kadar skor gizlidir.
+- Gerçek rakibi az olan iller için her gün değişen 4 **antrenman partneri** (bot) teklifi hemen kabul eder.
+- Yeni tablo `FriendlyMatch` (eklemeli; `prisma/migrations/20261224190000_friendly_match`). 9 dil. (Kullanıcı 24.12.)
+- **Düzeltildi:** Lisanslı Oyuncular listesinde yaş, profildekinden bir eksik görünebiliyordu.
+
 ### Kaldırıldı (24.12 — İl şampiyonası, Open turnuva ve şehir klasmanı)
 - Haftada tek yurt içi turnuva kaldı: **Perşembe ulusal şampiyona** (puanı klasmana yazılmaya devam eder). Salı ve
   Cumartesi **antrenman günü**. Uluslararası Pazarlar (Satellite / Avrupa / GP / Dünya) değişmedi.

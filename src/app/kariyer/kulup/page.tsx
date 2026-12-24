@@ -3,23 +3,28 @@ import { ArenaPage } from "@/app/ArenaPage";
 import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { getCareer, getClubRoster } from "@/server/careerService";
+import { getFriendlyBoard } from "@/server/friendlyService";
 import { Segments } from "@/app/ui/Piste";
 import { ClubDialog } from "../ClubDialog";
 import { CollapsibleSection } from "../CollapsibleSection";
+import { ErrorBanner } from "../ErrorBanner";
 import { ClubInterest } from "./ClubInterest";
 import { ClubRoster } from "./ClubRoster";
+import { FriendlySection } from "./FriendlySection";
 
 export const dynamic = "force-dynamic";
 
-export default async function KulupPage() {
+export default async function KulupPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
   const c = await getCareer();
   if (!c) redirect("/");
   const locale = await getLocale();
-  const roster = c.club ? await getClubRoster() : [];
+  const { err } = await searchParams;
+  const [roster, friendly] = c.club ? await Promise.all([getClubRoster(), getFriendlyBoard()]) : [[], null];
 
   return (
     <ArenaPage bg="/img/bg-kulup.webp">
       <h1 className="display text-[28px]">{t(locale, "kulup.title")}</h1>
+      <ErrorBanner code={err} locale={locale} dismissHref="/kariyer/kulup" />
       {c.club ? (
         <>
           {/* Kulüp kimliği — logo + ad + şehir (her zaman görünür) */}
@@ -113,10 +118,19 @@ export default async function KulupPage() {
 
           {/* Lisanslı Oyuncular — açılır/kapanır; kulüpteki sporcular (online durumuyla). */}
           <div className="mt-3">
-            <CollapsibleSection title={t(locale, "kulup.roster")}>
-              <ClubRoster locale={locale} players={roster} />
+            <CollapsibleSection title={t(locale, "kulup.roster")} defaultOpen>
+              <ClubRoster locale={locale} players={roster} friendly={friendly} />
             </CollapsibleSection>
           </div>
+
+          {/* Dostluk maçı (24.12): teklifler, antrenman partnerleri, son maçlar. */}
+          {friendly && (
+            <div className="mt-3">
+              <CollapsibleSection title={t(locale, "friendly.title")} defaultOpen>
+                <FriendlySection board={friendly} locale={locale} />
+              </CollapsibleSection>
+            </div>
+          )}
         </>
       ) : (
         <p className="mt-4 text-[14px] text-steel">{t(locale, "kulup.none")}</p>
