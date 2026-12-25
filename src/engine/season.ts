@@ -8,7 +8,7 @@
  *   (Eski programlar geçmiş günler için durur: bkz. NEW_CALENDAR_FROM_DAY, SUNDAY_CALENDAR_FROM_DAY.)
  * Quarter (yıl) sonunda yaş +1 ve kategori ranking'i sıfırlanır. Saf ve deterministik.
  */
-import type { TournamentLevel } from "./domain";
+import type { AgeCategory, TournamentLevel } from "./domain";
 
 export const DAYS_PER_MONTH = 7;
 export const MONTHS_PER_QUARTER = 12; // 12 ay = 1 oyun yılı = 1 Quarter
@@ -65,6 +65,19 @@ const INTERNATIONAL_BY_MONTH: Record<number, ScheduledEvent> = {
   8: { level: "GRAND_PRIX", qualification: "TOP4" },
   10: { level: "WORLD_CUP", qualification: "TOP4" },
 };
+
+/** Uluslararası turnuva seviyeleri. */
+export const INTERNATIONAL_LEVELS: readonly TournamentLevel[] = ["SATELLITE", "EUROPEAN", "GRAND_PRIX", "WORLD_CUP"];
+
+/**
+ * Yaş kapısı (kullanıcı kararı 25.12, FIE + Avrupa konfederasyonu kurallarına bakılarak): kıta şampiyonası U14'ten,
+ * diğer uluslararası turnuvalar U17'den itibaren. FIE lisansı 13 yaşında verilir; Avrupa U14'te de yarıştırır.
+ */
+export function levelAllowedForCategory(level: TournamentLevel, ageCategory: AgeCategory): boolean {
+  if (!INTERNATIONAL_LEVELS.includes(level)) return true;
+  if (ageCategory === "U10" || ageCategory === "U12") return false;
+  return ageCategory !== "U14" || level === "EUROPEAN";
+}
 
 /** Uluslararası varsa turnuva, yoksa antrenman (4. seans). */
 function internationalOrTraining(dayIndex: number): DayActivity {

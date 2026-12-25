@@ -94,6 +94,8 @@ import {
   DAYS_PER_QUARTER,
   MONTHS_PER_QUARTER,
   activityForDay,
+  INTERNATIONAL_LEVELS,
+  levelAllowedForCategory,
   dayOfWeek,
   monthOfQuarter,
   FIRST_SUNDAY_CHAMPIONSHIP,
@@ -336,13 +338,6 @@ async function selectFieldAi(
   });
 }
 
-/** Uluslararası turnuva seviyeleri (yalnız U17+; FIE: kıdemli devreler + Kadet/Junior şampiyonaları). */
-const INTERNATIONAL_LEVELS: readonly TournamentLevel[] = ["SATELLITE", "EUROPEAN", "GRAND_PRIX", "WORLD_CUP"];
-/** Uluslararası turnuvalar yalnız U17 ve üstü kategorilerde (M11.3b: oyun sahibi + FIE). */
-function levelAllowedForCategory(level: TournamentLevel, ageCategory: AgeCategory): boolean {
-  if (!INTERNATIONAL_LEVELS.includes(level)) return true;
-  return ageCategory === "U17" || ageCategory === "U21" || ageCategory === "SENIOR";
-}
 // Varsayılan haftalık plan: 4 antrenman günü (Pazartesi / Çarşamba / Cuma / Pazar).
 // 7 günlük plan (Pzt=0 … Paz=6). Turnuva günlerinin (Sal/Prş/Cmt) planı yalnız o turnuvaya
 // KATILMAZSAN uygulanır. Varsayılan dinlenmeli/dengeli — her gün antrenman şart değil.
@@ -1423,7 +1418,7 @@ function findNextTournament(
     const act = activityForDay(d);
     if (act.kind !== "TOURNAMENT") continue;
     const id = currentIdentity(human, careerQuarter(d, careerStartDay));
-    if (!levelAllowedForCategory(act.level, id.ageCategory)) continue; // uluslararası yalnız U17+
+    if (!levelAllowedForCategory(act.level, id.ageCategory)) continue; // yaş kapısı: kıta U14+, diğer uluslararası U17+
     // Bugünkü başladıysa "sıradaki" değildir: kaydı kapalıdır, girişi/izlemesi ayrı kartta (getTodayTournament).
     if (d === worldDay && Date.now() >= worldEventStartMs(d, cfg)) continue;
     return {
@@ -1649,7 +1644,7 @@ export async function getUpcomingTournaments(): Promise<UpcomingTournamentDTO[]>
     const act = activityForDay(d);
     if (act.kind !== "TOURNAMENT") continue;
     const id = currentIdentity(human, careerQuarter(d, gs.careerStartDay)); // o günkü yaş kategorisi
-    if (!levelAllowedForCategory(act.level, id.ageCategory)) continue; // uluslararası yalnız U17+
+    if (!levelAllowedForCategory(act.level, id.ageCategory)) continue; // yaş kapısı: kıta U14+, diğer uluslararası U17+
     const reg = regBy.get(`${d}:${act.level}`);
     const pcity = human.club?.city ?? "";
     const hostCity = tournamentHostCity(act.level, d, pcity, human.nationality?.code ?? "TR");
@@ -1706,7 +1701,7 @@ export async function registerTournament(worldDay: number, level: TournamentLeve
   const act = activityForDay(worldDay);
   if (act.kind !== "TOURNAMENT" || act.level !== level) throw new GameError("no_tournament", "O gün bu turnuva yok.");
   const id = currentIdentity(human, careerQuarter(worldDay, gs.careerStartDay));
-  if (!levelAllowedForCategory(level, id.ageCategory)) throw new GameError("u17_only", "Uluslararası turnuvalar yalnız U17 ve üstü içindir.");
+  if (!levelAllowedForCategory(level, id.ageCategory)) throw new GameError("intl_age", "Kıta şampiyonası U14, diğer uluslararası turnuvalar U17 yaş grubundan itibaren.");
   const ranking = await buildRankingView(id.categoryId, quarterOf(worldDay), human.id, { country: human.nationality?.code ?? "TR" });
   const humanRank = ranking.find((r) => r.isHuman)?.position ?? null;
   if (!qualifies(act.qualification, humanRank)) throw new Error(`Katılım hakkın yok — ${qualificationLabel(act.qualification)}.`);
@@ -2522,7 +2517,7 @@ export async function attendTournament(): Promise<AdvanceResult> {
   if (gs.dayIndex > serverEventDay()) throw new GameError("not_time", "Turnuva saati henüz gelmedi — bugün 17:00 GMT'de başlar.");
   const attendId = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay));
   if (!levelAllowedForCategory(act.level, attendId.ageCategory)) {
-    throw new GameError("u17_only", "Uluslararası turnuvalar yalnız U17 ve üstü içindir.");
+    throw new GameError("intl_age", "Kıta şampiyonası U14, diğer uluslararası turnuvalar U17 yaş grubundan itibaren.");
   }
   const ranking = await buildRankingView(attendId.categoryId, quarterOf(gs.dayIndex), human.id, { country: human.nationality?.code ?? "TR" });
   const humanRank = ranking.find((r) => r.isHuman)?.position ?? null;

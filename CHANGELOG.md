@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (25.12 — Kıta şampiyonası U14'ten başlıyor)
+- Kıta şampiyonasına (Avrupa ve diğer kıtalar) artık **U14** milli takımları da katılabilir; Satellite, Grand Prix ve Dünya Kupası
+  U17'de kalır. İlk kuşak için ilki 2 Ekim 2027. Yaş sınırı yazıları 9 dilde ve "Nasıl oynanır" sayfasında güncellendi.
+
 ### Eklendi (25.12 — Nefes alan eskrimciler)
 - Maç başlamadan önce ve periyot aralarında eskrimciler kılıçlarını indirip nefes alıp verir; geri sayımın son saniyelerinde
   garda geçerler. Dostluk maçında ve turnuvada, bütün silahlarda.

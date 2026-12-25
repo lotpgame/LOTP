@@ -7,10 +7,12 @@ import {
   SUNDAY_CALENDAR_FROM_DAY,
   activityForDay,
   dayOfWeek,
+  levelAllowedForCategory,
   monthOfQuarter,
   qualifies,
   quarterOf,
 } from "@/engine/season";
+import { ageToCategory } from "@/engine/domain";
 import { worldDayStartMs, worldEventStartMs } from "@/engine/worldclock";
 
 describe("Season/zaman modeli (gün-bazlı)", () => {
@@ -72,6 +74,24 @@ describe("Season/zaman modeli (gün-bazlı)", () => {
     // Normal ayın Pazar'ı antrenman
     expect(activityForDay(sundayOf(1)).kind).toBe("TRAINING");
     expect(activityForDay(sundayOf(2)).kind).toBe("TRAINING");
+  });
+
+  it("yaş kapısı: kıta şampiyonası U14'ten, diğer uluslararası U17'den; ulusal herkese", () => {
+    const from = (level: Parameters<typeof levelAllowedForCategory>[0]) =>
+      (["U10", "U12", "U14", "U17", "U21", "SENIOR"] as const).filter((c) => levelAllowedForCategory(level, c))[0];
+    expect(from("TURKIYE")).toBe("U10");
+    expect(from("EUROPEAN")).toBe("U14");
+    expect(from("SATELLITE")).toBe("U17");
+    expect(from("GRAND_PRIX")).toBe("U17");
+    expect(from("WORLD_CUP")).toBe("U17");
+  });
+
+  it("ilk U14 kıta şampiyonası (8 yaşında başlayan ilk kuşak 12 olunca) 2 Ekim 2027 Cumartesi", () => {
+    const day = Array.from({ length: 800 }, (_, i) => i).find((d) => {
+      const a = activityForDay(d);
+      return a.kind === "TOURNAMENT" && a.level === "EUROPEAN" && levelAllowedForCategory(a.level, ageToCategory(8 + quarterOf(d) - 1));
+    })!;
+    expect(new Date(worldEventStartMs(day)).toISOString()).toBe("2027-10-02T17:00:00.000Z");
   });
 
   it("uygunluk: OPEN serbest, TOP16/TOP4 sıralamaya bağlı", () => {

@@ -224,8 +224,10 @@ Zamanın mantığı **oyuncu-güdümlüden sunucu-güdümlüye** döner (en ağ�
 > diğerinin önceden-taktiği kullanılır.
 >
 > **Kayıt kapanışı:** turnuva gününün 00:00'ında (bir gün öncesine kadar kaydolunur).
-> **Uluslararası yalnız U17+** (FIE: Satellite/GP/Dünya Kupası kıdemli devreleri; Kadet/Junior'da kıtasal/dünya
-> ŞAMPİYONALARI var — seviye soyutlamamız karşılar). U10/U12/U14'te uluslararası YOK.
+> **Uluslararası yaş kapısı (25.12 kararı):** kıta şampiyonası **U14+**, Satellite/Grand Prix/Dünya Kupası **U17+**; U10/U12'de
+> uluslararası YOK. Dayanak: FIE o.29 (lisans 13 yaşında), EFC U14 Festivali (ülke başına 4 sporcu = bizim ilk 4). İlk kuşak
+> 12 yaşına Ağustos 2027'de girer → ilk U14 kıta şampiyonası **2 Ekim 2027**. O güne kadar: uluslararası saha milli
+> takımlardan kurulmalı ve insansız da oynanmalı (şu an rastgele botlar, bkz. §G "Akan dünya").
 > **Offline oyuncu deneyimi:** sonradan girince turnuvayı GEÇMİŞ olarak sonuç + maç-içi event'leriyle görür
 > (yeniden izleme şart değil).
 

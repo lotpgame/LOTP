@@ -64,7 +64,8 @@ export default function NasilOynanirPage() {
         <p>
           Sonuçların seni sıralamada yükseltir: <strong>ülke → kıta → dünya</strong>. Kategoriler yaşla
           ilerler (U10 → U12 → U14 → U17 → Genç → Büyükler). Ülke klasmanında <strong>ilk 4’e</strong> girersen{" "}
-          <strong>milli takıma</strong> çağrılır ve uluslararası turnuvalara katılma hakkı kazanırsın.
+          <strong>milli takıma</strong> çağrılırsın. Kıta şampiyonasına (ör. Avrupa) <strong>U14</strong>’ten, diğer
+          uluslararası turnuvalara <strong>U17</strong>’den itibaren katılabilirsin.
         </p>
       </Section>
 
