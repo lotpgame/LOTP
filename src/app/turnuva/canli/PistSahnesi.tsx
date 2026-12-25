@@ -40,11 +40,23 @@ const clip = (pts: Points, flip: boolean, cutOut: boolean) => {
 };
 const reaches = (p: Pose): p is ReachPose => p === "goster" || p === "hamle" || p === "fles";
 
-function Fencer({ look, side, frame, ms }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number }) {
+// Hamle birden fırlar ve yumuşak durur; ayak oyunu ise durmadan akar (her adım bir öncekinin bittiği yerde başlar).
+const DART = "cubic-bezier(0.23, 1, 0.32, 1)";
+const GLIDE = "cubic-bezier(0.45, 0.05, 0.55, 0.95)";
+
+function Fencer({ look, side, frame, ms, glide }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number; glide?: boolean }) {
   const poses = useMemo(() => posesFor(look.weapon), [look.weapon]);
   const dir = `/img/pist/${look.female ? "f" : "m"}-${look.leftHanded ? "l" : "r"}/${look.weapon}-${side === "left" ? "L" : "R"}`;
   // translateX yüzdesi öğenin kendi genişliğine göredir → sahne genişliğinden bağımsız ölçeklenir.
   const px = side === "left" ? frame.x - FOOT : frame.x - (SPRITE_W - FOOT);
+  // Pozlar maç başlamadan açılır; ilk hamlede resim açma beklemesi olmaz.
+  useEffect(() => {
+    for (const p of poses) {
+      const img = new Image();
+      img.src = `${dir}/${p}.webp`;
+      img.decode().catch(() => {});
+    }
+  }, [dir, poses]);
   const flip = side === "right";
   const { pose, aim = 0 } = frame;
   const turned = aim !== 0 && reaches(pose) ? pose : null;
@@ -56,7 +68,8 @@ function Fencer({ look, side, frame, ms }: { look: FencerLook; side: "left" | "r
         width: `${(SPRITE_W / STAGE_W) * 100}%`,
         aspectRatio: "5 / 3",
         transform: `translateX(${(px / SPRITE_W) * 100}%)`,
-        transition: `transform ${ms}ms cubic-bezier(0.23, 1, 0.32, 1)`,
+        transition: `transform ${ms}ms ${glide ? GLIDE : DART}`,
+        willChange: "transform", // hazır katman: telefon eskrimciyi her harekette baştan boyamaz
       }}
     >
       <span
@@ -65,9 +78,9 @@ function Fencer({ look, side, frame, ms }: { look: FencerLook; side: "left" | "r
       />
       <div
         className="absolute inset-0"
-        style={{ transform: `scaleX(${frame.wide ? 1.05 : 1})`, transformOrigin: flip ? "91.7% 100%" : "8.3% 100%", transition: `transform ${ms}ms ease-out` }}
+        style={{ transform: `scaleX(${frame.wide ? 1.05 : 1})`, transformOrigin: flip ? "91.7% 100%" : "8.3% 100%", transition: `transform ${ms}ms ${glide ? GLIDE : "ease-out"}`, willChange: "transform" }}
       >
-        <div className={`absolute inset-0 ${pose === "gard" ? "pist-bob" : ""}`} style={flip ? { animationDelay: "-420ms" } : undefined}>
+        <div className={`absolute inset-0 will-change-transform ${pose === "gard" ? "pist-bob" : ""}`} style={flip ? { animationDelay: "-420ms" } : undefined}>
           {poses.map((p) => (
             // Pozlar üst üste hazır bekler; geçişte yalnız görünürlük değişir (yükleme beklemesi/titreme olmaz).
             // eslint-disable-next-line @next/next/no-img-element
@@ -76,7 +89,8 @@ function Fencer({ look, side, frame, ms }: { look: FencerLook; side: "left" | "r
               src={`${dir}/${p}.webp`}
               alt=""
               draggable={false}
-              className={`absolute inset-0 h-full w-full ${p === pose ? "" : "opacity-0"}`}
+              // Yeni poz hemen görünür, eskisi kısa bir iz bırakarak söner → geçiş kopuk durmaz.
+              className={`absolute inset-0 h-full w-full ${p === pose ? "" : "opacity-0 transition-opacity duration-100"}`}
               style={p === turned && shape ? { clipPath: clip(ARM[shape].hole, flip, true) } : undefined}
             />
           ))}
@@ -182,8 +196,8 @@ export function PistSahnesi({
         <polygon points="1930,690 2030,690 2100,815 1990,815" fill="#8f3a42" />
         <path d="M70 690H2030M0 815H2100M1050 690V815M760 690L735 815M1340 690L1365 815" stroke="#e8ecf2" strokeWidth="5" fill="none" />
       </svg>
-      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} />}
-      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} />}
+      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} glide={beat.glide} />}
+      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} glide={beat.glide} />}
       {beat.hit?.map((h) => (
         <span
           key={`${step}-${h.color}`}

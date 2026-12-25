@@ -9,6 +9,11 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (25.12 — 2D maçta takılma hissi)
+- Eskrimciler hamleler arasında artık donuk durmuyor: ayak oyunu duraksamadan akar (hareketsiz süre ölçümde %68 → %30),
+  tuştan sonra garda daha çabuk dönülür. Turnuva maçlarında da geçerli.
+- Hamlede önce kol uzar, sonra bacak gider; poz değişirken eski poz kısa bir iz bırakır. Çizimler maç başında hazırlanır.
+
 ### Değişti (25.12 — Antrenman partnerleri bir kız bir erkek)
 - Kulüp sayfasındaki iki antrenman partneri artık bir kız bir erkek; yanlarında fotoğrafları görünür. Her gün değişirler.
 

@@ -184,6 +184,7 @@ export interface Beat {
   ms: number; // bu konuma geçiş süresi
   left: FencerFrame;
   right: FencerFrame;
+  glide?: boolean; // ayak oyunu: duraksamadan akan geçiş
   hit?: { x: number; y: number; color: "red" | "green" | "white" }[]; // temas anı → lamba + kıvılcım
 }
 
@@ -191,9 +192,9 @@ const mirror = (x: number) => STAGE_W - x;
 
 /** Olayı kare kare harekete döker. Hareket soldan yazılır; sağdaki yapıyorsa aynalanır. */
 export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: FencerLook }): Beat[] {
-  const rest: Beat = { at: 0, ms: 320, left: { pose: "gard", x: L0 }, right: { pose: "gard", x: L0 + NEUTRAL } };
+  const rest: Beat = { at: 0, ms: 360, glide: true, left: { pose: "gard", x: L0 }, right: { pose: "gard", x: L0 + NEUTRAL } };
   if (ev.type === "idle") return [rest];
-  const back = (at: number): Beat => ({ ...rest, at, ms: 520 });
+  const back = (at: number): Beat => ({ ...rest, at, ms: 460 });
 
   if (ev.type === "halt") {
     const f = (d: number) => ({ left: { pose: "gard" as Pose, x: (STAGE_W - d) / 2 }, right: { pose: "gard" as Pose, x: (STAGE_W + d) / 2 } });
@@ -250,6 +251,7 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
     const attackX = x0 + range;
     const o: FencerFrame = { pose: "hamle", x: attackX };
     beats.push({ at: 360, ms: 240, s: { pose: "gard", x: x0 }, o: { pose: "gard", x: attackX + 40 } });
+    beats.push({ at: 540, ms: 90, s: { pose: "gard", x: x0 }, o: { pose: "goster", x: attackX + 45 } }); // önce kol, sonra bacak
     beats.push({ at: 620, ms: 190, s: { pose: parry, x: x0 }, o });
     const s: FencerFrame = { pose: "goster", x: attackX - dist, aim };
     if (action.remise) {
@@ -284,6 +286,10 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
       beats.push({ at, ms: 140, s: { pose: "goster", x: s.x - 50 + k * 15, aim: k ? 12 : 0 }, o: { pose: guards[k], x: oppX } });
       at += 210;
     }
+    if (pose !== "goster" && !action.feints) {
+      beats.push({ at, ms: 90, s: { pose: "goster", x: s.x - 45, aim: 0 }, o }); // önce kol uzar, sonra hamle
+      at += 80;
+    }
     beats.push({ at, ms: 190, s, o });
     land(at + 150, s, o, "gard");
   }
@@ -295,7 +301,7 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
       ? { at: b.at, ms: b.ms, left: { ...b.o, x: mirror(b.o.x) }, right: { ...b.s, x: mirror(b.s.x) }, hit }
       : { at: b.at, ms: b.ms, left: b.s, right: b.o, hit };
   });
-  return [rest, ...out, back(last.at + 750)];
+  return [rest, ...out, back(last.at + 560)];
 }
 
 /* ——— Tuş arası ayak oyunu ——— [orta noktanın kayması, mesafe farkı, silah oyunu]. Uçlar değmez: sonuç sezdirmez. */
@@ -316,15 +322,16 @@ export function footwork(seed: number, n: number, weapon: SceneWeapon): Beat {
   const guards = PARRIES[weapon];
   const frame = (side: Side): FencerFrame => {
     if (n % 2 === 0) {
-      // İleri adımda önce ön ayak açılır (arka yerinde), geri adımda önce arka ayak gider.
+      // İleri adımda önce ön ayak açılır (arka ayak az gelir), geri adımda önce arka ayak gider; gövde hiç durmaz.
       const forward = side === "left" ? to.left > from.left : to.right < from.right;
-      return { pose: "gard", x: forward ? from[side] : to[side], wide: from[side] !== to[side] };
+      return { pose: "gard", x: Math.round(from[side] + (to[side] - from[side]) * (forward ? 0.4 : 0.6)), wide: from[side] !== to[side] };
     }
     if (to.play === (side === "left" ? "threatL" : "threatR")) return { pose: "goster", x: to[side], aim: 0 };
     if (to.play === "play" && (side === "left") === (seed % 2 === 0)) return { pose: guards[k % guards.length], x: to[side] };
     return { pose: "gard", x: to[side] };
   };
-  return { at: n % 2 ? 210 + ((seed + k) % 3) * 70 : 150, ms: n % 2 ? 200 : 140, left: frame("left"), right: frame("right") };
+  const ms = n % 2 ? 230 + ((seed + k) % 3) * 60 : 170;
+  return { at: ms, ms, glide: true, left: frame("left"), right: frame("right") };
 }
 
 /** Bir silahta sahnede görülebilecek pozlar (önceden yüklenir). */
