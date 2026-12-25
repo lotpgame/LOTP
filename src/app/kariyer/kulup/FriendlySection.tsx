@@ -3,6 +3,8 @@ import { cancelFriendlyAction, offerFriendlyAction } from "@/app/actions";
 import { t, type Locale } from "@/i18n";
 import { Icon } from "@/app/ui/Icon";
 import type { FriendlyBoardDTO } from "@/server/friendlyService";
+import { Avatar } from "../Avatar";
+import { avatarSrc } from "../avatarImage";
 import { DenarMark } from "../DenarMark";
 import { FriendlyButton } from "../dostluk/FriendlyButton";
 import { IncomingOffers } from "../dostluk/IncomingOffers";
@@ -40,12 +42,15 @@ export function FriendlySection({ board, locale }: { board: FriendlyBoardDTO; lo
         <div>
           <h3 className="kicker">{t(locale, "friendly.partners")}</h3>
           <p className="mb-2 text-[13px] text-steel">{t(locale, "friendly.partnersNote")}</p>
-          <ul className="panel divide-y divide-line overflow-hidden">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {board.partners.map((p) => (
-              <li key={p.code} className="flex items-center gap-2 px-3 py-1.5 text-[14px]">
-                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                <span className="num text-[13px] text-steel">
-                  {p.age} {t(locale, "common.age")}
+              <li key={p.code} className="panel flex items-center gap-3 p-3 text-[14px]">
+                <Avatar name={p.name} src={avatarSrc(p.avatar, p.age)} size={48} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{p.name}</span>
+                  <span className="num text-[13px] text-steel">
+                    {p.age} {t(locale, "common.age")}
+                  </span>
                 </span>
                 <FriendlyButton action={offerFriendlyAction} name="code" value={p.code} label={t(locale, "friendly.offer")} primary disabled={!board.canOffer} />
               </li>

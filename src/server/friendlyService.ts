@@ -14,6 +14,7 @@ import {
   FRIENDLY_XP,
   friendlyFormat,
   friendlySlotsLeft,
+  pickPartners,
   type FriendlySide,
 } from "@/engine/friendly";
 import { FRIENDLY_ABANDON_MS, newFriendlyBout, playFriendlyPeriod, savedTactic, type FriendlyBout } from "@/engine/friendly/bout";
@@ -26,7 +27,6 @@ import { serverWorldDay } from "./world";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-const PARTNER_COUNT = 4; // gerçek rakip az olan illerde gösterilen antrenman partneri (bot) sayısı
 const RECENT_COUNT = 8;
 
 function loadPlayer(where: { id: number } | { code: string }) {
@@ -296,7 +296,7 @@ export interface FriendlyBoardDTO {
   pendingCodes: string[]; // aranızda bekleyen teklif olanlar
   incoming: FriendlyOfferDTO[];
   outgoing: FriendlyOfferDTO[];
-  partners: { code: string; name: string; age: number }[];
+  partners: { code: string; name: string; age: number; avatar: string | null }[];
   recent: FriendlyResultDTO[];
 }
 
@@ -332,7 +332,7 @@ export async function getFriendlyBoard(): Promise<FriendlyBoardDTO | null> {
   const today = serverWorldDay();
   const { incoming } = await getFriendlyNotices(); // süresi geçenleri de kapatır
   const mates = { clubId: human.clubId, weapon: human.weapon, status: { not: "RETIRED" }, injuryDaysRemaining: 0, id: { not: human.id } };
-  const select = { id: true, code: true, firstName: true, lastName: true, birthDate: true, isAI: true, clubId: true, weapon: true } as const;
+  const select = { id: true, code: true, firstName: true, lastName: true, birthDate: true, isAI: true, clubId: true, weapon: true, gender: true, avatar: true } as const;
   const [left, mine, others, recent] = await Promise.all([
     slotsLeft(human.id, today),
     prisma.friendlyMatch.findMany({
@@ -352,7 +352,7 @@ export async function getFriendlyBoard(): Promise<FriendlyBoardDTO | null> {
   const me = sideOf(human, quarters.get(human.id)!);
   const eligible = others.filter((p) => canPlayFriendly(me, sideOf(p, quarters.get(p.id)!)));
   // Partnerler her gün değişir; aynı gün içinde sabit kalır.
-  const partners = createRng(`partners:${human.id}:${today}`).shuffle(eligible.filter((p) => p.isAI)).slice(0, PARTNER_COUNT);
+  const pool = createRng(`partners:${human.id}:${today}`).shuffle(eligible.filter((p) => p.isAI));
   const ageOf = (p: { id: number; birthDate: Date }) => currentAge(p.birthDate, quarters.get(p.id)!);
   return {
     left,
@@ -364,7 +364,7 @@ export async function getFriendlyBoard(): Promise<FriendlyBoardDTO | null> {
     pendingCodes: mine.map((m) => (m.challengerId === human.id ? m.opponent.code : m.challenger.code)),
     incoming,
     outgoing: mine.filter((m) => m.challengerId === human.id).map((m) => ({ id: m.id, name: nameOf(m.opponent), age: ageOf(m.opponent) })),
-    partners: partners.map((p) => ({ code: p.code, name: nameOf(p), age: ageOf(p) })),
+    partners: pickPartners(pool).map((p) => ({ code: p.code, name: nameOf(p), age: ageOf(p), avatar: p.avatar })),
     recent: recent.map((m) => {
       const iAmA = m.challengerId === human.id;
       return {

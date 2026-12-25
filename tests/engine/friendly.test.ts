@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPlayFriendly, FRIENDLY_DAILY_LIMIT, FRIENDLY_FEE, FRIENDLY_XP, friendlyFormat, friendlySlotsLeft, type FriendlySide } from "@/engine/friendly";
+import { canPlayFriendly, FRIENDLY_DAILY_LIMIT, FRIENDLY_FEE, FRIENDLY_XP, friendlyFormat, friendlySlotsLeft, pickPartners, type FriendlySide } from "@/engine/friendly";
 import { TRAINING_XP } from "@/engine/ranking";
 
 const side = (over: Partial<FriendlySide> = {}): FriendlySide => ({ id: 1, clubId: 7, weapon: "EPEE", ageCategory: "U12", ...over });
@@ -26,6 +26,14 @@ describe("Dostluk maçı kuralları (24.12)", () => {
     expect(canPlayFriendly(me, side({ id: 2, weapon: "FOIL" }))).toBe(false);
     expect(canPlayFriendly(me, me)).toBe(false); // kendine teklif olmaz
     expect(canPlayFriendly(side({ clubId: null }), side({ id: 2, clubId: null }))).toBe(false);
+  });
+  it("antrenman partneri: bir kız bir erkek; biri yoksa ikisi de aynı (25.12)", () => {
+    const p = (id: number, gender: string) => ({ id, gender });
+    const ids = (list: { id: number; gender: string }[]) => pickPartners(list).map((x) => x.id);
+    expect(ids([p(1, "MALE"), p(2, "MALE"), p(3, "FEMALE")])).toEqual([3, 1]);
+    expect(ids([p(1, "MALE"), p(2, "MALE"), p(3, "MALE")])).toEqual([1, 2]);
+    expect(ids([p(1, "FEMALE")])).toEqual([1]);
+    expect(ids([])).toEqual([]);
   });
   it("kalan hak: oynanan + bekleyen teklif 3'ü geçemez", () => {
     expect(friendlySlotsLeft(0, 0)).toBe(3);

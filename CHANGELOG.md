@@ -9,6 +9,9 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (25.12 — Antrenman partnerleri bir kız bir erkek)
+- Kulüp sayfasındaki iki antrenman partneri artık bir kız bir erkek; yanlarında fotoğrafları görünür. Her gün değişirler.
+
 ### Düzeltildi (25.12 — Antrenman partnerine teklif hatası)
 - Antrenman partnerine "Maç teklif et" deyince çıkan hata düzeldi: bot kodları şehir adı içerdiği için ("AI-TR-Kocaeli-…")
   geçersiz sayılıyordu.

@@ -36,6 +36,13 @@ export function friendlyFormat(a: AgeCategory, b: AgeCategory): { touches: numbe
   return deFormat(AGE_ORDER[Math.min(AGE_ORDER.indexOf(a), AGE_ORDER.indexOf(b))]);
 }
 
+/** Günün iki antrenman partneri: bir kız bir erkek (kullanıcı 25.12). Biri hiç yoksa yerini öbürü doldurur. Sıra girdiden gelir. */
+export function pickPartners<T extends { gender: string }>(shuffled: readonly T[]): T[] {
+  const girl = shuffled.find((p) => p.gender === "FEMALE");
+  const boy = shuffled.find((p) => p.gender === "MALE");
+  return girl && boy ? [girl, boy] : shuffled.slice(0, 2);
+}
+
 /** Bugün kalan hak. Cevap bekleyen kendi teklifin de hakkından yer (kabul edilince maç oynanacak). */
 export function friendlySlotsLeft(playedToday: number, pendingSent: number): number {
   return Math.max(0, FRIENDLY_DAILY_LIMIT - playedToday - pendingSent);
