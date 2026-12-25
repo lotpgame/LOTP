@@ -179,7 +179,7 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
   await closeExpired(meId);
   const today = serverWorldDay();
   const [me, opp] = await Promise.all([loadPlayer({ id: meId }), loadPlayer({ code })]);
-  if (!me || !opp || opp.status === "RETIRED") throw new GameError("friendly_not_ready", "Rakip şu an maç yapamıyor.");
+  if (!me || !opp || opp.status === "RETIRED" || opp.skills.length === 0) throw new GameError("friendly_not_ready", "Rakip şu an maç yapamıyor.");
   if (me.injuryDaysRemaining > 0) throw new GameError("friendly_injured", "Sakatken dostluk maçı yapamazsın.");
   const quarters = await ageQuarters([me, opp], today);
   if (opp.injuryDaysRemaining > 0 || !canPlayFriendly(sideOf(me, quarters.get(me.id)!), sideOf(opp, quarters.get(opp.id)!))) {

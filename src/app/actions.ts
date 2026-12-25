@@ -132,7 +132,8 @@ const friendlyId = (fd: FormData): number => {
 /** Aynı ildeki bir sporcuya dostluk maçı teklif eder. */
 export async function offerFriendlyAction(formData: FormData): Promise<void> {
   const code = String(formData.get("code") ?? "");
-  if (!/^[A-Z0-9-]{3,20}$/.test(code)) throw new Error("Geçersiz sporcu");
+  // Kod biçimine bakılmaz: bot kodu şehir adı içerir ("AI-TR-Kocaeli-FEMALE-EPEE-3"). Bilinmeyen kod serviste "yok" sayılır.
+  if (code.length > 120) redirect("/kariyer/kulup?err=friendly_not_ready");
   await runFriendly(() => offerFriendly(code));
 }
 

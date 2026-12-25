@@ -18,8 +18,12 @@ function cookieLocale(): Locale {
   return l && (LOCALES as readonly string[]).includes(l) ? l : "tr";
 }
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+/** Tam sayfa yükleme: istemcide kalan bozuk durum da temizlenir. */
+const toClub = () => window.location.assign("/kariyer/kulup");
+
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   const pathname = usePathname();
+  const inGame = /^\/(kariyer|dostluk|turnuva)/.test(pathname);
   const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
   const locale = cookieLocale();
@@ -47,8 +51,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       </span>
       <h1 className="display mt-3 text-[24px]">{t(locale, "error.title")}</h1>
       <p className="mt-2 text-[15px] text-steel">{t(locale, "error.body")}</p>
-      <div className="mt-5 flex gap-2">
-        <button type="button" onClick={() => reset()} className="btn-ink press">
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {inGame && (
+          <button type="button" onClick={toClub} className="btn-ghost press">
+            {t(locale, "friendly.back")}
+          </button>
+        )}
+        <button type="button" onClick={() => retry()} className="btn-ink press">
           {t(locale, "error.retry")}
         </button>
         {sent ? (

@@ -9,6 +9,12 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (25.12 — Antrenman partnerine teklif hatası)
+- Antrenman partnerine "Maç teklif et" deyince çıkan hata düzeldi: bot kodları şehir adı içerdiği için ("AI-TR-Kocaeli-…")
+  geçersiz sayılıyordu.
+- Hata sayfasındaki "Tekrar dene" artık sayfayı sunucudan yeniden ister (önceden aynı ekranda kalıyordu); oyun sayfalarında
+  yanına **"Kulübe dön"** eklendi.
+
 ### Değişti (25.12 — Dostluk maçı tam ekran, devre arası taktik)
 - Dostluk maçı artık turnuvadaki gibi **tam ekran pistte** ve **periyot periyot** oynanır: her periyottan önce 10 sn geri sayım
   ve taktik seçimi (Atak / Dengeli / Defans). Oyunda olmayan taraf kayıtlı taktiğiyle oynar.
