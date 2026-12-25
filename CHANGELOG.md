@@ -9,6 +9,11 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (25.12 — Nefes alan eskrimciler)
+- Maç başlamadan önce ve periyot aralarında eskrimciler kılıçlarını indirip nefes alıp verir; geri sayımın son saniyelerinde
+  garda geçerler. Dostluk maçında ve turnuvada, bütün silahlarda.
+- Dinlenme çizimleri hazır gard çizimlerinden üretilir (`scripts/dinlen-uret.mjs`); asıl çizimler değişmedi.
+
 ### Düzeltildi (25.12 — 2D maçta takılma hissi)
 - Eskrimciler hamleler arasında artık donuk durmuyor: ayak oyunu duraksamadan akar (hareketsiz süre ölçümde %68 → %30),
   tuştan sonra garda daha çabuk dönülür. Turnuva maçlarında da geçerli.

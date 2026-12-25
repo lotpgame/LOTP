@@ -44,14 +44,19 @@ const reaches = (p: Pose): p is ReachPose => p === "goster" || p === "hamle" || 
 const DART = "cubic-bezier(0.23, 1, 0.32, 1)";
 const GLIDE = "cubic-bezier(0.45, 0.05, 0.55, 0.95)";
 
-function Fencer({ look, side, frame, ms, glide }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number; glide?: boolean }) {
+// Dinlenme (geri sayım): kılıç inik, bel çizgisinden yukarısı nefesle kalkıp iner; silahlı kol ayrı katmandır.
+const REST_FILES = ["dinlen", "dinlen-kol"];
+const WAIST = 50.7; // % — bacaklar bunun altında sabit durur
+const REST_BACK = 60; // dinlenirken yarım adım geride; garda geçerken öne yürür
+
+function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number; glide?: boolean; resting: boolean }) {
   const poses = useMemo(() => posesFor(look.weapon), [look.weapon]);
   const dir = `/img/pist/${look.female ? "f" : "m"}-${look.leftHanded ? "l" : "r"}/${look.weapon}-${side === "left" ? "L" : "R"}`;
   // translateX yüzdesi öğenin kendi genişliğine göredir → sahne genişliğinden bağımsız ölçeklenir.
-  const px = side === "left" ? frame.x - FOOT : frame.x - (SPRITE_W - FOOT);
+  const px = side === "left" ? frame.x - FOOT - (resting ? REST_BACK : 0) : frame.x - (SPRITE_W - FOOT) + (resting ? REST_BACK : 0);
   // Pozlar maç başlamadan açılır; ilk hamlede resim açma beklemesi olmaz.
   useEffect(() => {
-    for (const p of poses) {
+    for (const p of [...poses, ...REST_FILES]) {
       const img = new Image();
       img.src = `${dir}/${p}.webp`;
       img.decode().catch(() => {});
@@ -80,7 +85,7 @@ function Fencer({ look, side, frame, ms, glide }: { look: FencerLook; side: "lef
         className="absolute inset-0"
         style={{ transform: `scaleX(${frame.wide ? 1.05 : 1})`, transformOrigin: flip ? "91.7% 100%" : "8.3% 100%", transition: `transform ${ms}ms ${glide ? GLIDE : "ease-out"}`, willChange: "transform" }}
       >
-        <div className={`absolute inset-0 will-change-transform ${pose === "gard" ? "pist-bob" : ""}`} style={flip ? { animationDelay: "-420ms" } : undefined}>
+        <div className={`absolute inset-0 will-change-transform ${pose === "gard" && !resting ? "pist-bob" : ""}`} style={flip ? { animationDelay: "-420ms" } : undefined}>
           {poses.map((p) => (
             // Pozlar üst üste hazır bekler; geçişte yalnız görünürlük değişir (yükleme beklemesi/titreme olmaz).
             // eslint-disable-next-line @next/next/no-img-element
@@ -90,11 +95,26 @@ function Fencer({ look, side, frame, ms, glide }: { look: FencerLook; side: "lef
               alt=""
               draggable={false}
               // Yeni poz hemen görünür, eskisi kısa bir iz bırakarak söner → geçiş kopuk durmaz.
-              className={`absolute inset-0 h-full w-full ${p === pose ? "" : "opacity-0 transition-opacity duration-100"}`}
+              className={`absolute inset-0 h-full w-full ${p === pose && !resting ? "" : "opacity-0 transition-opacity duration-100"}`}
               style={p === turned && shape ? { clipPath: clip(ARM[shape].hole, flip, true) } : undefined}
             />
           ))}
-          {shape && (
+          <div className={`absolute inset-0 ${resting ? "" : "opacity-0 transition-opacity duration-200"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${dir}/dinlen.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={{ clipPath: `inset(${WAIST - 0.3}% 0 0 0)` }} />
+            <div className={`absolute inset-0 ${resting ? "pist-breath" : ""}`} style={{ transformOrigin: `50% ${WAIST}%`, animationDelay: flip ? "-1100ms" : undefined }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${dir}/dinlen.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={{ clipPath: `inset(0 0 ${100 - WAIST}% 0)` }} />
+              <div
+                className={`absolute inset-0 ${resting ? "pist-breath-arm" : ""}`}
+                style={{ transformOrigin: `${flip ? 71 : 29}% 30.5%`, animationDelay: flip ? "-1100ms" : undefined, ["--breath" as string]: flip ? "2.6deg" : "-2.6deg" }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`${dir}/dinlen-kol.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+              </div>
+            </div>
+          </div>
+          {shape && !resting && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={`${dir}/${turned}.webp`}
@@ -126,6 +146,7 @@ export function PistSahnesi({
   bg = "/img/bg-kulup.webp",
   fit = false,
   alone,
+  resting = false,
   onLand,
 }: {
   left: FencerLook;
@@ -139,6 +160,7 @@ export function PistSahnesi({
   bg?: string;
   fit?: boolean; // turnuva pisti: kapsayıcıya (container-type: size) sığar, zemini kapsayıcı çizer
   alone?: "left" | "right"; // rakip henüz belli değil → yalnız bu taraf çizilir
+  resting?: boolean; // geri sayım: kılıçlar inik, nefes alıp verirler; false olunca garda geçerler
   onLand: (step: number) => void;
 }) {
   const { weapon } = left;
@@ -196,8 +218,8 @@ export function PistSahnesi({
         <polygon points="1930,690 2030,690 2100,815 1990,815" fill="#8f3a42" />
         <path d="M70 690H2030M0 815H2100M1050 690V815M760 690L735 815M1340 690L1365 815" stroke="#e8ecf2" strokeWidth="5" fill="none" />
       </svg>
-      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} glide={beat.glide} />}
-      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} glide={beat.glide} />}
+      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} glide={beat.glide} resting={resting} />}
+      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} glide={beat.glide} resting={resting} />}
       {beat.hit?.map((h) => (
         <span
           key={`${step}-${h.color}`}

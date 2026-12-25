@@ -22,6 +22,7 @@ import { LogLines, lastRevealedScore, scoringSide } from "../canli/matchParts";
 import { PistSahnesi } from "../canli/PistSahnesi";
 
 const NO_LOG: string[] = [];
+const EN_GARDE_MS = 2500; // geri sayımın sonunda eskrimciler garda geçer
 
 export interface PistMaci {
   aName: string;
@@ -179,6 +180,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
             bName={match?.bName ?? ""}
             scoreA={match?.scoreA ?? 0}
             scoreB={match?.scoreB ?? 0}
+            resting={!onStage && (countTo == null || countTo - now > EN_GARDE_MS)}
             onLand={setLanded}
           />
         )}

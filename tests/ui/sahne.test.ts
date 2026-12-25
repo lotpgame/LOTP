@@ -137,6 +137,6 @@ describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
   it("her pozun çizimi var (cinsiyet × el × silah × taraf)", () => {
     for (const p of ["m-r", "m-l", "f-r", "f-l"])
       for (const w of WEAPONS)
-        for (const s of ["L", "R"]) for (const pose of posesFor(w)) expect(existsSync(`public/img/pist/${p}/${w}-${s}/${pose}.webp`)).toBe(true);
+        for (const s of ["L", "R"]) for (const pose of [...posesFor(w), "dinlen", "dinlen-kol"]) expect(existsSync(`public/img/pist/${p}/${w}-${s}/${pose}.webp`)).toBe(true);
   });
 });

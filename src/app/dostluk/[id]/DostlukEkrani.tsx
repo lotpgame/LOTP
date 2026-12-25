@@ -22,6 +22,7 @@ import type { FriendlyMatchViewDTO } from "@/server/friendlyService";
 
 const NO_LOG: string[] = [];
 const HOLD_MS = 2500; // periyot sonucu ekranda kalır, sonra geri sayım
+const EN_GARDE_SEC = 2; // geri sayımın sonunda eskrimciler garda geçer
 const RETRY_SEC = 3; // bağlantı koparsa yeniden deneme
 
 /** Satır başına süre: periyot ~28 sn; tuş canlandırması sığsın diye 1,8 sn'nin altına inmez. */
@@ -153,6 +154,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
               bName={m.bName}
               scoreA={m.scoreA}
               scoreB={m.scoreB}
+              resting={!playing && left > EN_GARDE_SEC}
               onLand={setLanded}
             />
           </div>
