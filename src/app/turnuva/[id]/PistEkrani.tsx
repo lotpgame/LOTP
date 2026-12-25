@@ -10,17 +10,17 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitLiveTacticAction } from "@/app/actions";
-import { TACTICS, type Tactic } from "@/engine/combat";
+import type { Tactic } from "@/engine/combat";
 import { stageView } from "@/engine/tournament/stage";
 import { t, type Locale } from "@/i18n";
-import { Icon, type IconName } from "@/app/ui/Icon";
+import { Icon } from "@/app/ui/Icon";
 import { ScoreBug } from "@/app/ui/ScoreBug";
+import { TacticBar } from "@/app/ui/TacticBar";
 import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
 import type { SceneLook, TournamentLiveDTO } from "@/server/careerService";
 import { LogLines, lastRevealedScore, scoringSide } from "../canli/matchParts";
 import { PistSahnesi } from "../canli/PistSahnesi";
 
-const TACTIC_ICON: Record<Tactic, IconName> = { OFFENSIVE: "attack", BALANCED: "balanced", DEFENSIVE: "defence" };
 const NO_LOG: string[] = [];
 
 export interface PistMaci {
@@ -220,7 +220,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
       </div>
 
       {/* Alt şerit: maçta son anlatım satırı, hazırlıkta taktik, beklerken durum */}
-      <div className="shrink-0 border-t border-line bg-arena-0/85 px-3 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 border-t border-line bg-arena-0/85 px-3 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         {onStage ? (
           <button type="button" onClick={() => setLogOpen((o) => !o)} aria-expanded={logOpen} className="flex min-h-11 w-full items-center gap-2 text-left">
             <span
@@ -234,26 +234,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
             <span className="sr-only">{t(locale, "mac.detail")}</span>
           </button>
         ) : next?.isNextStep && you ? (
-          <div className="flex w-full rounded-md border border-line p-0.5" role="group" aria-label={t(locale, "live.tactic.title")}>
-            {TACTICS.map((tac) => {
-              const active = tac === you.effectiveTactic;
-              return (
-                <button
-                  key={tac}
-                  type="button"
-                  onClick={() => send(tac)}
-                  disabled={!windowOpen || pending}
-                  aria-pressed={active}
-                  className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[5px] text-[14px] transition-colors disabled:opacity-50 ${
-                    active ? "bg-ink font-semibold text-arena-0 [text-shadow:none]" : "text-steel"
-                  }`}
-                >
-                  <Icon name={TACTIC_ICON[tac]} size={17} />
-                  {t(locale, `tactic.${tac}`)}
-                </button>
-              );
-            })}
-          </div>
+          <TacticBar value={you.effectiveTactic} disabled={!windowOpen || pending} onPick={send} locale={locale} />
         ) : (
           <p className="flex min-h-11 items-center justify-center text-center text-[14px] leading-tight">
             {next ? t(locale, "live.you.bye", { round: next.round }) : waitText}

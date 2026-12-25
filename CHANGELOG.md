@@ -9,6 +9,14 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (25.12 — Dostluk maçı tam ekran, devre arası taktik)
+- Dostluk maçı artık turnuvadaki gibi **tam ekran pistte** ve **periyot periyot** oynanır: her periyottan önce 10 sn geri sayım
+  ve taktik seçimi (Atak / Dengeli / Defans). Oyunda olmayan taraf kayıtlı taktiğiyle oynar.
+- **Maç bitmeden çıkılmaz:** çıkış düğmesi yok; sayfadan ayrılan oyuncu kariyer sayfasını açınca maça geri döner. 10 dakikadan
+  uzun yarım kalan maç kayıtlı taktiklerle kendiliğinden tamamlanır. Bitmiş maçı tekrar izlerken çıkılabilir.
+- Taktik düğmeleri küçüldü (turnuvada da); "Maç teklif et" düğmesi beyaz, "Reddet" daha belirgin.
+- Veritabanı şeması değişmedi: süren maç (`PLAYING`) durumunu `FriendlyMatch.log` alanında taşır.
+
 ### Değişti (25.12 — Maç öncesi geri sayım yazısı)
 - Pist ekranında "göndermezsen: Dengeli" yazısı kalktı; yerine **"Maçın başlamasına kalan süre"** (devre arasında "2. periyodun
   başlamasına kalan süre") yazar. Seçili taktik zaten alttaki düğmede görünür.

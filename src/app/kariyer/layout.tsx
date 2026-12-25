@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { runBotNationals } from "@/server/botNationals";
 import { getCareerHeader } from "@/server/careerService";
+import { activeFriendlyId } from "@/server/friendlyService";
 import { Icon } from "@/app/ui/Icon";
 import { AutoAdvance } from "./AutoAdvance";
 import { CareerNav } from "./CareerNav";
@@ -19,6 +20,9 @@ export default async function KariyerLayout({ children }: LayoutProps<"/kariyer"
   if (!h) redirect("/");
   // Devam eden canlı turnuva varsa tüm kariyer sayfaları yerine turnuva ekranına götür (immersion).
   if (h.liveTournamentActive) redirect("/turnuva/canli");
+  // Başladığın dostluk maçı bitmeden kariyer sayfalarına dönülmez.
+  const friendly = await activeFriendlyId();
+  if (friendly != null) redirect(`/dostluk/${friendly}`);
   const locale = await getLocale();
   // Bekleyen bot şampiyonaları sayfa gönderildikten SONRA oynanır; oyuncuyu bekletmez, hatası sayfayı etkilemez.
   after(() => runBotNationals(4000).catch(() => {}));

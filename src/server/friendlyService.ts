@@ -4,7 +4,7 @@
  */
 import { prisma } from "@/db/client";
 import { pisteSides } from "@/engine/physique";
-import { simulateBoutByPeriods, type Combatant, type Tactic } from "@/engine/combat";
+import type { Combatant, Tactic } from "@/engine/combat";
 import { ageToCategory } from "@/engine/domain";
 import {
   canPlayFriendly,
@@ -16,6 +16,7 @@ import {
   friendlySlotsLeft,
   type FriendlySide,
 } from "@/engine/friendly";
+import { FRIENDLY_ABANDON_MS, newFriendlyBout, playFriendlyPeriod, savedTactic, type FriendlyBout } from "@/engine/friendly/bout";
 import { createRng } from "@/engine/probability";
 import { quarterOf } from "@/engine/season";
 import type { Locale } from "@/i18n";
@@ -57,7 +58,7 @@ function sideOf(p: { id: number; clubId: number | null; weapon: string; birthDat
 async function slotsLeft(playerId: number, today: number): Promise<number> {
   const [played, pending] = await Promise.all([
     prisma.friendlyMatch.count({
-      where: { status: "PLAYED", worldDay: today, OR: [{ challengerId: playerId }, { opponentId: playerId }] },
+      where: { status: { in: ["PLAYED", "PLAYING"] }, worldDay: today, OR: [{ challengerId: playerId }, { opponentId: playerId }] },
     }),
     prisma.friendlyMatch.count({ where: { status: "PENDING", challengerId: playerId, expiresAt: { gt: new Date() } } }),
   ]);
@@ -89,6 +90,58 @@ async function closeExpired(playerId: number): Promise<void> {
     select: { id: true, challengerId: true },
   });
   for (const o of old) await closeOffer(o, "EXPIRED");
+  const left = await prisma.friendlyMatch.findMany({
+    where: { status: "PLAYING", playedAt: { lte: new Date(Date.now() - FRIENDLY_ABANDON_MS) }, OR: [{ challengerId: playerId }, { opponentId: playerId }] },
+  });
+  for (const m of left) {
+    let bout = boutOf(m);
+    while (!bout.state.decided) bout = playFriendlyPeriod(bout, savedTactic(bout));
+    await saveBout(m, bout);
+  }
+}
+
+/** Süren maçın (PLAYING) durumu `log` alanında JSON durur; maç bitince aynı alana anlatım yazılır (şema değişmedi). */
+interface BoutRow {
+  id: number;
+  challengerId: number;
+  opponentId: number;
+  log: string | null;
+}
+const boutOf = (m: BoutRow): FriendlyBout => JSON.parse(m.log ?? "") as FriendlyBout;
+
+/** Oynanan periyodu yazar; maç bittiyse sonucu ve tecrübeyi işler. Durum koşulu kilit: aynı periyot iki kez yazılmaz. */
+async function saveBout(m: BoutRow, bout: FriendlyBout): Promise<boolean> {
+  const { state, left } = bout;
+  return prisma.$transaction(async (tx) => {
+    const challengerLeft = left.id === m.challengerId;
+    const res = await tx.friendlyMatch.updateMany({
+      where: { id: m.id, status: "PLAYING", log: m.log },
+      data: state.decided
+        ? {
+            status: "PLAYED",
+            scoreA: challengerLeft ? state.scoreA : state.scoreB, // kayıtta A = teklif eden
+            scoreB: challengerLeft ? state.scoreB : state.scoreA,
+            winnerId: state.winnerId,
+            log: state.log.join("\n"),
+            challengerSeen: bout.by === m.challengerId, // maçı kendi oynattıysa sonucu zaten gördü
+          }
+        : { log: JSON.stringify(bout) },
+    });
+    if (res.count === 0) return false;
+    if (state.decided) await grantXp(tx, [m.challengerId, m.opponentId]);
+    return true;
+  });
+}
+
+/** Oyuncunun başlattığı ve henüz bitmemiş maç — varsa kariyer sayfaları yerine maça dönülür (maçtan çıkılmaz). */
+export async function activeFriendlyId(): Promise<number | null> {
+  const state = await loadState();
+  if (!state) return null;
+  const me = state.human.id;
+  const rows = await prisma.friendlyMatch.findMany({
+    where: { status: "PLAYING", playedAt: { gt: new Date(Date.now() - FRIENDLY_ABANDON_MS) }, OR: [{ challengerId: me }, { opponentId: me }] },
+  });
+  return rows.find((m) => boutOf(m).by === me)?.id ?? null;
 }
 
 function combatantOf(p: FriendlyPlayer, quarter: number, seed: string): Combatant {
@@ -96,28 +149,21 @@ function combatantOf(p: FriendlyPlayer, quarter: number, seed: string): Combatan
   return p.isAI ? c : { ...c, tactic: p.tactic as Tactic }; // insan, kayıtlı varsayılan taktiğiyle oynar
 }
 
-/** Maçı çözer → kaydın PLAYED alanları. */
-function resolveMatch(a: FriendlyPlayer, b: FriendlyPlayer, quarters: Map<number, number>, today: number, locale: Locale) {
+/** Maçı başlatır → kaydın PLAYING alanları. `by` = şu an oyunda olan, taktiği seçecek sporcu. */
+function startMatch(a: FriendlyPlayer, b: FriendlyPlayer, by: number, quarters: Map<number, number>, today: number, locale: Locale) {
   // Pistte solak solda durur; soldaki tohumun başına yazılır (getFriendlyMatch tarafı oradan okur).
   const [left, right] = pisteSides(a, b, (p) => p.leftHanded);
   const seed = `friendly:${left.id}:${right.id}:${Date.now()}`;
   const format = friendlyFormat(sideOf(left, quarters.get(left.id)!).ageCategory, sideOf(right, quarters.get(right.id)!).ageCategory);
-  const r = simulateBoutByPeriods(
-    combatantOf(left, quarters.get(left.id)!, seed),
-    combatantOf(right, quarters.get(right.id)!, seed),
-    createRng(seed),
-    { ...format, locale },
-  );
-  return {
-    status: "PLAYED",
-    worldDay: today,
-    playedAt: new Date(),
-    scoreA: left === a ? r.scoreA : r.scoreB, // kayıtta A = teklif eden
-    scoreB: left === a ? r.scoreB : r.scoreA,
-    winnerId: r.winnerId,
+  const bout = newFriendlyBout({
+    by,
+    left: combatantOf(left, quarters.get(left.id)!, seed),
+    right: combatantOf(right, quarters.get(right.id)!, seed),
     seed,
-    log: r.log.join("\n"),
-  };
+    ...format,
+    locale,
+  });
+  return { status: "PLAYING", worldDay: today, playedAt: new Date(), seed, log: JSON.stringify(bout) };
 }
 
 /** Tek kazanç: antrenman tecrübesi — yalnız gerçek oyunculara. */
@@ -142,13 +188,12 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
   if ((await slotsLeft(me.id, today)) === 0) throw new GameError("friendly_limit", "Bugünkü 3 dostluk maçı hakkın doldu.");
 
   if (opp.isAI) {
-    const played = resolveMatch(me, opp, quarters, today, await getLocale());
+    const started = startMatch(me, opp, me.id, quarters, today, await getLocale());
     const matchId = await prisma.$transaction(async (tx) => {
       await moveFee(tx, me.id, -FRIENDLY_FEE, "friendly");
       const row = await tx.friendlyMatch.create({
-        data: { challengerId: me.id, opponentId: opp.id, weapon: me.weapon, expiresAt: new Date(), ...played },
+        data: { challengerId: me.id, opponentId: opp.id, weapon: me.weapon, expiresAt: new Date(), ...started },
       });
-      await grantXp(tx, [me.id]);
       return row.id;
     });
     return { matchId };
@@ -174,7 +219,19 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
   return { matchId: null };
 }
 
-/** Gelen teklifi kabul eder (maç hemen oynanır) ya da reddeder (ücret teklif edene döner). */
+/** Sıradaki periyodu seçilen taktikle oynatır (yalnız maçı başlatan sporcu). Eski istek tekrar gelirse hiçbir şey değişmez. */
+export async function playFriendly(id: number, periodNo: number, tactic: Tactic): Promise<FriendlyMatchViewDTO | null> {
+  const state = await loadState();
+  if (!state) return null;
+  const m = await prisma.friendlyMatch.findUnique({ where: { id } });
+  if (m?.status === "PLAYING") {
+    const bout = boutOf(m);
+    if (bout.by === state.human.id && bout.state.periodsPlayed === periodNo - 1) await saveBout(m, playFriendlyPeriod(bout, tactic));
+  }
+  return getFriendlyMatch(id);
+}
+
+/** Gelen teklifi kabul eder (maç hemen başlar) ya da reddeder (ücret teklif edene döner). */
 export async function respondFriendly(offerId: number, accept: boolean): Promise<{ matchId: number | null }> {
   const state = await loadState();
   if (!state) throw new Error("Aktif kariyer yok.");
@@ -197,12 +254,11 @@ export async function respondFriendly(offerId: number, accept: boolean): Promise
     await closeOffer(offer, "EXPIRED"); // teklif verildikten sonra silah/il değişmiş → düşür, ücreti iade et
     throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   }
-  const played = resolveMatch(challenger, me, quarters, today, await getLocale());
-  await prisma.$transaction(async (tx) => {
-    const res = await tx.friendlyMatch.updateMany({ where: { id: offer.id, status: "PENDING" }, data: played });
-    if (res.count === 0) throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
-    await grantXp(tx, [me.id, challenger.id]);
+  const res = await prisma.friendlyMatch.updateMany({
+    where: { id: offer.id, status: "PENDING" },
+    data: startMatch(challenger, me, me.id, quarters, today, await getLocale()),
   });
+  if (res.count === 0) throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   return { matchId: offer.id };
 }
 
@@ -336,19 +392,25 @@ export interface FriendlyMatchViewDTO {
   scoreB: number;
   log: string[];
   youSide: "left" | "right";
+  next: { periodNo: number; tactic: Tactic } | null; // sıradaki periyot + kayıtlı taktik; null → maç bitti
+  periods: number; // maçın en çok periyot sayısı
+  firstWatch: boolean; // teklif eden sonucu ilk kez izliyor
   looks: { left: FriendlyLook; right: FriendlyLook }; // 2D sahnede kimin nasıl çizileceği
   xp: number;
 }
 
-/** Oynanmış maç — yalnız iki taraf görebilir. Teklif eden açınca "izlendi" sayılır. */
+/** Oynanan/oynanmış maç — yalnız iki taraf görebilir; sürerken yalnız maçı başlatan. Teklif eden açınca "izlendi" sayılır. */
 export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO | null> {
   const state = await loadState();
   if (!state) return null;
   const me = state.human.id;
   const person = { select: { firstName: true, lastName: true, gender: true, leftHanded: true } } as const;
   const m = await prisma.friendlyMatch.findUnique({ where: { id }, include: { challenger: person, opponent: person } });
-  if (!m || m.status !== "PLAYED" || (m.challengerId !== me && m.opponentId !== me)) return null;
-  if (m.challengerId === me && !m.challengerSeen) await prisma.friendlyMatch.update({ where: { id }, data: { challengerSeen: true } });
+  if (!m || (m.challengerId !== me && m.opponentId !== me)) return null;
+  const bout = m.status === "PLAYING" ? boutOf(m) : null;
+  if (bout ? bout.by !== me : m.status !== "PLAYED") return null;
+  const firstWatch = !bout && m.challengerId === me && !m.challengerSeen;
+  if (firstWatch) await prisma.friendlyMatch.update({ where: { id }, data: { challengerSeen: true } });
   const look = (p: { gender: string; leftHanded: boolean }): FriendlyLook => ({
     weapon: m.weapon as FriendlyLook["weapon"],
     female: p.gender === "FEMALE",
@@ -361,9 +423,12 @@ export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO
     looks: { left: look(left.p), right: look(right.p) },
     aName: nameOf(left.p),
     bName: nameOf(right.p),
-    scoreA: left.score,
-    scoreB: right.score,
-    log: (m.log ?? "").split("\n").filter(Boolean),
+    scoreA: bout ? bout.state.scoreA : left.score,
+    scoreB: bout ? bout.state.scoreB : right.score,
+    log: bout ? bout.state.log : (m.log ?? "").split("\n").filter(Boolean),
+    next: bout ? { periodNo: bout.state.periodsPlayed + 1, tactic: savedTactic(bout) } : null,
+    periods: bout ? bout.periods : (m.log ?? "").split("\n").filter((l) => l.startsWith("▸")).length,
+    firstWatch,
     youSide: left.id === me ? "left" : "right",
     xp: FRIENDLY_XP,
   };

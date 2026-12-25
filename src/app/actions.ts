@@ -42,7 +42,7 @@ import {
   unregisterTournament,
   watchRewardedAd,
 } from "@/server/careerService";
-import { cancelFriendly, offerFriendly, respondFriendly } from "@/server/friendlyService";
+import { cancelFriendly, offerFriendly, playFriendly, respondFriendly } from "@/server/friendlyService";
 import type { TacticSubmitResult } from "@/server/liveTournament";
 
 export async function createCareerAction(formData: FormData): Promise<void> {
@@ -120,7 +120,7 @@ async function runFriendly(job: () => Promise<{ matchId: number | null }>): Prom
     throw e;
   }
   revalidatePath("/kariyer", "layout"); // Denar + teklif listeleri
-  if (matchId != null) redirect(`/kariyer/dostluk/${matchId}?izle=1`);
+  if (matchId != null) redirect(`/dostluk/${matchId}`);
 }
 
 const friendlyId = (fd: FormData): number => {
@@ -144,6 +144,12 @@ export async function acceptFriendlyAction(formData: FormData): Promise<void> {
 export async function declineFriendlyAction(formData: FormData): Promise<void> {
   const id = friendlyId(formData);
   await runFriendly(() => respondFriendly(id, false));
+}
+
+/** Dostluk maçının sıradaki periyodunu seçilen taktikle oynatır → ekranın yeni hali (maç yoksa null). */
+export async function playFriendlyAction(id: number, periodNo: number, tactic: Tactic) {
+  if (!Number.isInteger(id) || id < 1 || !Number.isInteger(periodNo) || !TACTICS.includes(tactic)) throw new Error("Geçersiz istek");
+  return playFriendly(id, periodNo, tactic);
 }
 
 export async function cancelFriendlyAction(formData: FormData): Promise<void> {

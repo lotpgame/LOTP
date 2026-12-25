@@ -9,7 +9,7 @@ function Submit({ label, primary, disabled }: { label: string; primary: boolean;
     <button
       disabled={pending || disabled}
       className={`press min-h-11 shrink-0 rounded-md px-3 text-[13px] font-semibold disabled:opacity-45 ${
-        primary ? "bg-ink text-arena-0" : "border border-line text-steel"
+        primary ? "bg-ink text-arena-0 [text-shadow:none]" : "border border-steel bg-arena-0/60 text-ink"
       }`}
     >
       {label}

@@ -88,7 +88,7 @@ export default async function BugunPage({
       {/* Dostluk maçı (24.12): gelen teklif + teklifini kabul edenlerin oynanmış maçı (skor izlenene kadar gizli) */}
       {friendly.incoming.length > 0 && <IncomingOffers offers={friendly.incoming} locale={locale} />}
       {friendly.results.map((r) => (
-        <Link key={r.id} href={`/kariyer/dostluk/${r.id}?izle=1`} className="panel flex min-h-12 items-center gap-2 p-3 active:bg-arena-2">
+        <Link key={r.id} href={`/dostluk/${r.id}`} prefetch={false} className="panel flex min-h-12 items-center gap-2 p-3 active:bg-arena-2">
           <span className="min-w-0 flex-1 text-[14px]">{t(locale, "friendly.played", { name: r.name })}</span>
           <span className="shrink-0 text-[14px] font-semibold">{t(locale, "friendly.watch")}</span>
           <Icon name="chevron-right" size={18} className="shrink-0 text-steel" />

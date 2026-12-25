@@ -47,7 +47,7 @@ export function FriendlySection({ board, locale }: { board: FriendlyBoardDTO; lo
                 <span className="num text-[13px] text-steel">
                   {p.age} {t(locale, "common.age")}
                 </span>
-                <FriendlyButton action={offerFriendlyAction} name="code" value={p.code} label={t(locale, "friendly.offer")} disabled={!board.canOffer} />
+                <FriendlyButton action={offerFriendlyAction} name="code" value={p.code} label={t(locale, "friendly.offer")} primary disabled={!board.canOffer} />
               </li>
             ))}
           </ul>
@@ -60,7 +60,7 @@ export function FriendlySection({ board, locale }: { board: FriendlyBoardDTO; lo
           <ul className="panel divide-y divide-line overflow-hidden">
             {board.recent.map((r) => (
               <li key={r.id}>
-                <Link href={`/kariyer/dostluk/${r.id}${r.isNew ? "?izle=1" : ""}`} className="flex min-h-11 items-center gap-2 px-3 text-[14px] active:bg-arena-2">
+                <Link href={r.isNew ? `/dostluk/${r.id}` : `/kariyer/dostluk/${r.id}`} prefetch={false} className="flex min-h-11 items-center gap-2 px-3 text-[14px] active:bg-arena-2">
                   <span className="min-w-0 flex-1 truncate">{r.opponent}</span>
                   {r.isNew ? (
                     <span className="font-semibold">{t(locale, "friendly.watch")}</span>
