@@ -8,6 +8,7 @@
  * `white`: beyaz lamba (flöre hedef dışı) — o tarafın beyaz lambası, pistin ortasına bakan uçta yanar; skor değişmez.
  * `band`: bant sabitken (sticky) kaybolan periyot bilgisini üstte tutan durum etiketi ("2. Periyot" /
  * altın tuşta `prio` ile --prio altın rengi) — gerçek eskrim cihazlarındaki periyot/öncelik göstergesi gibi.
+ * `compact`: tek satırlık ince bant (turnuva pisti) — lamba adın yanında, periyot etiketi skorun altında.
  */
 export function ScoreBug({
   left,
@@ -19,6 +20,7 @@ export function ScoreBug({
   hitFx = false,
   white,
   band,
+  compact = false,
   className = "",
 }: {
   left: string;
@@ -30,6 +32,7 @@ export function ScoreBug({
   hitFx?: boolean;
   white?: { side: "left" | "right"; key: number };
   band?: { label: string; prio?: boolean };
+  compact?: boolean;
   className?: string;
 }) {
   const touch = `${scoreL}-${scoreR}`; // her tuşta değişir → anahtarlı öğeler animasyonu yeniden oynatır
@@ -38,6 +41,25 @@ export function ScoreBug({
   const side = (name: string, where: "left" | "right") => {
     const red = where === "left";
     const you = youSide === where;
+    const lamp = (
+      <span
+        key={hit(where) ? `f-${touch}` : "idle"}
+        className={`lamp h-2.5 w-2.5 shrink-0 ${red ? "lamp-red" : "lamp-green"} ${hit(where) ? (hitFx ? "fx-lamp anim-hit" : "anim-lamp") : ""}`}
+        aria-hidden="true"
+      />
+    );
+    const whiteLamp = (at: string) =>
+      white?.side === where && (
+        <span key={`w-${white.key}`} className={`lamp lamp-white fx-lamp anim-hit h-2.5 w-2.5 shrink-0 ${at}`} aria-hidden="true" />
+      );
+    if (compact)
+      return (
+        <div className={`flex h-11 min-w-0 items-center gap-2 border-t-[3px] px-3 ${red ? "border-sig-red" : "flex-row-reverse border-sig-green"}`}>
+          {lamp}
+          <span className={`truncate font-display text-[17px] font-bold uppercase leading-tight tracking-wide ${you ? "text-[color:var(--me)]" : ""}`}>{name}</span>
+          {whiteLamp(red ? "ml-auto" : "mr-auto")}
+        </div>
+      );
     return (
       <div className={`min-w-0 border-t-[3px] px-3 pt-2 pb-2.5 ${red ? "border-sig-red" : "border-sig-green text-right"}`}>
         {/* Kendi adın "SEN" yazısı yerine SENİN RENGİNLE (--me) ayırt edilir — klasmanla tutarlı (kullanıcı 11.10). */}
@@ -45,20 +67,8 @@ export function ScoreBug({
           {name}
         </div>
         <div className={`mt-1.5 flex items-center gap-1.5 ${red ? "" : "justify-end"}`}>
-          <span
-            key={hit(where) ? `f-${touch}` : "idle"}
-            className={`lamp h-2.5 w-2.5 ${red ? "lamp-red" : "lamp-green"} ${
-              hit(where) ? (hitFx ? "fx-lamp anim-hit" : "anim-lamp") : ""
-            }`}
-            aria-hidden="true"
-          />
-          {white?.side === where && (
-            <span
-              key={`w-${white.key}`}
-              className={`lamp lamp-white fx-lamp anim-hit h-2.5 w-2.5 ${red ? "order-last ml-auto" : "order-first mr-auto"}`}
-              aria-hidden="true"
-            />
-          )}
+          {lamp}
+          {whiteLamp(red ? "order-last ml-auto" : "order-first mr-auto")}
         </div>
       </div>
     );
@@ -88,9 +98,9 @@ export function ScoreBug({
     <div
       key={hitFx && flash ? `s-${touch}` : "idle"}
       data-scope="console"
-      className={`mesh overflow-hidden rounded-xl ${hitFx && flash ? "anim-shake" : ""} ${className}`}
+      className={`mesh overflow-hidden ${compact ? "" : "rounded-xl"} ${hitFx && flash ? "anim-shake" : ""} ${className}`}
     >
-      {band && (
+      {band && !compact && (
         <div
           role="status"
           className={`flex items-center justify-center gap-1.5 border-b border-console-line py-1 text-[11px] font-semibold uppercase tracking-wider ${
@@ -102,18 +112,23 @@ export function ScoreBug({
       )}
       <div className="grid grid-cols-[1fr_auto_1fr] items-stretch">
         {side(left, "left")}
-        <div className="relative flex items-center justify-center px-2">
+        <div className="relative flex flex-col items-center justify-center px-2">
           {/* Ekran "hayalet" rakamları — yalnız skor bandında kullanılır */}
-          <span className="num pointer-events-none absolute text-[44px] leading-none opacity-[.08] select-none" aria-hidden="true">
+          <span className={`num pointer-events-none absolute text-[44px] ${compact ? "hidden" : ""} leading-none opacity-[.08] select-none`} aria-hidden="true">
             {"8".repeat(String(scoreL).length)}
             <span className="mx-1">–</span>
             {"8".repeat(String(scoreR).length)}
           </span>
-          <span className="num relative text-[44px] leading-none" aria-label={`${scoreL} – ${scoreR}`}>
+          <span className={`num relative leading-none ${compact ? "text-[28px]" : "text-[44px]"}`} aria-label={`${scoreL} – ${scoreR}`}>
             {digit(scoreL, "left")}
             <span className="mx-1 text-console-steel">–</span>
             {digit(scoreR, "right")}
           </span>
+          {band && compact && (
+            <span role="status" className={`text-[10px] font-semibold uppercase leading-none tracking-wider ${band.prio ? "text-prio" : "text-console-steel"}`}>
+              {band.label}
+            </span>
+          )}
         </div>
         {side(right, "right")}
       </div>

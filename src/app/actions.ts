@@ -34,6 +34,7 @@ import {
   playLiveMatch,
   registerTournament,
   resetCareer,
+  claimNewYearGift,
   markWelcomeSeen,
   setTrainingPlan,
   signOut,
@@ -249,10 +250,11 @@ export async function getCategoryRankingAction(
   return getCategoryRanking(categoryId, scope ?? {});
 }
 
-/** Milli takım filtresi: seçilen kategorinin milli takımını (ilk 4 + overall) döndürür. */
-export async function getNationalTeamAction(categoryId: string) {
+/** Milli takım filtresi: seçilen ülke ve kategorinin milli takımını (ilk 4 + overall) döndürür. */
+export async function getNationalTeamAction(categoryId: string, country: string) {
   if (!/^[A-Z0-9]+-[MF]-(FL|EPE|KIL)$/.test(categoryId)) throw new Error("Geçersiz kategori");
-  return getNationalTeam(categoryId);
+  if (!/^[A-Z]{2}$/.test(country)) throw new Error("Geçersiz ülke");
+  return getNationalTeam(categoryId, country);
 }
 
 export async function resetCareerAction(): Promise<void> {
@@ -263,6 +265,11 @@ export async function resetCareerAction(): Promise<void> {
 /** Karşılama ekranı kapatıldı → kalıcı olarak bir daha gösterme (WelcomeDialog'dan çağrılır). */
 export async function markWelcomeSeenAction(): Promise<void> {
   await markWelcomeSeen();
+}
+
+/** Yılbaşı hediye paketini açar (bir kez). Sayfayı pencere kapanınca istemci tazeler; burada tazelenirse teşekkür ekranı kapanır. */
+export async function claimNewYearGiftAction(): Promise<void> {
+  await claimNewYearGift();
 }
 
 /** Oturumu kapatır. */

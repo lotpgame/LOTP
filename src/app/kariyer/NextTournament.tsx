@@ -27,7 +27,7 @@ export interface NextTournamentInfo {
 const TZ = "UTC"; // oyun zamanı GMT (dünya saati); oyuncu kendi yerel saatine çevirir
 
 function hhmmGMT(ms: number): string {
-  // GMT saat 24s (18:00) — dile bağlı değil; "en-GB" 24s biçim (WorldClockBadge ile tutarlı), tr-TR sabiti kalksın.
+  // GMT saat 24s (17:00) — dile bağlı değil; "en-GB" 24s biçim (WorldClockBadge ile tutarlı), tr-TR sabiti kalksın.
   return new Date(ms).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
@@ -143,7 +143,7 @@ export function NextTournament({
             <Icon name="lock" size={15} /> {info.requirement}
           </span>
         ) : registered && info.isToday && !openNow ? (
-          // 06.10 kuralı: bugünün turnuvasında kayıtlı taktik 18:00 GMT'ye kadar değişebilir.
+          // 06.10 kuralı: bugünün turnuvasında kayıtlı taktik 17:00 GMT'ye kadar değişebilir.
           <Link href={registerHref} className="btn-ghost press shrink-0">
             <span className="lamp lamp-prio h-2.5 w-2.5" aria-hidden="true" />
             {t(locale, "tour.changeTactic")}

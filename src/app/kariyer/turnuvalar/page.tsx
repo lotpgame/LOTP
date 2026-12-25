@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { ArenaPage } from "@/app/ArenaPage";
 import { redirect } from "next/navigation";
-import { attendTournamentAction } from "@/app/actions";
 import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
-import { getCareer, getCareerHeader, getNextTournament, getUpcomingTournaments } from "@/server/careerService";
+import { getCareer, getCareerHeader, getNextTournament, getTodayTournament, getUpcomingTournaments } from "@/server/careerService";
 import { Icon } from "@/app/ui/Icon";
 import { DenarMark } from "../DenarMark";
 import { RegisterDialog } from "./RegisterDialog";
@@ -20,6 +19,7 @@ function rewardTextFor(locale: Locale, level: string): string {
 import { serverWorldDay } from "@/server/world";
 import { LevelTag, NextTournament } from "../NextTournament";
 import { levelColor } from "../levelColor";
+import { TodayTournamentCard } from "../TodayTournamentCard";
 import { WeekStrip } from "../WeekStrip";
 import { buildWeek, todayFromHeader } from "../week";
 import { ErrorBanner } from "../ErrorBanner";
@@ -35,11 +35,7 @@ export default async function TurnuvalarPage({
   if (!c) redirect("/");
   const locale = await getLocale();
   const { err } = await searchParams;
-  const upcoming = await getUpcomingTournaments();
-  const next = await getNextTournament();
-  const header = await getCareerHeader();
-  // #5a: turnuva zamanı geldiyse burada CANLI görünür ve giriş buradan yapılır (alt çubukta Katıl yok).
-  const liveNow = header?.canAttend && header.today.kind === "TOURNAMENT" ? header.today : null;
+  const [upcoming, next, header, todayTour] = await Promise.all([getUpcomingTournaments(), getNextTournament(), getCareerHeader(), getTodayTournament()]);
   const nextRegistered = next ? upcoming.find((u) => u.worldDay === next.worldDay)?.registered : undefined;
 
   const weekly = c.seasonCalendar.filter((e) => e.month === 0);
@@ -49,28 +45,13 @@ export default async function TurnuvalarPage({
       <h1 className="display text-[28px]">{t(locale, "turnuvalar.title")}</h1>
       <ErrorBanner code={err} locale={locale} dismissHref="/kariyer/turnuvalar" />
 
-      {/* #5a: turnuva CANLI — giriş buradan. Kırmızı buton değil: mürekkep buton + yanıp sönen lamba. */}
-      {liveNow && (
-        <section className="panel border-ink p-4">
-          <div className="flex items-center gap-2">
-            <span className="lamp lamp-red anim-live h-2.5 w-2.5" aria-hidden="true" />
-            <span className="kicker text-ink">{t(locale, "tour.live")}</span>
-          </div>
-          <div className="mt-2 font-display text-[22px] font-bold leading-tight">{liveNow.label}</div>
-          <p className="mt-1 text-[14px] text-steel">{t(locale, "tour.liveDesc")}</p>
-          <form action={attendTournamentAction} className="mt-3">
-            <button className="btn-ink press h-12 w-full text-[16px]">
-              {t(locale, "tour.enter")}
-              <Icon name="chevron-right" size={18} />
-            </button>
-          </form>
-        </section>
-      )}
+      {/* Bugünkü turnuva: gir / izle / sonucu gör */}
+      <TodayTournamentCard header={header} tour={todayTour} locale={locale} />
 
       {/* Sıradaki turnuva: gerçek saat + canlı geri sayım + kayıt durumu */}
-      {!liveNow && next && <NextTournament info={next} variant="card" locale={locale} registered={nextRegistered} registerHref="#yaklasan" country={c.countryCode} />}
+      {next && <NextTournament info={next} variant="card" locale={locale} registered={nextRegistered} registerHref="#yaklasan" country={c.countryCode} />}
 
-      <WeekStrip days={buildWeek(serverWorldDay(), c.trainingPlan, upcoming, todayFromHeader(header, locale))} locale={locale} countryCode={c.countryCode} />
+      <WeekStrip days={buildWeek(serverWorldDay(), c.trainingPlan, upcoming, todayFromHeader(header))} locale={locale} countryCode={c.countryCode} />
 
       {/* M10.2: Yaklaşan turnuvalar — önceden kayıt + taktik (ortak dünyada sunucu otomatik oynatır) */}
       <section id="yaklasan" className="scroll-mt-20">
@@ -86,7 +67,7 @@ export default async function TurnuvalarPage({
                 <div className="min-w-0">
                   <div className="text-[15px] font-semibold">{u.label}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-steel">
-                    {/* Tarih + saat (18:00 GMT) + "GMT" etiketi → sıradaki kartla tutarlı, yerel sanılmaz (#19). */}
+                    {/* Tarih + saat (17:00 GMT) + "GMT" etiketi → sıradaki kartla tutarlı, yerel sanılmaz (#19). */}
                     <Icon name="calendar" size={14} /> {u.dateLabel} {t(locale, "next.trTime")}
                   </div>
                 </div>

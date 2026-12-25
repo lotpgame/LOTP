@@ -373,9 +373,11 @@ bağlanan derinlik maddeleri. Buraya yazılır ki hiçbiri kaybolmasın.
   > **24.12 KARARI (kullanıcı) — takvim sadeleşiyor + dostluk maçı. Yapım sırası:** (1) ✅ malzeme yumuşatma
   > (kulüp ödüncü YOK); (2) ✅ **İl ve Open KALKTI** (Salı/Cumartesi antrenman; kayıt ücreti iade; eski sonuç/madalya
   > silinmez; şehir klasmanı da kalkar), ulusal şampiyona + puanı sürer; (3) ✅ **dostluk maçı teklifi**: buton
-  > **lisanslı sporcular listesinde**; aynı il + aynı silah, en fazla 1 yaş kategorisi fark, günde 3 maç, teklif
-  > eden 1 Đ öder, kazanç yalnız antrenman tecrübesi, malzeme yıpranmaz, botlar kabul eder; (4) maç motoru + 2D
+  > **lisanslı sporcular listesinde**; aynı il + aynı silah (yaş sınırı 25.12'de kalktı), günde 3 maç, teklif
+  > eden 1 Đ öder, eleme formatı (U10 10 tuş, üstü 15; 25.12), kız–erkek serbest, kazanç yalnız antrenman tecrübesi, malzeme yıpranmaz, botlar kabul eder; (4) maç motoru + 2D
   > grafik (önce dostluk maçında denenir). İl kalkınca aşağıdaki "tek ağır gün" yükü de ortadan kalkar.
+  > ✅ **25.12: Faz 1–2 yapıldı** (ulusal şampiyona): `src/server/botNationals.ts` + günlük cron. Kapsam = her ülke. Kalan:
+  > uluslararası turnuvaların sahası milli takımlardan kurulsun (şu an rastgele botlar) ve insansız da oynansın.
   > ⚠️ **İlgili bulgu — quarter takvimi beta'dan yaşlı:** epoch 21 Eylül 2026 sabit; "dünyayı sıfırlamak"
   > DB'yi siler ama saati sıfırlamaz → takvim beta açılışından ~3 ay ileride. Beta ~3 haftalıkken quarter
   > 14 Aralık'ta döndü (Q2) ve ranking sıfırlandı → "daha yeni açtık, quarter nasıl bitti?". Faz 1'den önce

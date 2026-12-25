@@ -8,6 +8,7 @@
  * zaman, kaç kez çözerse çözsün aynı girdiyle aynı sonuç çıkar; paralel turnuvalar birbirini etkilemez.
  * Bu modül maç kuralı/taktik İCAT ETMEZ: havuz ve eleme maçları mevcut combat motoruyla oynanır.
  */
+import { pisteSides } from "../physique";
 import { createRng } from "../probability";
 import {
   MATCH_FORMATS,
@@ -100,8 +101,22 @@ export interface LiveDraw {
   poolMatches: LiveMatchRow[];
 }
 
+type IsLeftHanded = (playerId: number) => boolean;
+
+/** Turnuvadaki oyuncuların el bilgisi (anlık görüntüden) — pistteki taraf buna göre belirlenir. */
+function leftHandedIn(players: ReadonlyMap<number, Pick<LivePlayerState, "combatant">>): IsLeftHanded {
+  return (id) => players.get(id)?.combatant.physical?.leftHanded ?? false;
+}
+
+/** İki tarafı da belli maçta pist tarafını düzeltir: solak solda (A). Rakip belli değilse dokunmaz. */
+function seated<T extends { aId: number | null; bId: number | null }>(row: T, isLeft: IsLeftHanded): T {
+  if (row.aId == null || row.bId == null) return row;
+  const [aId, bId] = pisteSides(row.aId, row.bId, isLeft);
+  return { ...row, aId, bId };
+}
+
 /** T+0 çekimi: havuzlar + havuz maç çizelgesi. Girdi sırası önemsiz (id'ye göre sıralanıp karıştırılır). */
-export function drawLivePools(playerIds: readonly number[], seedKey: string): LiveDraw {
+export function drawLivePools(playerIds: readonly number[], seedKey: string, isLeft: IsLeftHanded = () => false): LiveDraw {
   const ordered = [...playerIds].sort((x, y) => x - y);
   const shuffled = createRng(`${seedKey}:draw`).shuffle(ordered);
   const pools: number[][] = [];
@@ -116,7 +131,7 @@ export function drawLivePools(playerIds: readonly number[], seedKey: string): Li
       pairs.forEach(([i, j], k) => {
         const aId = pool[i];
         const bId = pool[j];
-        poolMatches.push({
+        const row: LiveMatchRow = {
           phase: "POOL",
           roundNo: ri + 1,
           slot: k,
@@ -124,7 +139,8 @@ export function drawLivePools(playerIds: readonly number[], seedKey: string): Li
           aId,
           bId,
           seed: poolMatchSeed(seedKey, pi + 1, ri + 1, aId, bId),
-        });
+        };
+        poolMatches.push(seated(row, isLeft));
       });
     });
   });
@@ -437,7 +453,7 @@ export function applyLiveStep(
       .map((m) => ({ aId: m.aId!, bId: m.bId!, scoreA: m.result!.scoreA, scoreB: m.result!.scoreB, winnerId: m.result!.winnerId }));
     out.poolStats = computePoolStats(players, poolResults);
     out.ranking = rankAfterPools(out.poolStats, ctx.seedKey);
-    out.created = buildDeBracket(out.ranking, ctx.seedKey).matches;
+    out.created = buildDeBracket(out.ranking, ctx.seedKey).matches.map((m) => seated(m, leftHandedIn(players)));
     return out;
   }
 
@@ -514,7 +530,7 @@ export function applyLiveStep(
       else row.bId = result.winnerId;
       touched.add(to.slot);
     }
-    out.filled = [...touched].sort((x, y) => x - y).map((slot) => next.get(slot)!);
+    out.filled = [...touched].sort((x, y) => x - y).map((slot) => seated(next.get(slot)!, leftHandedIn(players)));
     return out;
   }
 
@@ -588,7 +604,7 @@ export function simulateLiveTournament(
   ctx: LiveContext,
   tacticAt?: (step: number, playerId: number) => Tactic | null,
 ): LiveSimulation {
-  const draw = drawLivePools([...input.keys()], ctx.seedKey);
+  const draw = drawLivePools([...input.keys()], ctx.seedKey, leftHandedIn(input));
   const players = new Map<number, LivePlayerState>();
   draw.pools.forEach((pool, pi) => {
     for (const id of pool) {

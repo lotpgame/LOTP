@@ -3,15 +3,16 @@
  * (src/engine/friendly); maç, turnuvayla AYNI Combat Engine'le sunucuda çözülür. Klasman/ödül/yorgunluk/malzemeye dokunmaz.
  */
 import { prisma } from "@/db/client";
-import { simulateMatch, type Combatant, type Tactic } from "@/engine/combat";
+import { pisteSides } from "@/engine/physique";
+import { simulateBoutByPeriods, type Combatant, type Tactic } from "@/engine/combat";
 import { ageToCategory } from "@/engine/domain";
 import {
   canPlayFriendly,
   FRIENDLY_DAILY_LIMIT,
   FRIENDLY_FEE,
   FRIENDLY_OFFER_TTL_MS,
-  FRIENDLY_TOUCHES,
   FRIENDLY_XP,
+  friendlyFormat,
   friendlySlotsLeft,
   type FriendlySide,
 } from "@/engine/friendly";
@@ -97,20 +98,22 @@ function combatantOf(p: FriendlyPlayer, quarter: number, seed: string): Combatan
 
 /** Maçı çözer → kaydın PLAYED alanları. */
 function resolveMatch(a: FriendlyPlayer, b: FriendlyPlayer, quarters: Map<number, number>, today: number, locale: Locale) {
-  const seed = `friendly:${a.id}:${b.id}:${Date.now()}`;
-  const r = simulateMatch(
-    combatantOf(a, quarters.get(a.id)!, seed),
-    combatantOf(b, quarters.get(b.id)!, seed),
+  // Pistte solak solda durur; soldaki tohumun başına yazılır (getFriendlyMatch tarafı oradan okur).
+  const [left, right] = pisteSides(a, b, (p) => p.leftHanded);
+  const seed = `friendly:${left.id}:${right.id}:${Date.now()}`;
+  const format = friendlyFormat(sideOf(left, quarters.get(left.id)!).ageCategory, sideOf(right, quarters.get(right.id)!).ageCategory);
+  const r = simulateBoutByPeriods(
+    combatantOf(left, quarters.get(left.id)!, seed),
+    combatantOf(right, quarters.get(right.id)!, seed),
     createRng(seed),
-    FRIENDLY_TOUCHES,
-    locale,
+    { ...format, locale },
   );
   return {
     status: "PLAYED",
     worldDay: today,
     playedAt: new Date(),
-    scoreA: r.scoreA,
-    scoreB: r.scoreB,
+    scoreA: left === a ? r.scoreA : r.scoreB, // kayıtta A = teklif eden
+    scoreB: left === a ? r.scoreB : r.scoreA,
     winnerId: r.winnerId,
     seed,
     log: r.log.join("\n"),
@@ -191,7 +194,7 @@ export async function respondFriendly(offerId: number, accept: boolean): Promise
   if (challenger.injuryDaysRemaining > 0) throw new GameError("friendly_not_ready", "Rakip şu an maç yapamıyor.");
   const quarters = await ageQuarters([me, challenger], today);
   if (!canPlayFriendly(sideOf(me, quarters.get(me.id)!), sideOf(challenger, quarters.get(challenger.id)!))) {
-    await closeOffer(offer, "EXPIRED"); // teklif verildikten sonra silah/yaş değişmiş → düşür, ücreti iade et
+    await closeOffer(offer, "EXPIRED"); // teklif verildikten sonra silah/il değişmiş → düşür, ücreti iade et
     throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   }
   const played = resolveMatch(challenger, me, quarters, today, await getLocale());
@@ -351,14 +354,17 @@ export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO
     female: p.gender === "FEMALE",
     leftHanded: p.leftHanded,
   });
+  const challenger = { p: m.challenger, id: m.challengerId, score: m.scoreA ?? 0 };
+  const opponent = { p: m.opponent, id: m.opponentId, score: m.scoreB ?? 0 };
+  const [left, right] = Number(m.seed?.split(":")[1]) === m.opponentId ? [opponent, challenger] : [challenger, opponent];
   return {
-    looks: { left: look(m.challenger), right: look(m.opponent) },
-    aName: nameOf(m.challenger),
-    bName: nameOf(m.opponent),
-    scoreA: m.scoreA ?? 0,
-    scoreB: m.scoreB ?? 0,
+    looks: { left: look(left.p), right: look(right.p) },
+    aName: nameOf(left.p),
+    bName: nameOf(right.p),
+    scoreA: left.score,
+    scoreB: right.score,
     log: (m.log ?? "").split("\n").filter(Boolean),
-    youSide: m.challengerId === me ? "left" : "right",
+    youSide: left.id === me ? "left" : "right",
     xp: FRIENDLY_XP,
   };
 }

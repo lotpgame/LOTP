@@ -211,14 +211,14 @@ npm run db:studio   # veritabanını görsel incele (Prisma Studio)
 
 **Oyun zamanı = GMT (dünya saati).** TR saati KULLANILMAZ. Oyuncu bulunduğu bölgeye göre kendi yerel
 saatine çevirir (UI'da sağ üstteki GMT saat rozeti bunun için — `WorldClockBadge`). Kurallar:
-- **Gün başı 00:00 GMT'de döner; günlük etkinlik (turnuva) 18:00 GMT'de olur.** Epoch = 21 Eylül 2026
-  Pazartesi **00:00 UTC** (`WORLD_EPOCH_MS = Date.UTC(2026,8,21,0,0,0)` = `1789948800000`), `EVENT_HOUR = 18`.
+- **Gün başı 00:00 GMT'de döner; günlük etkinlik (turnuva) 17:00 GMT'de olur (25.12'de 18→17).** Epoch = 21 Eylül 2026
+  Pazartesi **00:00 UTC** (`WORLD_EPOCH_MS = Date.UTC(2026,8,21,0,0,0)` = `1789948800000`), `EVENT_HOUR = 17`.
   (Canlı dünya Eylül'de başladı; epoch'un TARİHİ korundu, yalnız gün sınırı 21:00 UTC→00:00 UTC'ye +3 saat
   kaydı. Kod varsayılanı = env = prod aynı değer olmalı; aksi halde dayIndex kayar, kariyerler bozulur.)
 - **Gösterim GMT'dir:** tarih/saat etiketleri `timeZone: "UTC"` ile basılır (dil Türkçe kalır, saat dilimi
   GMT). "TR saati" ibaresi kaldırıldı ("next.trTime" = "GMT").
 - **Çıktıyı kullanıcının gözüyle test et:** zaman mantığına dokununca, sonucu **GMT'de** doğrulayan test
-  zorunlu (`tests/engine/worldclock.test.ts` — "etkinlik 18:00 GMT"). Bu test CI'da hizayı korur.
+  zorunlu (`tests/engine/worldclock.test.ts` — "etkinlik 17:00 GMT"). Bu test CI'da hizayı korur.
 - Genel ilke: sihirli sabit / env değeri (ör. `WORLD_EPOCH_MS`) → gerçek-dünya anlamını **pinleyen** bir
   assert testi ekle. **Prod'daki env değeri kodun beklediğiyle aynı olmalı** (Vercel ↔ `.env`): epoch kodda
   değişti → Vercel'deki `WORLD_EPOCH_MS` env var'ı **güncellenmeli ya da silinmeli** (silinirse kod

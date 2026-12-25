@@ -27,20 +27,16 @@ export function Bracket({
   // bir ÜST turdaki eşleşmeleri kilitli tut — kazananın üst tura yazılması maç bitmeden sonucu ele vermesin.
   const liveRoundIdx = podiumPlaying && currentLive?.phase === "DE" ? deRounds.indexOf(currentLive.round) : -1;
   return (
-    <details open className="panel group">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 [&::-webkit-details-marker]:hidden">
-        <Icon name="trophy" size={18} className="text-steel" />
-        <span className="flex-1 font-display text-[16px] font-semibold">{t(locale, "canli.bracket")}</span>
-        <Icon name="chevron-down" size={18} className="text-steel transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="overflow-x-auto px-4 pb-4">
+    <section className="panel" aria-label={t(locale, "canli.bracket")}>
+      <div className="overflow-x-auto p-3">
         <div className="flex min-w-max items-stretch gap-4">
           {deRounds.map((round, ri) => {
             const isFinal = ri === deRounds.length - 1;
             const roundMatches = matches.filter((m) => m.phase === "DE" && m.round === round);
             return (
-              <div key={round} className="flex min-w-[164px] shrink-0 flex-col justify-around gap-3">
+              <div key={round} className="flex min-w-[164px] flex-1 flex-col gap-3">
                 <h3 className="text-center kicker">{round}</h3>
+                <div className="flex flex-1 flex-col justify-around gap-3">
                 {roundMatches.map((m, i) => {
                   const lockedAhead = liveRoundIdx >= 0 && ri > liveRoundIdx;
                   return (
@@ -55,12 +51,13 @@ export function Bracket({
                     />
                   );
                 })}
+                </div>
               </div>
             );
           })}
         </div>
       </div>
-    </details>
+    </section>
   );
 }
 

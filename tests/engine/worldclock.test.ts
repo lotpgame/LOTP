@@ -31,9 +31,9 @@ describe("worldclock — ortak dünya saati", () => {
     expect(gmtParts(WORLD_EPOCH_MS)).toEqual({ weekday: "Mon", hhmm: "00:00" });
   });
 
-  it("günlük etkinlik anı (EVENT_HOUR) gerçekten 18:00 GMT'de tetiklenir", () => {
+  it("günlük etkinlik anı (EVENT_HOUR) gerçekten 17:00 GMT'de tetiklenir", () => {
     for (let d = 0; d < 5; d++) {
-      expect(gmtParts(worldEventStartMs(d)).hhmm).toBe("18:00");
+      expect(gmtParts(worldEventStartMs(d)).hhmm).toBe("17:00");
     }
   });
 

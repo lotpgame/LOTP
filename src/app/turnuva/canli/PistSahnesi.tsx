@@ -110,6 +110,8 @@ export function PistSahnesi({
   scoreA,
   scoreB,
   bg = "/img/bg-kulup.webp",
+  fit = false,
+  alone,
   onLand,
 }: {
   left: FencerLook;
@@ -121,6 +123,8 @@ export function PistSahnesi({
   scoreA: number;
   scoreB: number;
   bg?: string;
+  fit?: boolean; // turnuva pisti: kapsayıcıya (container-type: size) sığar, zemini kapsayıcı çizer
+  alone?: "left" | "right"; // rakip henüz belli değil → yalnız bu taraf çizilir
   onLand: (step: number) => void;
 }) {
   const { weapon } = left;
@@ -162,8 +166,8 @@ export function PistSahnesi({
     <div
       aria-hidden="true"
       data-scope="console"
-      className="relative mx-auto mt-2 w-full overflow-hidden rounded-md"
-      style={{
+      className={fit ? "absolute bottom-0 left-1/2 w-full -translate-x-1/2" : "relative mx-auto mt-2 w-full overflow-hidden rounded-md"}
+      style={fit ? { aspectRatio: "2100 / 830", background: "none", maxWidth: "calc(100cqh * 2.53)" } : {
         aspectRatio: "2100 / 830",
         backgroundSize: "auto, 190%", // salondaki tabela yazısı kadraja girmesin
         backgroundPosition: "0 0, 0% 100%",
@@ -178,8 +182,8 @@ export function PistSahnesi({
         <polygon points="1930,690 2030,690 2100,815 1990,815" fill="#8f3a42" />
         <path d="M70 690H2030M0 815H2100M1050 690V815M760 690L735 815M1340 690L1365 815" stroke="#e8ecf2" strokeWidth="5" fill="none" />
       </svg>
-      <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} />
-      <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} />
+      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} />}
+      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} />}
       {beat.hit?.map((h) => (
         <span
           key={`${step}-${h.color}`}

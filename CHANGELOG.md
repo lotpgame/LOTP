@@ -9,6 +9,51 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (25.12 — Turnuvalar hafta sonu, saat 17:00 GMT)
+- **Ulusal şampiyona Perşembe'den Pazar'a geçti**; ilki 3 Ocak 2027. 31 Aralık'ta turnuva yok, kayıtlıların parası otomatik döner.
+- **Uluslararası turnuvalar Pazar'dan Cumartesi'ye geçti** (aynı güne iki turnuva düşmesin).
+- **Etkinlik saati 18:00 → 17:00 GMT.**
+
+### Değişti (25.12 — Dostluk maçı eleme formatında)
+- Dostluk maçı 5 tuş yerine **eleme maçı gibi**: U10'da 10 tuş / 2 periyot, üst yaşlarda 15 tuş / 3 periyot. Yaş grupları
+  farklıysa küçüğün formatı geçerli.
+- **Yaş sınırı kalktı** (önceden en fazla 1 yaş kategorisi) ve **kız–erkek birbirine teklif atabilir**; silah ve il aynı olmalı.
+
+### Eklendi (25.12 — Botlar kendi şampiyonalarını oynar)
+- Gerçek oyuncusu olmayan ülke ve kategorilerde de **ulusal şampiyona yapılır**; klasman dolar, ilk 4 bot **milli takım** olur.
+  Maç kaydı yazılmaz, yalnız puan yazılır (yerelde 4.800 botla 107 şampiyona ~1,5 sn). Bu quarter'ın 17 ve 24 Aralık
+  şampiyonaları gerçek oyuncusuz kategoriler için geriye dönük oynanır.
+- Oyuncusu olan kategoride botlar gün bitene kadar bekler. Kayıtlı oyuncu hiç girmezse turnuvası gün sonunda yine yapılır.
+- **Dünya kendi akar:** iş sayfa gönderildikten sonra arkada, ayrıca her gün 01:00 GMT'de (`/api/world`, Vercel cron) çalışır.
+- **Milli Takım sayfasında ülke seçilebilir.**
+
+### Düzeltildi (25.12 — Yurt içi sıra)
+- Turnuva sonrası yurt içi sıra ve milli takım rozeti **ülke içinde** hesaplanır (önce bütün ülkeler karışıktı).
+- Ülke klasmanı yalnız o ülkenin satırlarını okur (sayfalar yavaşlamasın).
+
+### Eklendi (25.12 — Yılbaşı duyurusu ve hediye paketi)
+- Girişte açılan duyuru penceresi (9 dil): yeni takvim, kalkan turnuvalar, dostluk maçı, 2D pist, malzeme.
+- **Yılbaşı Hediye Paketi:** "Hediyemi Aç" → çantadaki bütün malzeme yenilenir. Oyuncu başına bir kez, 10 Ocak'a kadar.
+
+### Değişti (24.12 — Turnuva tek ekran + 2D pist)
+- **Turnuva sayfası artık tek ekran** (eskiden ~10 ekran uzunluğunda ve menüsüzdü). Üstte "Çık" ve yol çizgisi
+  (Kura → Pul → Klasman → Eleme → Sonuç), solda Pist · Pul · Klasman · Çatal. Açılmamış bölüm kilitli görünür; maçın
+  başlayınca ekran kendiliğinden piste döner. Düğmeler oyunun hazır düğme ve menü görselleriyle yapıldı.
+- **2D sahne turnuvada:** maç aynı pistte akar; hazırlıkta sıradaki rakibinle gardda beklersin, geri sayım ve taktik altta.
+  Maç/periyot bitince sonuç 5 sn pistte kalır. Hazırlıkta da maçta hangi taraftaysan oradasın.
+- **İzleyen ve elenen** oyuncu boş ekran yerine o an oynanan maçı görür.
+- **Sonuç ekranı:** derece, klasman puanı, tecrübe, ödül ve güncel sıra tek ekranda.
+- **Solak kuralı:** solak–sağlak maçta solak hakemin solunda (ekranda solda) durur; iki sporcunun da göğsü bize dönük
+  olur. Turnuva (yeni kuralar) ve dostluk maçında geçerli; iki sporcu aynı elliyse sıra değişmez.
+- **Bugünkü turnuva kartı** (Bugün + Turnuvalar) duruma göre tek düğme gösterir: Turnuvaya Gir / İzle / Sonucu Gör.
+
+### Düzeltildi (24.12 — Turnuva)
+- Finalin son periyodu hiç gösterilmeden sonuç açılıyordu; artık pistte bitince açılıyor.
+- Maç oynanırken skoru pul kağıdında görülebiliyordu.
+- Turnuva başladıktan sonra kayıtsız oyuncuya aynı anda "gir ve oyna" ve "kayıt kapandı" yazıyordu.
+- Bugünkü turnuva bitince 7 günlük şerit bir hafta geriye kayıp kaldırılan İl/Open günlerini gösteriyordu.
+- Beş kişilik pullarda boş geçilen tur, maç animasyonunun zamanını kaydırıyordu.
+
 ### Değişti (24.12 — 2D sahne: uç, yazının söylediği yere değiyor)
 - **Hedef:** anlatımda geçen el/bilek, ön kol, bacak, baş/yanak, yan, gövde sahnede de vuruluyor (9 dil). Silahlı kol omuzdan
   dönerek ucu hedefe indiriyor; flöredeki "pist derinliğinde ayrılma" hilesi kalktı. Uç konumları çizim çizim ölçüldü.

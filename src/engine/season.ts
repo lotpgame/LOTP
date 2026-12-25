@@ -3,9 +3,9 @@
  *
  * Q = 1 oyun yılı. İçinde 12 "ay" (h1–h12). Her ay 7 günlük SABİT program (Pazartesi→Pazar),
  * her ay aynı döner. Gün = oyunun temel birimi. Aynı güne asla iki turnuva gelmez.
- *   Perşembe: ulusal şampiyona · Pzt/Salı/Çrş/Cuma/Cmt: Antrenman
- *   (İl ve Open 24.12'de kaldırıldı — bkz. NEW_CALENDAR_FROM_DAY.)
- *   Pazar: Antrenman — ama h4 Satellite · h6 Avrupa · h8 Grand Prix · h10 World Cup (yılda 1'er)
+ *   Pazar: ulusal şampiyona · Pzt–Cuma: Antrenman
+ *   Cumartesi: Antrenman — ama h4 Satellite · h6 Avrupa · h8 Grand Prix · h10 World Cup (yılda 1'er)
+ *   (Eski programlar geçmiş günler için durur: bkz. NEW_CALENDAR_FROM_DAY, SUNDAY_CALENDAR_FROM_DAY.)
  * Quarter (yıl) sonunda yaş +1 ve kategori ranking'i sıfırlanır. Saf ve deterministik.
  */
 import type { TournamentLevel } from "./domain";
@@ -44,12 +44,19 @@ export interface ScheduledEvent {
  */
 export const NEW_CALENDAR_FROM_DAY = 95;
 
+/**
+ * Hafta sonu programı (kullanıcı kararı 25.12): ulusal şampiyona Perşembe → PAZAR, uluslararası Pazar → CUMARTESİ
+ * (aynı güne iki turnuva düşmesin). İlk günü 31 Aralık 2026 Perşembe = artık turnuvasız; ilk Pazar 3 Ocak 2027.
+ */
+export const SUNDAY_CALENDAR_FROM_DAY = 101;
+export const FIRST_SUNDAY_CHAMPIONSHIP = 104;
+
 /** Bir günün etkinliği: antrenman (plan seansı), dinlenme veya turnuva. */
 export type DayActivity =
-  | { kind: "TRAINING"; slot: number } // slot: hangi plan seansı (Pzt=0, Çrş=1, Cuma=2, Cmt/Pazar=3, Salı=4)
+  | { kind: "TRAINING"; slot: number } // slot: hangi plan seansı (Pzt=0, Çrş=1, Cuma=2, Cmt/Pazar=3, Salı=4, Prş=5)
   | { kind: "TOURNAMENT"; level: TournamentLevel; qualification: Qualification };
 
-/** Uluslararası organizasyonun düzenlendiği ay (Pazar günü), yılda bir kez. */
+/** Uluslararası organizasyonun düzenlendiği ay (hafta sonu), yılda bir kez. */
 // Tüm uluslararası turnuvalar oyuncunun ÜLKESİNİN ilk 4'üne açık (milli takım) — kullanıcı kuralı.
 // (Uygunluk kontrolü ÜLKE-İÇİ ranka bakar; bkz. careerService qualifies çağrıları.)
 const INTERNATIONAL_BY_MONTH: Record<number, ScheduledEvent> = {
@@ -59,9 +66,16 @@ const INTERNATIONAL_BY_MONTH: Record<number, ScheduledEvent> = {
   10: { level: "WORLD_CUP", qualification: "TOP4" },
 };
 
+/** Uluslararası varsa turnuva, yoksa antrenman (4. seans). */
+function internationalOrTraining(dayIndex: number): DayActivity {
+  const intl = INTERNATIONAL_BY_MONTH[monthOfQuarter(dayIndex)];
+  return intl ? { kind: "TOURNAMENT", ...intl } : { kind: "TRAINING", slot: 3 };
+}
+
 /** Verilen global günün etkinliği (sabit haftalık program). */
 export function activityForDay(dayIndex: number): DayActivity {
   const dow = dayOfWeek(dayIndex);
+  const weekend = dayIndex >= SUNDAY_CALENDAR_FROM_DAY;
   switch (dow) {
     case 0: // Pazartesi
       return { kind: "TRAINING", slot: 0 };
@@ -71,18 +85,18 @@ export function activityForDay(dayIndex: number): DayActivity {
     case 2: // Çarşamba
       return { kind: "TRAINING", slot: 1 };
     case 3: // Perşembe
+      if (weekend) return { kind: "TRAINING", slot: 5 };
       return { kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" };
     case 4: // Cuma
       return { kind: "TRAINING", slot: 2 };
-    case 5: // Cumartesi — eski programda Open 2 HAFTADA BİR (#23)
+    case 5: // Cumartesi — uluslararası; ilk programda Open 2 HAFTADA BİR (#23)
+      if (weekend) return internationalOrTraining(dayIndex);
       return dayIndex < NEW_CALENDAR_FROM_DAY && Math.floor(dayIndex / DAYS_PER_MONTH) % 2 === 0
         ? { kind: "TOURNAMENT", level: "OPEN", qualification: "OPEN" }
         : { kind: "TRAINING", slot: 3 };
-    default: {
-      // Pazar: uluslararası varsa turnuva, yoksa antrenman (4. seans)
-      const intl = INTERNATIONAL_BY_MONTH[monthOfQuarter(dayIndex)];
-      return intl ? { kind: "TOURNAMENT", ...intl } : { kind: "TRAINING", slot: 3 };
-    }
+    default: // Pazar
+      if (weekend) return { kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" };
+      return internationalOrTraining(dayIndex);
   }
 }
 

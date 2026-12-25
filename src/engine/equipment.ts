@@ -572,6 +572,11 @@ export function damageActive(kit: readonly KitItemState[], slot: EquipmentSlot, 
   });
 }
 
+/** Çantadaki her parça yepyeni olur (hediye paketi): tam dayanıklılık, kırık değil, bekleme sayacı sıfır. Beden/adet değişmez. */
+export function renewKit(kit: readonly KitItemState[]): KitItemState[] {
+  return kit.map((k) => ({ slot: k.slot, itemId: k.itemId, size: k.size, durability: 100, broken: false }));
+}
+
 /** Bir parçayı çantadan ATAR (çöp at). `index` o slottaki kaçıncı parça (0-tabanlı). Diğerleri korunur. */
 export function discardKitItem(kit: readonly KitItemState[], slot: EquipmentSlot, index: number): KitItemState[] {
   let seen = -1;

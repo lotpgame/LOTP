@@ -52,7 +52,7 @@ export default function NasilOynanirPage() {
 
       <Section title="4. Turnuvalara katıl">
         <p>
-          Her perşembe ülkenin <strong>ulusal şampiyonası</strong> yapılır; sezonda birkaç kez de{" "}
+          Her pazar ülkenin <strong>ulusal şampiyonası</strong> yapılır; sezonda birkaç kez de{" "}
           <strong>uluslararası</strong> turnuvalar olur (Satellite, Grand Prix, Avrupa, Dünya Kupası). Kaydolurken{" "}
           <strong>taktiğini</strong> seçersin (hücum / dengeli / savunma). Turnuva, gerçek eskrimdeki gibi{" "}
           <strong>havuz + eleme</strong> formatında oynanır ve sonuçlar <strong>klasman puanı + tecrübe</strong>{" "}

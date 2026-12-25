@@ -98,3 +98,11 @@ function round1(n: number): number {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/**
+ * Pistte yer kuralı: solak–sağlak maçta solak hakemin SOLUNDA durur → ikisinin de göğsü hakeme (ekrana) dönük olur.
+ * İkisi aynı elliyse sıra değişmez. Dönen sıra: [sol, sağ].
+ */
+export function pisteSides<T>(a: T, b: T, isLeftHanded: (x: T) => boolean): [T, T] {
+  return isLeftHanded(b) && !isLeftHanded(a) ? [b, a] : [a, b];
+}

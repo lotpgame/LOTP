@@ -21,6 +21,7 @@ import {
 } from "./liveTournament";
 import { applyTraitEvolution } from "./traitEvolution";
 import { MAX_FIELD, deRoundLabel } from "@/engine/tournament/live";
+import { RESULT_HOLD_MS, pickStageMatch } from "@/engine/tournament/stage";
 import { LIVE_POOL_STEPS, LIVE_RESULTS_STEP, liveStepAtMs } from "@/engine/schedule";
 import { MS_PER_GAME_DAY, worldDayStartMs, worldEventStartMs } from "@/engine/worldclock";
 import { prisma } from "@/db";
@@ -95,7 +96,9 @@ import {
   activityForDay,
   dayOfWeek,
   monthOfQuarter,
+  FIRST_SUNDAY_CHAMPIONSHIP,
   NEW_CALENDAR_FROM_DAY,
+  SUNDAY_CALENDAR_FROM_DAY,
   qualificationLabel,
   qualifies,
   quarterOf,
@@ -230,7 +233,7 @@ import {
   equipmentTrainingMultiplier,
 } from "@/engine/environment";
 import { BASE_COACH_SKILL, BASE_FACILITY, computeFacility, decideCoachUpgrade } from "@/engine/club";
-import { applyKitPurchase, applyMatchWear, applyRestAging, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
+import { applyKitPurchase, applyMatchWear, applyRestAging, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, renewKit, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
 import { applyEventsToPsych, applyMaterialEvent, BIRTHDAY_DENAR, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
 import { AD_REWARD, adReadyAtMs, canWatchAd, watchAd, type AdState } from "@/engine/ads";
 import { appendLedger, encodeLedger, entriesForWeek, parseLedger, totals as ledgerTotals, type LedgerEntry } from "@/engine/ledger";
@@ -435,7 +438,7 @@ async function ensureCountry(code: string, name: string): Promise<number> {
  * (U10→U12→…→Senior, GDD 7.9/19.8). AI kadrosu aynı yaşta üretildiği için birlikte atlar → saha
  * dolu kalır. Kategori değişince ranking yeni kategoride sıfırdan başlar (GDD 19.8).
  */
-function currentIdentity(
+export function currentIdentity(
   human: { gender: string; weapon: string; birthDate: Date },
   quarter: number,
 ): { age: number; ageCategory: AgeCategory; categoryId: string } {
@@ -1190,7 +1193,7 @@ export async function getCareer(): Promise<CareerDTO | null> {
   const seasonCalendar: SeasonEventDTO[] = [];
   // Haftalık program yılın SON haftasından okunur (o yıl içinde takvim değiştiyse güncel hâli görünsün).
   const weekStart = yearStart + DAYS_PER_QUARTER - DAYS_PER_MONTH;
-  for (const dow of [1, 3, 5]) {
+  for (let dow = 0; dow < DAYS_PER_MONTH; dow++) {
     const a = activityForDay(weekStart + dow);
     if (a.kind === "TOURNAMENT") {
       seasonCalendar.push({
@@ -1203,14 +1206,16 @@ export async function getCareer(): Promise<CareerDTO | null> {
       });
     }
   }
-  for (let m = 1; m <= MONTHS_PER_QUARTER; m++) {
-    const a = activityForDay(yearStart + (m - 1) * DAYS_PER_MONTH + 6); // ayın Pazar'ı
-    if (a.kind === "TOURNAMENT") {
+  for (let i = 0; i < 2 * MONTHS_PER_QUARTER; i++) {
+    const m = Math.floor(i / 2) + 1;
+    const dow = 5 + (i % 2); // uluslararası hafta sonunda: Cumartesi (eski programda Pazar)
+    const a = activityForDay(yearStart + (m - 1) * DAYS_PER_MONTH + dow);
+    if (a.kind === "TOURNAMENT" && a.qualification === "TOP4") {
       seasonCalendar.push({
         level: a.level,
         label: tournamentDisplayName(locale, cur.ageCategory, a.level, null, human.nationality?.code ?? "TR"),
         month: m,
-        dayName: t(locale, "day.6"),
+        dayName: t(locale, `day.${dow}`),
         qualified: qualifies(a.qualification, humanRank),
         requirement: t(locale, `qual.${a.qualification}`),
       });
@@ -1348,6 +1353,7 @@ export interface AwayTournamentEntry {
 }
 
 export interface CareerHeaderDTO {
+  careerDay: number; // kariyerin bulunduğu dünya günü (dünkü turnuva beklerken geride, bugünkü bitince ileride olabilir)
   name: string;
   code: string;
   gender: string;
@@ -1418,11 +1424,13 @@ function findNextTournament(
     if (act.kind !== "TOURNAMENT") continue;
     const id = currentIdentity(human, careerQuarter(d, careerStartDay));
     if (!levelAllowedForCategory(act.level, id.ageCategory)) continue; // uluslararası yalnız U17+
+    // Bugünkü başladıysa "sıradaki" değildir: kaydı kapalıdır, girişi/izlemesi ayrı kartta (getTodayTournament).
+    if (d === worldDay && Date.now() >= worldEventStartMs(d, cfg)) continue;
     return {
       level: act.level,
       label: tournamentDisplayName(locale, id.ageCategory, act.level, tournamentHostCity(act.level, d, city, countryCode), countryCode),
       dayName: t(locale, `day.${dayOfWeek(d)}`),
-      startMs: worldEventStartMs(d, cfg), // turnuva o günün 18:00 GMT'sinde başlar
+      startMs: worldEventStartMs(d, cfg), // turnuva o günün 17:00 GMT'sinde başlar
       daysUntil: d - worldDay,
       isToday: d === worldDay,
       worldDay: d,
@@ -1434,7 +1442,7 @@ function findNextTournament(
 }
 
 /**
- * Bir turnuvanın CANLI (katılınabilir/izlenebilir) penceresi açık mı. Pencere = 18:00 GMT + en büyük saha
+ * Bir turnuvanın CANLI (katılınabilir/izlenebilir) penceresi açık mı. Pencere = 17:00 GMT + en büyük saha
  * süresi (~94 dk) + tampon. Pencere KAPANINCA turnuva bitmiş sayılır → offline dönen oyuncuya "CANLI/gir"
  * gösterilmez; kayıtlıysa otomatik oynanıp sonucu "sen yokken" raporuna düşer (kullanıcı kararı 07.10).
  * Dev'de gün kısalırsa (WORLD_MS_PER_DAY) pencere de orantılı kısalır.
@@ -1485,7 +1493,7 @@ export async function getCareerHeader(): Promise<CareerHeaderDTO | null> {
 
   const worldDay = serverWorldDay(); // 00:00 bugün — sıradaki turnuva/tarih için
   const eventDay = serverEventDay(); // etkinliği (19:00) gelmiş en son gün — işleme/canlı-katıl için
-  const arrived = gs.dayIndex <= eventDay; // bu günün etkinliği (18:00 GMT) geldi mi → işlenecek
+  const arrived = gs.dayIndex <= eventDay; // bu günün etkinliği (17:00 GMT) geldi mi → işlenecek
   // Canlı "Katıl/İzle" yalnız etkinliği yeni gelen VE canlı penceresi henüz kapanmamış turnuvada. Pencere
   // kapandıysa (turnuva bitti; ör. GMT gece yarısı sonrası dönen offline oyuncu) → "sen yokken" yoluna düşer.
   const isLive = gs.dayIndex === eventDay && tournamentStillLive(eventDay);
@@ -1509,6 +1517,7 @@ export async function getCareerHeader(): Promise<CareerHeaderDTO | null> {
     year: gs.currentDate.getFullYear(),
     quarter,
     month: monthOfQuarter(gs.dayIndex),
+    careerDay: gs.dayIndex,
     dayName: dayLabel,
     dateLabel: new Date(worldDayStartMs(gs.dayIndex, worldClockConfig())).toLocaleDateString(dateLocale(locale), {
       timeZone: "UTC",
@@ -1546,6 +1555,38 @@ export async function getNextTournament(): Promise<NextTournamentDTO | null> {
   return findNextTournament(serverWorldDay(), gs.careerStartDay, human, humanRank, human.injuryDaysRemaining > 0, locale, human.club?.city ?? "", human.nationality?.code ?? "TR");
 }
 
+export interface TodayTournamentDTO {
+  id: number;
+  name: string;
+  live: boolean; // sürüyor (değilse bitti → sonuç)
+  youIn: boolean; // sahadasın (değilse izleyici)
+}
+
+/** Bugün başlamış ve sahası kurulmuş kapsam turnuvası (giriş / izle / sonuç kartı). Yalnız okur; turnuva kurmaz. */
+export async function getTodayTournament(): Promise<TodayTournamentDTO | null> {
+  const state = await loadState();
+  if (!state) return null;
+  const { gs, human } = state;
+  const day = serverEventDay();
+  const act = activityForDay(day);
+  if (day !== serverWorldDay() || act.kind !== "TOURNAMENT") return null;
+  const locale = await getLocale();
+  const cur = currentIdentity(human, careerQuarter(day, gs.careerStartDay));
+  const country = human.nationality?.code ?? "TR";
+  const city = human.club?.city ?? "";
+  const found = await prisma.tournament.findUnique({
+    where: { scopeKey: tournamentScopeKey(act.level, country, city, cur.categoryId, day) },
+    select: { id: true, status: true, participants: { where: { playerId: human.id }, select: { id: true } } },
+  });
+  if (!found) return null;
+  return {
+    id: found.id,
+    name: tournamentDisplayName(locale, cur.ageCategory, act.level, tournamentHostCity(act.level, day, city, country), country),
+    live: found.status !== "FINISHED" && tournamentStillLive(day),
+    youIn: found.participants.length > 0,
+  };
+}
+
 /** Haftalık antrenman planını kaydeder (sabit "İlerle" çubuğu bunu uygular). */
 export async function setTrainingPlan(slots: TrainingType[]): Promise<void> {
   const gs = await currentGameState();
@@ -1567,14 +1608,14 @@ export interface UpcomingTournamentDTO {
   label: string; // yerelleştirilmiş turnuva adı (yaş kategorisiyle)
   categoryId: string;
   dayName: string; // haftanın günü
-  dateLabel: string; // GERÇEK tarih + 18:00 GMT saati
+  dateLabel: string; // GERÇEK tarih + 17:00 GMT saati
   quarter: number;
   month: number; // h1..h12
   qualified: boolean; // katılım hakkı (uluslararası ilk16/ilk4)
   requirement: string;
   registered: boolean;
   tactic: string; // önceden verilen taktik (kayıtlıysa) ya da varsayılan
-  isToday: boolean; // bugünün turnuvası (başlamadan önce listede: yeni kayıt kapalı, taktik 18:00 GMT'ye kadar değişir)
+  isToday: boolean; // bugünün turnuvası (başlamadan önce listede: yeni kayıt kapalı, taktik 17:00 GMT'ye kadar değişir)
   registrationOpen: boolean; // yeni kayıt mümkün mü (turnuva gününün 00:00'ında kapanır)
   entryFee: number; // kayıt ücreti (Denar)
   travelCost: number; // yol+konaklama (Denar); ev sahibi şehir kendi şehrinse 0
@@ -1602,7 +1643,7 @@ export async function getUpcomingTournaments(): Promise<UpcomingTournamentDTO[]>
   const cfg = worldClockConfig();
   const out: UpcomingTournamentDTO[] = [];
   // Yeni kayıt turnuva gününün 00:00'ında kapanır (yalnız gelecek günler); 06.10 kuralı: bugünün turnuvası
-  // başlayana kadar (18:00 GMT) listede kalır → kayıtlı oyuncu taktiğini değiştirebilir.
+  // başlayana kadar (17:00 GMT) listede kalır → kayıtlı oyuncu taktiğini değiştirebilir.
   const firstDay = Date.now() < serverEventStartMs(today) ? today : today + 1;
   for (let d = firstDay; d <= today + REGISTER_LOOKAHEAD_DAYS; d++) {
     const act = activityForDay(d);
@@ -1651,7 +1692,7 @@ export async function registerTournament(worldDay: number, level: TournamentLeve
   if (worldDay < today) throw new GameError("day_passed", "Bu turnuvanın günü geçti.");
   if (worldDay === today) {
     // 06.10 kuralı: YENİ kayıt turnuva gününün 00:00'ında kapanır; mevcut kayıtlı oyuncu taktiğini turnuva
-    // başlayana (18:00 GMT) kadar değiştirebilir. Sonrasında taktik tur aralarında turnuva ekranından verilir.
+    // başlayana (17:00 GMT) kadar değiştirebilir. Sonrasında taktik tur aralarında turnuva ekranından verilir.
     const reg = await prisma.registration.findUnique({
       where: { playerId_worldDay_level: { playerId: gs.humanPlayerId, worldDay, level } },
     });
@@ -1719,7 +1760,8 @@ export async function unregisterTournament(worldDay: number, level: TournamentLe
 }
 
 /**
- * Kaldırılan İl/Open turnuvalarına (24.12) önceden kaydolmuş oyuncunun kaydını siler, kayıt + yol parasını iade eder.
+ * Takvimden kalkan turnuvaya (24.12 İl/Open, 25.12 Perşembe → Pazar) önceden kaydolmuş oyuncunun kaydını siler, kayıt +
+ * yol parasını iade eder.
  * Silinen satır sayısı kilit görevi görür: aynı anda iki sayfa açılsa da iade BİR kez yapılır.
  */
 async function refundRemovedTournaments(human: {
@@ -1727,8 +1769,10 @@ async function refundRemovedTournaments(human: {
   club: { city: string } | null;
   nationality: { code: string } | null;
 }): Promise<void> {
-  const regs = await prisma.registration.findMany({
-    where: { playerId: human.id, level: { in: ["IL", "OPEN"] }, worldDay: { gte: NEW_CALENDAR_FROM_DAY } },
+  const all = await prisma.registration.findMany({ where: { playerId: human.id, worldDay: { gte: NEW_CALENDAR_FROM_DAY } } });
+  const regs = all.filter((r) => {
+    const act = activityForDay(r.worldDay);
+    return act.kind !== "TOURNAMENT" || act.level !== r.level;
   });
   for (const r of regs) {
     const level = r.level as TournamentLevel;
@@ -1759,7 +1803,8 @@ async function buildRankingView(categoryId: string, quarter: number, humanId: nu
   // Kapsam → scope satırı: Ülke → DOMESTIC (ulusal şampiyona); Kıta/Dünya → WORLD (uluslararası).
   const scopeStr = scope.country && !scope.continent ? "DOMESTIC" : "WORLD";
   const rows = await prisma.ranking.findMany({
-    where: { categoryId, quarter, scope: scopeStr },
+    // Ülke klasmanında yalnız o ülke okunur: bot şampiyonalarıyla her ülkenin satırı var, hepsini çekmek her sayfayı yavaşlatır.
+    where: { categoryId, quarter, scope: scopeStr, ...(scope.country ? { player: { nationality: { code: scope.country } } } : {}) },
     orderBy: [{ points: "desc" }, { playerId: "asc" }],
   });
   const players = await prisma.player.findMany({
@@ -1841,17 +1886,16 @@ export interface NationalTeamMemberDTO {
 
 /**
  * Bir kategorinin MİLLİ TAKIMI = o kategori Quarter Ranking ilk NATIONAL_TEAM_SIZE'ı, overall reytingleriyle.
- * (Tek ülke/TR fazı: kategori sıralamasının ilk N'i. Çok-ülke fazında ülke filtresi eklenir.)
  */
-export async function getNationalTeam(categoryId: string): Promise<NationalTeamMemberDTO[]> {
+export async function getNationalTeam(categoryId: string, country?: string): Promise<NationalTeamMemberDTO[]> {
   const state = await loadState();
   if (!state) return [];
   const { gs, human } = state;
-  // Milli takım = oyuncunun KENDİ ÜLKESİNİN o kategorideki YURT-İÇİ (DOMESTIC) klasman ilk 4'ü
+  // Milli takım = seçilen ülkenin (varsayılan: oyuncunun KENDİ ÜLKESİ) o kategorideki YURT-İÇİ (DOMESTIC) klasman ilk 4'ü
   // (uluslararası puanlar KARIŞMAZ → milli takım saf yurt-içi performans; Alman'ın milli takımı Almanlar).
-  const myCountry = human.nationality?.code ?? "TR";
+  const code = country ?? human.nationality?.code ?? "TR";
   const rows = await prisma.ranking.findMany({
-    where: { categoryId, quarter: quarterOf(gs.dayIndex), scope: "DOMESTIC", player: { nationality: { code: myCountry } } },
+    where: { categoryId, quarter: quarterOf(gs.dayIndex), scope: "DOMESTIC", player: { nationality: { code } } },
     orderBy: [{ points: "desc" }, { playerId: "asc" }],
     take: NATIONAL_TEAM_SIZE,
   });
@@ -1867,7 +1911,7 @@ export async function getNationalTeam(categoryId: string): Promise<NationalTeamM
       playerId: r.playerId,
       name: p ? `${p.firstName} ${p.lastName}` : formatPlayerCode(r.playerId),
       rating: p ? roundSkill(overall(rowsToSkills(p.skills))) : 0,
-      position: r.position ?? i + 1,
+      position: i + 1,
       isHuman: r.playerId === human.id,
       avatar: p?.avatar ?? null,
       age: p ? computeAge(p.birthDate, gameDate) : 8,
@@ -1951,7 +1995,7 @@ const INJURY_REST_RECOVERY = 10; // sakatlık gününde toparlanma
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /** GAME_START + N gün. */
-function dayDate(dayIndex: number): Date {
+export function dayDate(dayIndex: number): Date {
   return addDays(GAME_START, dayIndex);
 }
 
@@ -2462,7 +2506,7 @@ async function appendAwayReport(gsId: number, entry: AwayTournamentEntry): Promi
 }
 
 /**
- * Bugünkü turnuvaya GİRER. B Faz 2: turnuva 18:00 GMT'de bir kez çekilir ve kilitli çizelgeyle TUR TUR
+ * Bugünkü turnuvaya GİRER. B Faz 2: turnuva 17:00 GMT'de bir kez çekilir ve kilitli çizelgeyle TUR TUR
  * sunucuda çözülür; bu çağrı turnuvayı getirir (gerekirse çeker), "şimdi"ye kadar ilerletir ve canlı
  * sayfaya yönlendirir. Turnuva sürerken oyuncu turnuva gününde kalır (izler, tur aralarında taktik
  * verir); turnuva bittiyse gün tamamlanmıştır → gün ilerler.
@@ -2475,7 +2519,7 @@ export async function attendTournament(): Promise<AdvanceResult> {
   if (human.injuryDaysRemaining > 0) throw new GameError("injured", "Sakatsın — turnuvaya giremezsin (GDD 8.19).");
   const act = activityForDay(gs.dayIndex);
   if (act.kind !== "TOURNAMENT") throw new GameError("no_tournament", "Bugün turnuva yok.");
-  if (gs.dayIndex > serverEventDay()) throw new GameError("not_time", "Turnuva saati henüz gelmedi — bugün 18:00 GMT'de başlar.");
+  if (gs.dayIndex > serverEventDay()) throw new GameError("not_time", "Turnuva saati henüz gelmedi — bugün 17:00 GMT'de başlar.");
   const attendId = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay));
   if (!levelAllowedForCategory(act.level, attendId.ageCategory)) {
     throw new GameError("u17_only", "Uluslararası turnuvalar yalnız U17 ve üstü içindir.");
@@ -2941,6 +2985,7 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
   const locale = await getLocale();
   // B Faz 2 turnuvası (startsAt dolu) tur tur çözülür: önce "şimdi"ye kadar ilerletilir. Faz 1 turnuvaları
   // (anında çözülmüş) için yalnız zamanı gelen maçlar görünür yapılır.
+  const nowMs = Date.now(); // tek "şimdi": aynı cevapta maç hem bitmiş hem sürüyor görünmesin
   const liveModel = head.startsAt != null;
   if (liveModel) await tickLiveTournament(id, { locale });
   else await revealDueMatches(id);
@@ -2971,29 +3016,38 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
   const you = tourn.participants.find((p) => p.playerId === humanId);
 
   const pendingMatches = tourn.matches.filter((m) => m.status === "PENDING");
-  // Faz 1: tüm maçlar açılınca biter. Canlı model: son adım çözülünce (status FINISHED).
-  const isFullyRevealed = liveModel ? tourn.status === "FINISHED" : pendingMatches.length === 0;
+  const cfgMsPerDay = worldClockConfig().msPerDay ?? MS_PER_GAME_DAY;
+  const scale = cfgMsPerDay / MS_PER_GAME_DAY;
+  const dePeriods = deFormat(tourn.categoryId.split("-")[0]).periods;
+  // Pistteki maç: bir parça (havuz maçı / periyot) TAM 1 oyun-dakikası oynanır, sonucu birkaç saniye pistte kalır.
+  const animMs = 60_000 * scale;
+  const holdMs = RESULT_HOLD_MS * scale;
+  const startOfStep = (step: number) => liveStepAtMs(tourn.startsAt!.getTime(), step, dePeriods, cfgMsPerDay);
+  const picked = liveModel
+    ? pickStageMatch(tourn.matches, you ? humanId : null, dePeriods, (s) => startOfStep(s) + animMs + holdMs, nowMs)
+    : null;
+  const onStage = picked != null && nowMs < startOfStep(picked.step) + animMs + holdMs;
+  // SPOILER önlemi: maç oynanmaya BAŞLARKEN sunucuda çözülür → pistte akarken skoru pul tablosuna girmez.
+  const resolvedPoolMatches = tourn.matches.filter(
+    (m, i) => m.phase === "POOL" && m.status === "RESOLVED" && !(onStage && i === picked.index),
+  );
+  // Faz 1: tüm maçlar açılınca biter. Canlı model: son adım çözülüp finalin son periyodu pistte bitince.
+  const isFullyRevealed = liveModel ? tourn.status === "FINISHED" && !onStage : pendingMatches.length === 0;
   const nextRevealAt = pendingMatches
     .map((m) => m.scheduledAt)
     .filter((d): d is Date => d != null)
     .sort((a, b) => a.getTime() - b.getTime())[0];
-  const resolvedPoolMatches = tourn.matches.filter((m) => m.phase === "POOL" && m.status === "RESOLVED");
   // Canlı modelde çözülen her şey gerçek zamanlıdır (önceden hesaplanmış sonuç yok) → spoiler yok, hemen
   // gösterilir; havuz tablosu (galibiyet/averaj) sonuç adımında yazılır.
   const showPoolSheets = isFullyRevealed || liveModel;
   const showPools = isFullyRevealed || (liveModel && tourn.step >= LIVE_RESULTS_STEP);
   // #43 aşamalı açılış (11.10 kullanıcı zamanlaması): pul sonuçları ~T+15 → KLASMAN T+16 (+1 dk) → ELEME ÇATALI
   // T+17 (+2 dk). O aralıkta oyuncu klasmanı/diğerlerini inceler. (Çatal sonuç adımında kuruluyor ama gizli tutulur.)
-  const cfgMsPerDay = worldClockConfig().msPerDay ?? MS_PER_GAME_DAY;
-  const scale = cfgMsPerDay / MS_PER_GAME_DAY;
-  const resultsAtMs =
-    liveModel && tourn.startsAt
-      ? liveStepAtMs(tourn.startsAt.getTime(), LIVE_RESULTS_STEP, deFormat(tourn.categoryId.split("-")[0]).periods, cfgMsPerDay)
-      : null;
+  const resultsAtMs = liveModel ? startOfStep(LIVE_RESULTS_STEP) : null;
   const showSeeding =
-    isFullyRevealed || !liveModel || (resultsAtMs != null && Date.now() >= resultsAtMs + 60_000 * scale);
+    isFullyRevealed || !liveModel || (resultsAtMs != null && nowMs >= resultsAtMs + 60_000 * scale);
   const showBracket =
-    isFullyRevealed || !liveModel || (resultsAtMs != null && Date.now() >= resultsAtMs + 120_000 * scale);
+    isFullyRevealed || !liveModel || (resultsAtMs != null && nowMs >= resultsAtMs + 120_000 * scale);
   // #44: pul sonrası TURNUVA KLASMANI (seeding sırası) — oyuncu kendi + diğerlerinin durumunu görsün (T+16'da).
   const seeding = showSeeding
     ? [...tourn.participants]
@@ -3010,35 +3064,37 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
           age: avatarById.get(p.playerId)?.age ?? 8,
         }))
     : [];
-  const live = liveModel ? await tournamentLiveDto(id, humanId, nameById, fieldSize, locale) : null;
-  // #51: podyum maçının sunucu-zaman çapası. Podyum maçı = o an oynanan (devam eden) eleme maçın →
-  // yoksa son çözülen eleme → yoksa son çözülen havuz maçın. Animasyon bu maçı üreten ADIMIN çözüm anından
-  // (playStart) başlar, animMs kadar sürer → istemci now'dan senkron akıtır (replay/asılı/spoiler biter).
-  if (live && live.status === "RUNNING" && tourn.startsAt) {
-    const dePeriods = deFormat(tourn.categoryId.split("-")[0]).periods;
-    const mine = tourn.matches.filter((m) => m.playerAId === humanId || m.playerBId === humanId);
-    const deShown = mine.filter((m) => m.phase === "DE" && (m.status === "RESOLVED" || (m.status === "PENDING" && m.log != null)));
-    const poolShown = mine.filter((m) => m.phase === "POOL" && m.status === "RESOLVED");
-    const podiumRaw = deShown[deShown.length - 1] ?? poolShown[poolShown.length - 1] ?? null;
-    if (podiumRaw) {
-      let step: number;
-      if (podiumRaw.phase === "DE") {
-        // O ana dek açılan periyot sayısı = log'daki "▸" başlık satırı adedi; maçı üreten adım o periyodun adımı.
-        const periodsShown = Math.max(1, (podiumRaw.log?.split("\n").filter((l) => l.startsWith("▸")).length) ?? 1);
-        step = LIVE_RESULTS_STEP + ((podiumRaw.roundNo ?? 1) - 1) * dePeriods + periodsShown;
-      } else {
-        // Havuzun k. turu k. adımda çözülür; insanın çözülen havuz maçları orderIndex sırasıyla tur 1..k.
-        step = poolShown.indexOf(podiumRaw) + 1;
-      }
-      const playStartMs = liveStepAtMs(tourn.startsAt.getTime(), step, dePeriods, cfgMsPerDay);
-      // Bir "parça" (havuz maçı / bir periyot) TAM 1 oyun-dakikası oynanır (kullanıcı modeli 11.10). Kalan süre
-      // "hazırlık" (sıradaki taktik): havuzda 1 dk (adım aralığı 2), elemede 30 sn (periyot aralığı 1.5).
-      // Dünya saati kısaysa (dev) gerçek süre de orantılı kısalır.
-      const animMs = 1 * 60_000 * scale;
-      live.podium = { playStartAt: new Date(playStartMs).toISOString(), animMs };
-    } else {
-      live.podium = null;
+  // 2D sahnede kimin nasıl çizileceği (silah turnuvanın silahıdır; oyuncu sonradan branş değiştirse de).
+  const weapon = SCENE_WEAPON[tourn.categoryId.split("-")[2]] ?? "EPEE";
+  const lookOf = new Map(
+    tourn.participants.map((p) => [p.playerId, { weapon, female: p.player.gender === "FEMALE", leftHanded: p.player.leftHanded }]),
+  );
+  const live = liveModel ? await tournamentLiveDto(id, humanId, nameById, lookOf, fieldSize, locale) : null;
+  if (live) {
+    if (onStage) live.status = "RUNNING"; // finalin son periyodu: DB'de bitti, pistte hâlâ oynanıyor
+    const m = picked && tourn.matches[picked.index];
+    if (m) {
+      live.podium = {
+        matchIndex: picked.index,
+        looks: { left: lookOf.get(m.playerAId!)!, right: lookOf.get(m.playerBId!)! },
+        over: m.status === "RESOLVED",
+        playStartAt: new Date(startOfStep(picked.step)).toISOString(),
+        animMs,
+        holdMs,
+      };
     }
+    // Yol çizgisi: 0 Kura · 1 Pul · 2 Klasman · 3 Eleme · 4 Sonuç. Pistte maç varken onun aşaması gösterilir.
+    const step = onStage ? picked.step : tourn.step + 1;
+    const roundLabel = (st: number) => localizeRound(locale, deRoundLabel(bracketSize(fieldSize), Math.floor((st - LIVE_RESULTS_STEP - 1) / dePeriods) + 1));
+    live.stage = isFullyRevealed
+      ? { index: 4, label: null }
+      : tourn.step === 0
+        ? { index: 0, label: null }
+        : step <= LIVE_RESULTS_STEP
+          ? { index: 1, label: `${Math.min(step, LIVE_POOL_STEPS)}/${LIVE_POOL_STEPS}` }
+          : tourn.step === LIVE_RESULTS_STEP
+            ? { index: 2, label: null }
+            : { index: 3, label: roundLabel(step) };
   }
 
   // Başlık altı: turnuvanın GERÇEK takvim tarihi (GMT). Saat podyumda zaten var → burada yalnız tarih (#başlık).
@@ -3070,6 +3126,7 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
     championName: isFullyRevealed ? (champion ? (nameById.get(champion.playerId) ?? "?") : "?") : null,
     seeding, // #44: pul sonrası turnuva klasmanı (seed sırası)
     showBracket, // #43: eleme çatalı klasmandan ~30 sn sonra görünür
+    rewards: isFullyRevealed && liveModel && you?.finalPosition != null ? await tournamentRewards(tourn, you.playerId, you.finalPosition) : null,
     pools: showPools ? buildPoolsView(tourn.participants, nameById, humanId) : [],
     poolSheets: showPoolSheets
       ? buildPoolSheets(
@@ -3116,6 +3173,30 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
   };
 }
 
+const SCENE_WEAPON: Record<string, SceneLook["weapon"]> = { FL: "FOIL", EPE: "EPEE", KIL: "SABRE" };
+
+/** Sonuç ekranı: bu turnuvadan kazandıkların + klasmandaki güncel sıran (puan verilmeyen seviyede null). */
+async function tournamentRewards(
+  tourn: { level: string; categoryId: string; quarter: number; scopeKey: string | null },
+  playerId: number,
+  position: number,
+): Promise<TournamentRewardsDTO> {
+  const level = tourn.level as TournamentLevel;
+  const scope = rankingScopeForLevel(level, geoFromScopeKey(tourn.scopeKey));
+  const rank = scope
+    ? await prisma.ranking.findUnique({
+        where: { playerId_categoryId_quarter_scope: { playerId, categoryId: tourn.categoryId, quarter: tourn.quarter, scope } },
+        select: { position: true },
+      })
+    : null;
+  return {
+    points: scope ? rankingPointsForPosition(position, level) : null,
+    xp: experienceForTournament(position, level),
+    prize: prizeFor(level, position),
+    rank: rank?.position ?? null,
+  };
+}
+
 /** Sıradaki çözüm adımının adı (canlı panel): "Havuz turu 3/5" · "Havuz sonuçları…" · "Eleme: Son 16". */
 function liveStepLabel(
   locale: Locale,
@@ -3138,6 +3219,7 @@ async function tournamentLiveDto(
   id: number,
   humanId: number,
   nameById: Map<number, string>,
+  lookOf: Map<number, SceneLook>,
   fieldSize: number,
   locale: Locale,
 ): Promise<TournamentLiveDTO | null> {
@@ -3147,6 +3229,7 @@ async function tournamentLiveDto(
   return {
     status: v.status,
     podium: null, // getTournament doldurur (#51 podyum sunucu-zaman çapası)
+    stage: { index: 0, label: null }, // getTournament doldurur
     youName: humanId >= 0 ? (nameById.get(humanId) ?? null) : null,
     stepLabel: v.next ? liveStepLabel(locale, v.next.kind, v.next.roundNo, v.next.periodNo, fieldSize) : null,
     nextKind: v.next?.kind ?? null,
@@ -3162,6 +3245,9 @@ async function tournamentLiveDto(
                 phase: nm.phase,
                 at: nm.at,
                 periodNo: nm.periodNo,
+                youSide: nm.youSide,
+                youLook: lookOf.get(humanId)!,
+                opponentLook: nm.opponentId != null ? (lookOf.get(nm.opponentId) ?? null) : null,
                 isNextStep: v.next != null && nm.step === v.next.step,
               }
             : null,
@@ -3197,6 +3283,46 @@ export async function resetCareer(): Promise<void> {
   ]);
 }
 
+// ——— Yılbaşı duyurusu + hediye paketi (kullanıcı 25.12) ———
+// Yeni alan açılmaz: hediyenin alındığı Kariyer Günlüğü'ndeki kayıttan bilinir (günlük 240 kayıt tutar, pencere 17 gün).
+const NEW_YEAR_GIFT_KEY = "newYearGift";
+const NEW_YEAR_FROM_DAY = 95; // 25 Aralık 2026
+const NEW_YEAR_TO_DAY = 111; // 10 Ocak 2027
+
+export interface NewYearNewsDTO {
+  firstMs: number; // ilk Pazar şampiyonasının başlama anı
+  cancelledMs: number; // artık turnuva olmayan Perşembe (31 Aralık)
+}
+
+function newYearGiftOpen(gs: { diary: string | null; careerStartDay: number }): boolean {
+  const day = serverWorldDay();
+  if (day < NEW_YEAR_FROM_DAY || day > NEW_YEAR_TO_DAY || gs.careerStartDay > NEW_YEAR_FROM_DAY) return false; // yeni başlayanın takımı zaten yeni
+  return !parseDiary(gs.diary).some((e) => e.kind === "event" && e.key === NEW_YEAR_GIFT_KEY);
+}
+
+/** Gösterilecek yılbaşı duyurusu; hediyesini alan ya da süresi geçen oyuncuya null. */
+export async function getNewYearNews(): Promise<NewYearNewsDTO | null> {
+  const state = await loadState();
+  if (!state || !state.gs.welcomeSeen || !newYearGiftOpen(state.gs)) return null;
+  return { firstMs: serverEventStartMs(FIRST_SUNDAY_CHAMPIONSHIP), cancelledMs: serverEventStartMs(SUNDAY_CALENDAR_FROM_DAY) };
+}
+
+/** Hediye paketi: çantadaki bütün malzeme yenilenir. Günlük kaydı aynı işlemde yazılır → bir kez alınır. */
+export async function claimNewYearGift(): Promise<void> {
+  const state = await loadState();
+  if (!state) return;
+  await prisma.$transaction(async (tx) => {
+    const gs = await tx.gameState.findUnique({ where: { id: state.gs.id }, select: { diary: true, careerStartDay: true } });
+    if (!gs || !newYearGiftOpen(gs)) return;
+    const diary = encodeDiary(appendDiary(parseDiary(gs.diary), [{ day: serverWorldDay(), kind: "event", key: NEW_YEAR_GIFT_KEY }]));
+    // Günlük bu arada değiştiyse (başka sekme/gün ilerlemesi) dokunma; pencere bir sonraki açılışta yine çıkar.
+    const won = await tx.gameState.updateMany({ where: { id: state.gs.id, diary: gs.diary }, data: { diary } });
+    if (won.count === 0) return;
+    const p = await tx.player.findUniqueOrThrow({ where: { id: state.human.id }, select: { equipmentState: true, weapon: true } });
+    await tx.player.update({ where: { id: state.human.id }, data: { equipmentState: encodeKit(renewKit(resolveKit(p.equipmentState, p.weapon as Weapon))) } });
+  });
+}
+
 /** Karşılama ekranı kapatıldı → bir daha gösterme (kalıcı bayrak). WelcomeDialog kapanınca çağrılır. */
 export async function markWelcomeSeen(): Promise<void> {
   const uid = await currentUserId();
@@ -3228,6 +3354,7 @@ export interface TournamentResultDTO {
   standings: { position: number; name: string; isHuman: boolean; avatar: string | null; age: number }[];
   seeding: { position: number; name: string; wins: number; losses: number; indicator: number; isHuman: boolean; avatar: string | null; age: number }[]; // #44: pul sonrası klasman (seed)
   showBracket: boolean; // #43: eleme çatalı klasmandan ~30 sn sonra açılır
+  rewards: TournamentRewardsDTO | null; // bitince: kazandıkların (katılmadıysan / eski turnuvada null)
   matches: {
     phase: string;
     round: string;
@@ -3243,6 +3370,20 @@ export interface TournamentResultDTO {
   }[];
   currentDate: string;
   live: TournamentLiveDTO | null; // B Faz 2-3: tur-tur canlı turnuva paneli (eski turnuvalarda null)
+}
+
+export interface TournamentRewardsDTO {
+  points: number | null; // klasman puanı vermeyen seviyede null
+  xp: number;
+  prize: number;
+  rank: number | null;
+}
+
+/** 2D sahnede bir sporcunun çizimi. */
+export interface SceneLook {
+  weapon: "FOIL" | "EPEE" | "SABRE";
+  female: boolean;
+  leftHanded: boolean;
 }
 
 /** Canlı turnuva paneli (B Faz 3): sıradaki adım + geri sayım + kendi sıradaki maçın ve taktik penceresi. */
@@ -3261,6 +3402,9 @@ export interface TournamentLiveDTO {
       phase: "POOL" | "DE";
       at: string;
       periodNo: number | null; // elemede: sıradaki periyot (1 = maç başı); havuzda null
+      youSide: "left" | "right"; // maçta hangi taraftaysan
+      youLook: SceneLook;
+      opponentLook: SceneLook | null; // rakip belli değilse null
       isNextStep: boolean; // sıradaki adımda mı (değilse bu tur bay)
     } | null;
     windowOpen: boolean;
@@ -3270,10 +3414,10 @@ export interface TournamentLiveDTO {
     pendingSet: boolean;
     registeredTactic: Tactic | null;
   } | null;
-  // #51: "podyum" maçının (o an oynanan/son çözülen senin maçın) SUNUCU-ZAMAN çapası. İstemci animasyonu
-  // mount'tan değil bu çapadan sürer → tazeleme/remount baştan sardırmaz, biten maç yeniden oynamaz (replay/asılı
-  // biter), sonuç oynama bitene kadar sızmaz. reveal = now'ın saf fonksiyonu: (now−playStart)/animMs.
-  podium: { playStartAt: string; animMs: number } | null;
+  // Pistteki maç (`matches` içindeki sırası) + SUNUCU-ZAMAN çapası: istemci animasyonu mount'tan değil bu çapadan
+  // sürer → tazeleme baştan sardırmaz, sonuç oynama bitene kadar sızmaz. `over`: maç bitti mi (yoksa periyot arası).
+  podium: { matchIndex: number; looks: { left: SceneLook; right: SceneLook }; over: boolean; playStartAt: string; animMs: number; holdMs: number } | null;
+  stage: { index: number; label: string | null }; // yol çizgisi: 0 Kura · 1 Pul · 2 Klasman · 3 Eleme · 4 Sonuç
 }
 
 /**
@@ -4538,7 +4682,7 @@ function geoScopeForLevel(level: TournamentLevel, countryCode: string, city: str
 }
 
 /** Ortak turnuva örneğinin benzersiz anahtarı (dedup). Aynı anahtar = aynı turnuva. */
-function tournamentScopeKey(
+export function tournamentScopeKey(
   level: TournamentLevel,
   countryCode: string,
   city: string,
@@ -4634,12 +4778,12 @@ export function snapshotCombatant(
 }
 
 /**
- * B Faz 2 — kapsam turnuvasını döndürür; T+0 (18:00 GMT) geçtiyse ve henüz yoksa ÇEKER: kapsam-içi
+ * B Faz 2 — kapsam turnuvasını döndürür; T+0 (17:00 GMT) geçtiyse ve henüz yoksa ÇEKER: kapsam-içi
  * kayıtlı gerçek oyuncular (kayıt sırasıyla, saha tavanı MAX_FIELD) + `attendee` ise "Turnuvaya Gir"e
  * basan oyuncu kayıtsız da olsa (02.10 kuralı) + saha FIELD_TARGET'ın altındaysa AI dolgu. Havuzlar ve
  * maç çizelgesi DB'ye yazılır; sonrakiler aynı turnuvayı okur. T+0 gelmediyse ya da alan kurulamıyorsa null.
  */
-async function ensureLiveTournament(
+export async function ensureLiveTournament(
   gs: { dayIndex: number; careerStartDay: number; currentDate: Date },
   human: NonNullable<Awaited<ReturnType<typeof loadState>>>["human"],
   level: TournamentLevel,

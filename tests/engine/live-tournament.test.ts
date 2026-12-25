@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pisteSides } from "@/engine/physique";
 import { SKILL_KEYS, type PlayerSkills, type SkillValue } from "@/engine/skill";
 import { deBoutFinishLine, type Combatant, type Tactic } from "@/engine/combat";
 import {
@@ -317,5 +318,32 @@ describe("uçtan uca (saf) — sunucuyla aynı adım fonksiyonu", () => {
     );
     const matches = draw.poolMatches.map((m) => ({ ...m, status: "PENDING" as const, result: null }));
     expect(applyLiveStep(1, players, matches, CTX)).toEqual(applyLiveStep(1, players, matches, CTX));
+  });
+});
+
+describe("pistte taraf: solak hakemin solunda", () => {
+  const lefty = (id: number) => id % 4 === 0;
+  const withHands = (n: number) => {
+    const input = field(n);
+    for (const [id, p] of input) {
+      p.combatant.physical = { reachCm: 130, legLengthCm: 60, buildFactor: 0, leftHanded: lefty(id) };
+    }
+    return input;
+  };
+
+  it("pisteSides yalnız solak sağdaysa yer değiştirir", () => {
+    expect(pisteSides(1, 4, lefty)).toEqual([4, 1]);
+    expect(pisteSides(4, 1, lefty)).toEqual([4, 1]);
+    expect(pisteSides(8, 4, lefty)).toEqual([8, 4]);
+    expect(pisteSides(1, 2, lefty)).toEqual([1, 2]);
+  });
+
+  it.each([6, 13, 24, 37])("%i kişilik turnuvada havuz ve eleme: solak–sağlak maçta solak hep solda, herkes derece alır", (n) => {
+    const sim = simulateLiveTournament(withHands(n), CTX);
+    const mixed = sim.matches.filter((m) => m.aId != null && m.bId != null && lefty(m.aId) !== lefty(m.bId));
+    expect(mixed.some((m) => m.phase === "POOL")).toBe(true);
+    expect(mixed.some((m) => m.phase === "DE")).toBe(true);
+    expect(mixed.every((m) => lefty(m.aId!))).toBe(true);
+    expect(new Set(sim.standings.map((s) => s.playerId)).size).toBe(n);
   });
 });

@@ -27,7 +27,7 @@ export const SCHEDULE = {
 } as const;
 
 // ——— B Faz 2 (docs/DEVIR.md "B Faz 2-4 şartnamesi", 06.10): canlı turnuvanın KİLİTLİ çizelgesi ———
-// T = turnuva başlangıcı (18:00 GMT). Değerler oyun sahibinin kararıdır — değiştirilmez.
+// T = turnuva başlangıcı (EVENT_HOUR, 17:00 GMT). Değerler oyun sahibinin kararıdır — değiştirilmez.
 
 /**
  * Kilitli kadans, T'ye göre dakika: havuz turları T+5..T+13 (2 dk arayla), sonuç T+17, eleme T+20'den 10 dk'da bir.

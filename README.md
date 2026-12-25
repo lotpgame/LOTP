@@ -62,7 +62,7 @@ dünya saatiyle iterasyonla denemek için (Vercel/Neon prod'a dokunmaz):
 # 2) Yerel DB'yi kur + client'ı sqlite'tan üret:
 DATABASE_URL="file:./prisma/dev-local.db" npx prisma db push
 DATABASE_URL="file:./prisma/dev-local.db" npx prisma generate
-# 3) Hızlı dünya saatiyle sunucuyu başlat (örn. 1 oyun günü = 36 sn; epoch = Cmt 18:00 GMT = etkinlik anı):
+# 3) Hızlı dünya saatiyle sunucuyu başlat (örn. 1 oyun günü = 36 sn; epoch = Cmt 17:00 GMT = etkinlik anı):
 DATABASE_URL="file:./prisma/dev-local.db" WORLD_MS_PER_DAY=36000000 \
   WORLD_EPOCH_MS=$(node -e 'console.log(Date.now()-207000000)') npm run dev
 ```
@@ -124,20 +124,22 @@ etkileşir), eleme tur tur; turnuva-içi gerçekçi saat, kariyer saati turnuva 
 panelde **kondisyon** (dolu başlar, azalır) ve tüm göstergeler %'li; terim **"pul"** (poule);
 **mobil öncelikli arayüz** — üstte ad + avatar, gizli/açılır **☰ menü** (Profil / Antrenman /
 Turnuvalar / Klasman / Kulüp / Ekipman / Geçmiş sayfaları); **gün-bazlı zaman** — Q=1 oyun yılı,
-12 ay (H1–H12), her ay 7 günlük sabit program (Perşembe ulusal şampiyona · diğer günler antrenman · uluslararası
+12 ay (H1–H12), her ay 7 günlük sabit program (Pazar ulusal şampiyona · diğer günler antrenman · uluslararası
 yılda 1); alt çubuktan **İlerle** (antrenmanları uygular, turnuva gününde durur) → **Katıl / Geç**
 (Geç = o gün planındaki antrenman/dinlenme); **7 günlük antrenman planı** (her güne antrenman veya
 **Dinlenme**); **kondisyon Dayanıklılık'a bağlı** — kademeli toparlanma (her sabah %100 değil), fit
 sporcu maçta az yorulur/çabuk toparlar; makul planla maça ~%80+ girilir, üst üste ağır antrenman+turnuva
 kondisyonu düşürür ve sakatlık riskini artırır (dinlenme gerçek kaldıraç); Turnuvalar **aylık takvim**;
-**Klasman** (kategori sıralaması + kulüpler + yaş/cinsiyet/silah filtresi); kulüplerde **2 antrenör**
+**Klasman** (kategori sıralaması + kulüpler + yaş/cinsiyet/silah filtresi); **botlar kendi ulusal şampiyonalarını oynar**
+(18 ülke; klasman + milli takım hep dolu, günlük cron `/api/world`); kulüplerde **2 antrenör**
 (farklı uzmanlık); sakatlık **gün** cinsinden;
 **yaş-kategori ilerlemesi** (U10→U12→…→Senior, saha rakip kadrosuyla birlikte atlar);
 **tuş-tuş maç anlatımı** — her sayı silaha uygun eskrim terimiyle ayrı satırda; **zamanlı atak
 eventleri** yaşa göre (U10 tek zamanlı → üst kategoride çift/3-4 zamanlı feint dizileri);
 **periyot sistemi** — eleme maçları 3×3 dk, her devre arası taktik değişir, epe 3. periyoda sarkar,
 beraberlikte altın tuş (la belle, FIE); **U10 eleme 10 tuş/2 periyot**, U12+ 15 tuş/3 periyot (FIE gençler);
-**alt sekme çubuklu turnuva ekranı** (Pul kağıdı · Pul maçları · Klasman · Elemeler · Sonuç) — sekmeler
+**tek ekran turnuva** (24.12: üstte Kura → Pul → Klasman → Eleme → Sonuç yolu ve "Çık", solda Pist · Pul ·
+Klasman · Çatal; Pist'te maç 2D sahnede akar, solak hakemin solunda durur) — sekmeler
 turnuva ilerledikçe **kilitli açılır**, geçmiş bölümler serbest gezilir, gelecek bölümler kilitli olduğu
 için **spoiler yok** (elemede yalnız o turun kurası + senin maçın; tam çatal turnuva bitince Geçmiş'te);
 **pul kağıdı** ilk maçtan sonra açılır ve **canlı dolar** (yalnız senin pulun), **pul maçları** sekmesi
@@ -153,7 +155,7 @@ ekranı döndüremeyen — kullanıcıya bunun yerine "Oyunu tarayıcıda aç" +
 **Ayarlar sayfası** (dil/ses/kariyer) + **tam 9 dil desteği** (TR/EN/DE/FR/ES/IT/RU/PT/ZH;
 arayüz + maç anlatımları + hata mesajları; cookie tabanlı, oluşturma ekranından seçilebilir);
 **ekipman yaşam döngüsü** (bedava başlangıç takımı, beden/büyüme, dayanıklılık + yavaş yıpranma/kırılma, dolap + market,
-yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, 5 tuş, yalnız antrenman tecrübesi; **2D pist sahnesiyle** izlenir; uç, anlatımda geçen hedefe değer, tuş aralarında ayak oyunu vardır);
+yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, yaş ve cinsiyet fark etmez, eleme formatı 10/15 tuş, yalnız antrenman tecrübesi; **2D pist sahnesiyle** izlenir; uç, anlatımda geçen hedefe değer, tuş aralarında ayak oyunu vardır);
 **hayat & malzeme olayları** (haftada dengeli 1 olumlu + 1 olumsuz; harçlık/kırılma; süreli
 fırsatlar); **monetization** — Market'teki "Denar Kazan & Al" köşesinde **ödüllü reklam** (+2 Denar, günde 3) +
 **Denar paketleri** (lansmanta Stripe'a bağlanır). İlke: ödeyen daha güçlü olmaz, yalnız kesintisiz oynar (pay-to-win yok);
@@ -168,7 +170,7 @@ dünyada, aynı turnuvalarda karşılaşır (asenkron/Hattrick: sunucu oynatır,
 [`docs/ROADMAP.md`](docs/ROADMAP.md) §B2: **M9** kimlik + kalıcı DB (User + `Player.userId`, AI ortak;
 Postgres) → **M10** ortak dünya + sunucu saati → **M11** ortak turnuva simülasyonu + klasman → **M12**
 ölçek/servis. **İlerleme:** M9.1 (kimlik/veri sahipliği), M9.2 (telefonla giriş — auth yönü Google+IP'ye
-dönecek), M10 (ortak dünya saati — GMT, etkinlik 18:00 GMT — + turnuva kaydı/önceden taktik), M11 (ortak
+dönecek), M10 (ortak dünya saati — GMT, etkinlik 17:00 GMT — + turnuva kaydı/önceden taktik), M11 (ortak
 turnuva + klasman) yapıldı. **Gerçek-zamanlı çok-oyunculu turnuva (B):** Faz 0-4 canlıda (sunucu-otoriteli,
 tek gerçeklik; 06.10'dan beri kilitli çizelgeyle TUR TUR çözüm, tur aralarında taktik penceresi, 4 sn'de bir
 yenilenen canlı panel, kilitli/tekrarlanabilir tur çözümü, taktik doğrulama + istek sınırı + olay kaydı,

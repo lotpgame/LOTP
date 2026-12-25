@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { clearAllReportsAction } from "@/app/actions";
 import { t, fmtPct } from "@/i18n";
 import { getLocale } from "@/i18n/server";
-import { getCareer, getCareerHeader, getUpcomingTournaments } from "@/server/careerService";
+import { getCareer, getCareerHeader, getNewYearNews, getTodayTournament, getUpcomingTournaments } from "@/server/careerService";
 import { getFriendlyNotices } from "@/server/friendlyService";
 import { Icon } from "@/app/ui/Icon";
 import { PisteLine } from "@/app/ui/Piste";
@@ -15,12 +15,14 @@ import { CollapsibleSection } from "./CollapsibleSection";
 import { IncomingOffers } from "./dostluk/IncomingOffers";
 import { KimlikKarti } from "./KimlikKarti";
 import { SkillRadar } from "./SkillRadar";
+import { TodayTournamentCard } from "./TodayTournamentCard";
 import { WeekStrip } from "./WeekStrip";
 import { buildWeek, todayFromHeader } from "./week";
 import { trainingImg } from "./trainingImage";
 import { SkillsByCategory, Stat, StatBar, conditionState, formState } from "./parts";
 import { ErrorBanner } from "./ErrorBanner";
 import { WelcomeDialog } from "./WelcomeDialog";
+import { NewYearDialog } from "./NewYearDialog";
 
 const GLOW_FROM = 70; // form/kondisyon ışıltısı eşiği (GORSEL §8: "ör. ≥%70")
 
@@ -39,7 +41,7 @@ export default async function BugunPage({
 }) {
   const c = await getCareer();
   if (!c) redirect("/");
-  const [h, upcoming, friendly] = await Promise.all([getCareerHeader(), getUpcomingTournaments(), getFriendlyNotices()]);
+  const [h, upcoming, friendly, todayTour, news] = await Promise.all([getCareerHeader(), getUpcomingTournaments(), getFriendlyNotices(), getTodayTournament(), getNewYearNews()]);
   if (!h) redirect("/");
   const locale = await getLocale();
   const { err } = await searchParams;
@@ -61,7 +63,10 @@ export default async function BugunPage({
           weapon={t(locale, `weapon.${c.weapon}`)}
         />
       )}
+      {news && <NewYearDialog news={news} locale={locale} />}
       <ErrorBanner code={err} locale={locale} dismissHref="/kariyer" />
+      {/* Turnuva sürerken ilk iş o: yarıda çıkan oyuncu dönüş yolunu burada bulur */}
+      <TodayTournamentCard header={h} tour={todayTour} locale={locale} liveOnly />
       {/* 0 · KİMLİK KARTI */}
       <KimlikKarti
         name={c.name}
@@ -92,7 +97,7 @@ export default async function BugunPage({
 
       {/* Sadeleştirme (#38): Son başarılar + "Bugün" aktivite bölümü + Sıradaki turnuva kartı kaldırıldı.
           "Önümüzdeki 7 gün" şeridi zaten bugünkü etkinliği/sıradaki turnuvayı gösteriyor. */}
-      <WeekStrip days={buildWeek(serverWorldDay(), c.trainingPlan, upcoming, todayFromHeader(h, locale))} locale={locale} countryCode={c.countryCode} />
+      <WeekStrip days={buildWeek(serverWorldDay(), c.trainingPlan, upcoming, todayFromHeader(h))} locale={locale} countryCode={c.countryCode} />
 
       {/* 2 · SEN YOKKEN — antrenman raporu + yokken oynanan turnuvalar tek panelde */}
       {showAway && (

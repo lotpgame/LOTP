@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { skipDayAction } from "@/app/actions";
 import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
+import { runBotNationals } from "@/server/botNationals";
 import { getCareerHeader } from "@/server/careerService";
 import { Icon } from "@/app/ui/Icon";
 import { AutoAdvance } from "./AutoAdvance";
@@ -18,6 +20,8 @@ export default async function KariyerLayout({ children }: LayoutProps<"/kariyer"
   // Devam eden canlı turnuva varsa tüm kariyer sayfaları yerine turnuva ekranına götür (immersion).
   if (h.liveTournamentActive) redirect("/turnuva/canli");
   const locale = await getLocale();
+  // Bekleyen bot şampiyonaları sayfa gönderildikten SONRA oynanır; oyuncuyu bekletmez, hatası sayfayı etkilemez.
+  after(() => runBotNationals(4000).catch(() => {}));
 
   // Gün çubuğunda yıl gereksiz yer kaplıyor ("28 Eylül Pazartesi").
   const shortDate = h.dateLabel.replace(` ${h.year}`, "");

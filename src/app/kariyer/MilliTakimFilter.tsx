@@ -2,11 +2,12 @@
 
 /**
  * Milli takım filtresi: yaş/silah/cinsiyet çipleriyle kategori seç → o kategorinin milli takımı (ilk 4 + overall).
- * Klasman filtresinin sade hali — ülke/kıta yok (tek ülke/TR fazı); amaç başka kategorilerin millilerine bakmak.
+ * Ülke seçilebilir (25.12): bot ülkelerin de milli takımı var; amaç rakipleri tanımak.
  */
 import { useState, useTransition, type ReactNode } from "react";
 import { getNationalTeamAction } from "@/app/actions";
 import { GENDERS, WEAPONS, makeCategoryId, type AgeCategory, type Gender, type Weapon } from "@/engine/domain";
+import { COUNTRIES } from "@/engine/geo";
 import { t, type Locale } from "@/i18n";
 import { Avatar } from "./Avatar";
 import { avatarSrc } from "./avatarImage";
@@ -53,6 +54,7 @@ export function MilliTakimFilter({
   countryCode: string;
   locale: Locale;
 }) {
+  const [country, setCountry] = useState(countryCode);
   const [age0, gCode, wCode] = initialCategoryId.split("-");
   const [age, setAge] = useState(age0);
   const [gender, setGender] = useState<Gender>(GENDER_FROM_CODE[gCode] ?? "MALE");
@@ -60,17 +62,35 @@ export function MilliTakimFilter({
   const [members, setMembers] = useState<NationalTeamMemberDTO[]>(initialMembers);
   const [pending, startTransition] = useTransition();
 
-  const load = (a: string, g: Gender, w: Weapon) => {
+  const load = (a: string, g: Gender, w: Weapon, co: string = country) => {
     startTransition(async () => {
-      setMembers(await getNationalTeamAction(makeCategoryId(a as AgeCategory, g, w)));
+      setMembers(await getNationalTeamAction(makeCategoryId(a as AgeCategory, g, w), co));
     });
   };
 
-  const catLabel = `${t(locale, `country.${countryCode}`)} ${t(locale, `gender.${gender}`)} ${t(locale, `weapon.${weapon}`)} ${age}`;
+  const catLabel = `${t(locale, `country.${country}`)} ${t(locale, `gender.${gender}`)} ${t(locale, `weapon.${weapon}`)} ${age}`;
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] text-steel">{t(locale, "milli.pick")}</p>
+
+      <select
+        value={country}
+        aria-label={t(locale, "klasman.country")}
+        onChange={(e) => {
+          setCountry(e.target.value);
+          load(age, gender, weapon, e.target.value);
+        }}
+        className="min-h-11 w-full rounded-md border border-line bg-arena-1 px-3 text-[15px] outline-none focus:border-ink"
+      >
+        {[...COUNTRIES]
+          .sort((a, b) => t(locale, `country.${a.code}`).localeCompare(t(locale, `country.${b.code}`), locale))
+          .map((c) => (
+            <option key={c.code} value={c.code}>
+              {t(locale, `country.${c.code}`)}
+            </option>
+          ))}
+      </select>
 
       {/* Yaş çipleri (U10…U21 üst satır, Büyükler tam genişlik) — Klasman ile aynı dizilim */}
       <div className="grid grid-cols-5 gap-1.5">
@@ -117,7 +137,7 @@ export function MilliTakimFilter({
       </div>
 
       <div className="kicker flex items-center gap-1.5">
-        <Flag code={countryCode} /> {catLabel}
+        <Flag code={country} /> {catLabel}
       </div>
 
       {pending ? (

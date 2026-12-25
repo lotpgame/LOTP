@@ -123,9 +123,11 @@ export interface CreateLiveArgs {
 export async function createLiveTournament(args: CreateLiveArgs): Promise<number> {
   const seedKey = liveSeedKey(args.scopeKey);
   const dePeriods = dePeriodsOf(args.categoryId);
+  const lefties = new Set(args.entrants.filter((e) => e.combatant.physical?.leftHanded).map((e) => e.playerId));
   const draw = drawLivePools(
     args.entrants.map((e) => e.playerId),
     seedKey,
+    (id) => lefties.has(id),
   );
   const poolOf = new Map<number, number>();
   draw.pools.forEach((pool, pi) => pool.forEach((id) => poolOf.set(id, pi + 1)));
@@ -532,7 +534,8 @@ async function applyLiveEffectsTx(
 
   // Ranking puanı → DOĞRU KAPSAMA: İl → ŞEHİR (CITY:<geo>), Ulusal → DOMESTIC, uluslararası → WORLD, Open → yok.
   // geo = scopeKey'in coğrafi parçası (İl'de "TR#Kocaeli"). Her kapsam KENDİ içinde sıralanır (ayrı scope satırı).
-  const scope = rankingScopeForLevel(level, (t.scopeKey ?? "").split(":")[1] ?? "");
+  const geo = (t.scopeKey ?? "").split(":")[1] ?? "";
+  const scope = rankingScopeForLevel(level, geo);
   let newRankById = new Map<number, number>();
   if (scope) {
     for (const s of standings) {
@@ -544,9 +547,14 @@ async function applyLiveEffectsTx(
         update: { points: { increment: pts } },
       });
     }
-    const rankRows = await tx.ranking.findMany({ where: { categoryId: t.categoryId, quarter: t.quarter, scope } });
+    // Yurt-içi sıra ÜLKE İÇİNDE hesaplanır: DOMESTIC satırlarında bütün ülkeler var; karışırsa milli takım rozeti yanlış verilir.
+    const rankRows = await tx.ranking.findMany({
+      where: { categoryId: t.categoryId, quarter: t.quarter, scope, ...(scope === "DOMESTIC" ? { player: { nationality: { code: geo } } } : {}) },
+    });
+    const oldPosition = new Map(rankRows.map((r) => [r.playerId, r.position]));
     const ranked = rankEntries(rankRows.map((r) => ({ playerId: r.playerId, points: r.points })));
     for (const r of ranked) {
+      if (oldPosition.get(r.playerId) === r.position) continue;
       await tx.ranking.updateMany({
         where: { playerId: r.playerId, categoryId: t.categoryId, quarter: t.quarter, scope },
         data: { position: r.position, updatedAt: new Date() },
@@ -660,7 +668,7 @@ export async function submitLiveTactic(
 
 export interface LiveYouDTO {
   eliminated: boolean;
-  nextMatch: { opponentId: number | null; round: string; phase: "POOL" | "DE"; step: number; at: string; periodNo: number | null } | null;
+  nextMatch: { opponentId: number | null; youSide: "left" | "right"; round: string; phase: "POOL" | "DE"; step: number; at: string; periodNo: number | null } | null;
   windowOpen: boolean; // sıradaki adımda kendi maçın/periyodun var ve pencere kapanmadı
   windowClosesAt: string | null;
   windowPeriodNo: number | null; // elemede: pencerenin ait olduğu periyot (1 = maç başı taktiği)
@@ -736,6 +744,7 @@ export async function getLiveView(tournamentId: number, viewerPlayerId: number |
     nextMatch: pending
       ? {
           opponentId: pending.m.playerAId === viewerPlayerId ? pending.m.playerBId : pending.m.playerAId,
+          youSide: pending.m.playerBId === viewerPlayerId ? "right" : "left", // maçta hangi taraftaysa hazırlıkta da orada
           round: pending.m.round,
           phase: pending.m.phase === "POOL" ? "POOL" : "DE",
           step: pending.step,

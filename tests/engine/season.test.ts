@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   DAYS_PER_MONTH,
   DAYS_PER_QUARTER,
+  FIRST_SUNDAY_CHAMPIONSHIP,
   NEW_CALENDAR_FROM_DAY,
+  SUNDAY_CALENDAR_FROM_DAY,
   activityForDay,
   dayOfWeek,
   monthOfQuarter,
   qualifies,
   quarterOf,
 } from "@/engine/season";
-import { worldDayStartMs } from "@/engine/worldclock";
+import { worldDayStartMs, worldEventStartMs } from "@/engine/worldclock";
 
 describe("Season/zaman modeli (gün-bazlı)", () => {
   it("Q = 12 ay × 7 gün = 84 gün", () => {
@@ -27,15 +29,18 @@ describe("Season/zaman modeli (gün-bazlı)", () => {
     expect(dayOfWeek(7)).toBe(0); // sonraki ayın Pazartesi'si
   });
 
-  it("yeni program (24.12): yurt içinde yalnız Perşembe ulusal; İl ve Open yok; uluslararası Pazarlar sürer", () => {
-    // Geçiş günü = 25 Aralık 2026 (GMT)
+  it("hafta sonu programı (25.12): ulusal her Pazar, uluslararası Cumartesi, Perşembe antrenman; ilki 3 Ocak 17:00 GMT", () => {
     expect(new Date(worldDayStartMs(NEW_CALENDAR_FROM_DAY, {})).toISOString()).toBe("2026-12-25T00:00:00.000Z");
+    expect(new Date(worldEventStartMs(SUNDAY_CALENDAR_FROM_DAY, {})).toISOString()).toBe("2026-12-31T17:00:00.000Z");
+    expect(new Date(worldEventStartMs(FIRST_SUNDAY_CHAMPIONSHIP, {})).toISOString()).toBe("2027-01-03T17:00:00.000Z");
+    // 25 Aralık – 2 Ocak arası turnuva yok; sıradaki ilk turnuva 3 Ocak Pazar.
+    for (let d = NEW_CALENDAR_FROM_DAY; d < FIRST_SUNDAY_CHAMPIONSHIP; d++) expect(activityForDay(d).kind).toBe("TRAINING");
     const intl: string[] = [];
     const yearStart = 2 * DAYS_PER_QUARTER; // tam bir yeni-program yılı
-    for (let d = NEW_CALENDAR_FROM_DAY; d < yearStart + DAYS_PER_QUARTER; d++) {
+    for (let d = SUNDAY_CALENDAR_FROM_DAY; d < yearStart + DAYS_PER_QUARTER; d++) {
       const a = activityForDay(d);
-      if (dayOfWeek(d) === 3) expect(a).toEqual({ kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" });
-      else if (dayOfWeek(d) !== 6) expect(a.kind).toBe("TRAINING");
+      if (dayOfWeek(d) === 6) expect(a).toEqual({ kind: "TOURNAMENT", level: "TURKIYE", qualification: "OPEN" });
+      else if (dayOfWeek(d) !== 5) expect(a.kind).toBe("TRAINING");
       else if (a.kind === "TOURNAMENT" && d >= yearStart) intl.push(a.level);
     }
     expect(intl).toEqual(["SATELLITE", "EUROPEAN", "GRAND_PRIX", "WORLD_CUP"]);

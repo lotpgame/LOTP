@@ -17,7 +17,7 @@ import {
   traitInjuryMultiplier,
 } from "@/engine/trait";
 import { equipmentUpgradeCost, prizeFor } from "@/engine/economy";
-import { applyKitPurchase, applyMatchWear, BREAKABLE_AT, applyRestAging, activeInSlot, damageActive, discardKitItem, encodeKit, itemById, itemsForWeapon, itemsInSlot, kitItemFits, requiredSize, resolveKit, sizeLabel, validateKit, weaponsInKit, weaponSizeLabel, starterKit } from "@/engine/equipment";
+import { applyKitPurchase, applyMatchWear, BREAKABLE_AT, applyRestAging, activeInSlot, damageActive, discardKitItem, encodeKit, renewKit, itemById, itemsForWeapon, itemsInSlot, kitItemFits, requiredSize, resolveKit, sizeLabel, validateKit, weaponsInKit, weaponSizeLabel, starterKit } from "@/engine/equipment";
 import { clubWeeklyDues, entryFee } from "@/engine/economy";
 import { applyEventsToPsych, applyMaterialEvent, MATERIAL_EVENTS, discountedPrice, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial } from "@/engine/lifeEvents";
 import {
@@ -492,5 +492,14 @@ describe("Environment (kulüp/koç/ekipman) modifier'ları", () => {
     expect(equipmentTrainingMultiplier(5)).toBeGreaterThan(equipmentTrainingMultiplier(1));
     expect(equipmentCombatModifier(5)).toBeGreaterThan(equipmentCombatModifier(1));
     expect(equipmentCombatModifier(1)).toBe(0);
+  });
+});
+
+describe("renewKit (yılbaşı hediye paketi)", () => {
+  it("yıpranan ve kırık her parça yepyeni olur; parça sayısı ve beden değişmez", () => {
+    const worn = starterKit("FOIL").map((k, i) => ({ ...k, size: 2, durability: i * 5, broken: i % 2 === 0, lastUsedDay: 40 }));
+    const fresh = renewKit(worn);
+    expect(fresh.map((k) => [k.slot, k.itemId, k.size])).toEqual(worn.map((k) => [k.slot, k.itemId, k.size]));
+    expect(fresh.every((k) => k.durability === 100 && !k.broken && k.lastUsedDay === undefined)).toBe(true);
   });
 });
