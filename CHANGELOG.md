@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (25.12 — Maç öncesi geri sayım yazısı)
+- Pist ekranında "göndermezsen: Dengeli" yazısı kalktı; yerine **"Maçın başlamasına kalan süre"** (devre arasında "2. periyodun
+  başlamasına kalan süre") yazar. Seçili taktik zaten alttaki düğmede görünür.
+
 ### Değişti (25.12 — Turnuvalar hafta sonu, saat 17:00 GMT)
 - **Ulusal şampiyona Perşembe'den Pazar'a geçti**; ilki 3 Ocak 2027. 31 Aralık'ta turnuva yok, kayıtlıların parası otomatik döner.
 - **Uluslararası turnuvalar Pazar'dan Cumartesi'ye geçti** (aynı güne iki turnuva düşmesin).

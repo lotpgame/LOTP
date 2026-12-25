@@ -125,6 +125,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
   const countTo = next ? new Date(next.at).getTime() : nextAtMs;
   const count = countTo == null ? null : resolving ? t(locale, "live.resolving") : fmtLeft(countTo - now);
   const windowOpen = !!you?.windowOpen && !resolving;
+  const counting = !!next?.isNextStep && !!next.opponentName && windowOpen; // kendi maçına geri sayım
   const periods = match ? match.log.filter((l) => l.startsWith("▸")).length : 0;
   const aWon = match != null && match.scoreA > match.scoreB;
   const verdict = !match || !p
@@ -193,20 +194,19 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
           <div className="absolute inset-x-0 top-0 z-[3] flex h-8 items-center justify-center gap-3 bg-arena-0/80 px-3 whitespace-nowrap">
             <span className="kicker text-ink">
               {next
-                ? `${next.round} · ${next.periodNo != null && next.periodNo > 1 ? t(locale, "podium.periodStarts", { p: next.periodNo }) : t(locale, "podium.matchStarts")}`
+                ? `${next.round} · ${next.periodNo != null && next.periodNo > 1 ? t(locale, counting ? "live.periodStartsIn" : "podium.periodStarts", { p: next.periodNo }) : t(locale, counting ? "live.startsIn" : "podium.matchStarts")}`
                 : `${t(locale, "live.next")}${live.stepLabel ? ` · ${live.stepLabel}` : ""}`}
             </span>
             {count && <span className={resolving ? "text-[13px]" : "num text-[22px] leading-none"}>{count}</span>}
-            {next && (
+            {/* Kendi maçına sayarken yalnız süre yazar: seçili taktik zaten alttaki düğmede görünür. */}
+            {next && (error || !counting) && (
               <span className="min-w-0 truncate text-[12px] text-steel" role="status">
                 {error ??
                   (!next.isNextStep
                     ? t(locale, "live.you.bye", { round: next.round })
                     : !next.opponentName
                       ? t(locale, "live.you.tbd")
-                      : windowOpen && you
-                        ? t(locale, you.pendingSet ? "live.tactic.sent" : "live.tactic.fallback", { tactic: t(locale, `tactic.${you.effectiveTactic}`) })
-                        : t(locale, "live.tactic.locked"))}
+                      : t(locale, "live.tactic.locked"))}
               </span>
             )}
           </div>
