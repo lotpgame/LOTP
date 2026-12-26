@@ -9,6 +9,14 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Güvenlik (26.12 — Paket güncellemesi)
+- Güvenlik açığı bulunan paketler güncellendi; `npm audit` artık **0 açık** gösteriyor (önce üretimde 12: 2 kritik, 8 yüksek, 2 orta).
+- `next` ve `eslint-config-next` 16.3.5 → **16.5.3** (paylaşım görseli ve görsel işlemede uzaktan kod çalıştırma, Server Actions'ta
+  hizmet durdurma açıkları), `zod` 4.6.2 → **4.6.7**, `sharp` → 0.35.6, `cross-spawn` → 7.1.2, Prisma parçaları 7.10.0 → **7.10.1**.
+- Prisma 7'nin içinde sabit gelen `effect` ve `mysql2`, `package.json` → `overrides` ile aynı ana sürümün düzeltilmiş hâline alındı
+  (Prisma 8'e geçince bu iki satır silinebilir). Geliştirme araçları (`vite` vb.) da güncellendi.
+- Oyunda ve veritabanında değişiklik yok.
+
 ### Eklendi (26.12 — Telefon bildirimleri)
 - Oyun kapalıyken de telefona haber gelir: maç teklifi, teklifinin kabul edilip maçın oynanması, yarınki şampiyonaya kayıt, şampiyona
   günü ve son saat, biten şampiyonanın sonucu, milli takım, hediye (yılbaşı paketi), iyileşme, yeni yaş/sezon, reklamın hazır olması.
