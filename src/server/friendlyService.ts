@@ -56,14 +56,22 @@ function sideOf(p: { id: number; clubId: number | null; weapon: string; birthDat
   return { id: p.id, clubId: p.clubId, weapon: p.weapon, ageCategory: ageToCategory(currentAge(p.birthDate, quarter)) };
 }
 
-async function slotsLeft(playerId: number, today: number): Promise<number> {
+async function slotsLeft(playerId: number, today: number, db: Tx | typeof prisma = prisma): Promise<number> {
   const [played, pending] = await Promise.all([
-    prisma.friendlyMatch.count({
+    db.friendlyMatch.count({
       where: { status: { in: ["PLAYED", "PLAYING"] }, worldDay: today, OR: [{ challengerId: playerId }, { opponentId: playerId }] },
     }),
-    prisma.friendlyMatch.count({ where: { status: "PENDING", challengerId: playerId, expiresAt: { gt: new Date() } } }),
+    db.friendlyMatch.count({ where: { status: "PENDING", challengerId: playerId, expiresAt: { gt: new Date() } } }),
   ]);
   return friendlySlotsLeft(played, pending);
+}
+
+const limitError = () => new GameError("friendly_limit", "Bugünkü 3 dostluk maçı hakkın doldu.");
+
+/** Oyuncu satırını kilitler, sonra hakkı yeniden sayar: aynı anda gelen istekler günlük sınırı aşamaz. */
+async function claimSlot(tx: Tx, playerId: number, today: number): Promise<void> {
+  await tx.player.update({ where: { id: playerId }, data: { balance: { increment: 0 } } });
+  if ((await slotsLeft(playerId, today, tx)) === 0) throw limitError();
 }
 
 /** Bakiye hareketi + Kasa satırı (tek yerden: ücret −, iade +). */
@@ -188,11 +196,12 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
   if (opp.injuryDaysRemaining > 0 || !canPlayFriendly(sideOf(me, quarters.get(me.id)!), sideOf(opp, quarters.get(opp.id)!))) {
     throw new GameError("friendly_not_ready", "Rakip şu an maç yapamıyor.");
   }
-  if ((await slotsLeft(me.id, today)) === 0) throw new GameError("friendly_limit", "Bugünkü 3 dostluk maçı hakkın doldu.");
+  if ((await slotsLeft(me.id, today)) === 0) throw limitError();
 
   if (opp.isAI) {
     const started = startMatch(me, opp, me.id, quarters, today, await getLocale());
     const matchId = await prisma.$transaction(async (tx) => {
+      await claimSlot(tx, me.id, today);
       await moveFee(tx, me.id, -FRIENDLY_FEE, "friendly");
       const row = await tx.friendlyMatch.create({
         data: { challengerId: me.id, opponentId: opp.id, weapon: me.weapon, expiresAt: new Date(), ...started },
@@ -214,6 +223,7 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
   });
   if (open > 0) throw new GameError("friendly_pending", "Bu sporcuyla zaten bekleyen bir teklif var.");
   await prisma.$transaction(async (tx) => {
+    await claimSlot(tx, me.id, today);
     await moveFee(tx, me.id, -FRIENDLY_FEE, "friendly");
     await tx.friendlyMatch.create({
       data: { challengerId: me.id, opponentId: opp.id, weapon: me.weapon, expiresAt: new Date(Date.now() + FRIENDLY_OFFER_TTL_MS) },
@@ -251,16 +261,17 @@ export async function respondFriendly(offerId: number, accept: boolean): Promise
   const [me, challenger] = await Promise.all([loadPlayer({ id: meId }), loadPlayer({ id: offer.challengerId })]);
   if (!me || !challenger) throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   if (me.injuryDaysRemaining > 0) throw new GameError("friendly_injured", "Sakatken dostluk maçı yapamazsın.");
-  if ((await slotsLeft(meId, today)) === 0) throw new GameError("friendly_limit", "Bugünkü 3 dostluk maçı hakkın doldu.");
+  if ((await slotsLeft(meId, today)) === 0) throw limitError();
   if (challenger.injuryDaysRemaining > 0) throw new GameError("friendly_not_ready", "Rakip şu an maç yapamıyor.");
   const quarters = await ageQuarters([me, challenger], today);
   if (!canPlayFriendly(sideOf(me, quarters.get(me.id)!), sideOf(challenger, quarters.get(challenger.id)!))) {
     await closeOffer(offer, "EXPIRED"); // teklif verildikten sonra silah/il değişmiş → düşür, ücreti iade et
     throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   }
-  const res = await prisma.friendlyMatch.updateMany({
-    where: { id: offer.id, status: "PENDING" },
-    data: startMatch(challenger, me, me.id, quarters, today, await getLocale()),
+  const started = startMatch(challenger, me, me.id, quarters, today, await getLocale());
+  const res = await prisma.$transaction(async (tx) => {
+    await claimSlot(tx, meId, today);
+    return tx.friendlyMatch.updateMany({ where: { id: offer.id, status: "PENDING" }, data: started });
   });
   if (res.count === 0) throw new GameError("friendly_gone", "Bu teklif artık geçerli değil.");
   return { matchId: offer.id };

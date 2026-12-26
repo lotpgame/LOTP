@@ -7,6 +7,6 @@ export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   if (!googleConfigured()) return NextResponse.redirect(new URL("/?auth=unconfigured", origin));
   const state = crypto.randomUUID();
-  (await cookies()).set("g_oauth_state", state, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });
+  (await cookies()).set("g_oauth_state", state, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600, secure: process.env.NODE_ENV === "production" });
   return NextResponse.redirect(googleAuthUrl(origin, state));
 }

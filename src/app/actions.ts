@@ -62,6 +62,7 @@ export async function createCareerAction(formData: FormData): Promise<void> {
   } catch (e) {
     // Girdi doğrulama (ör. uygunsuz/küfürlü ad, geçersiz alan) → landing'e dön + forma kaydır, mesaj göster.
     if (e instanceof ZodError) redirect("/?err=name#olustur");
+    if (e instanceof GameError && e.code === "signin") redirect("/");
     throw e;
   }
   redirect("/kariyer?welcome=1"); // kayıt sonrası antrenör "hoş geldin" + ekipman hediyesi ekranı
@@ -314,7 +315,12 @@ export async function registerTournamentAction(formData: FormData): Promise<void
 export async function unregisterTournamentAction(formData: FormData): Promise<void> {
   const worldDay = Number(formData.get("worldDay"));
   const level = String(formData.get("level") ?? "") as TournamentLevel;
-  await unregisterTournament(worldDay, level);
+  try {
+    await unregisterTournament(worldDay, level);
+  } catch (e) {
+    if (e instanceof GameError) redirect(`/kariyer/turnuvalar?err=${e.code}`);
+    throw e;
+  }
   revalidatePath("/kariyer/turnuvalar");
 }
 

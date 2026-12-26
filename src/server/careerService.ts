@@ -567,24 +567,6 @@ async function currentUserId(): Promise<number | null> {
   return (await prisma.user.findUnique({ where: { token }, select: { id: true } }))?.id ?? null;
 }
 
-/** Mevcut kullanıcıyı döndürür; yoksa oluşturur + çerezi set eder. YALNIZ server action/route'ta çağrılır. */
-async function ensureUserId(): Promise<number> {
-  const jar = await cookies();
-  const token = jar.get(USER_COOKIE)?.value;
-  if (token) {
-    const existing = await prisma.user.findUnique({ where: { token }, select: { id: true } });
-    if (existing) return existing.id;
-  }
-  const newToken = globalThis.crypto.randomUUID();
-  jar.set(USER_COOKIE, newToken, {
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365 * 5, // 5 yıl
-    httpOnly: true,
-    sameSite: "lax",
-  });
-  return (await prisma.user.create({ data: { token: newToken } })).id;
-}
-
 /** Aktif kariyer var mı? (mevcut kullanıcı için) */
 export async function hasCareer(): Promise<boolean> {
   const uid = await currentUserId();
@@ -599,7 +581,13 @@ async function currentGameState() {
   return prisma.gameState.findUnique({ where: { userId: uid } });
 }
 
-const USER_COOKIE_OPTS = { path: "/", maxAge: 60 * 60 * 24 * 365 * 5, httpOnly: true, sameSite: "lax" as const };
+const USER_COOKIE_OPTS = {
+  path: "/",
+  maxAge: 60 * 60 * 24 * 365 * 5, // 5 yıl
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production", // oturum çerezi şifresiz bağlantıda gönderilmez
+};
 
 /** Oturumu kapatır (çerezi siler). Hesap/veri silinmez; tekrar Google ile girilebilir. */
 export async function signOut(): Promise<void> {
@@ -652,7 +640,6 @@ export async function signInTestAccount(email: string): Promise<void> {
   (await cookies()).set(USER_COOKIE, user.token, {
     ...USER_COOKIE_OPTS,
     maxAge: 60 * 60 * 24 * 90,
-    secure: process.env.NODE_ENV === "production",
   });
 }
 
@@ -868,6 +855,8 @@ export async function seedWorldBots(opts: { budgetMs?: number } = {}): Promise<{
  * Girdi Zod ile doğrulanır (GDD 7.27). Tümü tek transaction (GDD 22.50).
  */
 export async function createCareer(input: unknown): Promise<{ humanPlayerId: number }> {
+  const user = await currentUser();
+  if (!user?.email) throw new GameError("signin", "Önce Google ile giriş yap."); // formu atlayan istek sahte sporcu üretemesin
   const data = createPlayerSchema.parse(input); // geçersizse fırlatır
   // Ülke + şehir doğrulaması (sunucu): ülke desteklenmeli, şehir o ülkenin listesinden olmalı.
   const homeCountry = countryByCode(data.country);
@@ -900,7 +889,7 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
   const humanGenetics = generateGenetics(createRng(`${seed}:phys:human`), data.gender);
   const clubRng = createRng(`${seed}:club`);
 
-  const userId = await ensureUserId(); // çerez + kullanıcı (yoksa oluştur, çerezi set eder)
+  const userId = user.id;
   // Reroll caydırıcı (kullanıcı 23.11): restart başına KÜMÜLATİF %10 düşük başlangıç yeteneği (0.9^restarts).
   // İlk kariyerde restarts=0 → ceza yok. Seri silip-kurup iyi başlangıç "zarlamak" cezalandırılır. (current
   // düşer; potansiyel/tavan aynı → yine gelişebilir, sadece daha geriden başlar.)
@@ -1727,7 +1716,8 @@ export async function registerTournament(worldDay: number, level: TournamentLeve
   if (total > 0 && human.balance < total) throw new GameError("entry_fee", `Kayıt + yol için ${total} Denar gerekir.`);
   await prisma.$transaction(async (tx) => {
     if (total > 0) {
-      await tx.player.update({ where: { id: human.id }, data: { balance: { decrement: total } } });
+      const paid = await tx.player.updateMany({ where: { id: human.id, balance: { gte: total } }, data: { balance: { decrement: total } } });
+      if (paid.count === 0) throw new GameError("entry_fee", `Kayıt + yol için ${total} Denar gerekir.`);
       let ledger = gs.ledger;
       if (fee > 0) ledger = nextLedgerJson(ledger, { day: today, key: "entry", amount: -fee, arg: level });
       if (travel > 0) ledger = nextLedgerJson(ledger, { day: today, key: "travel", amount: -travel, arg: level });
@@ -1737,21 +1727,26 @@ export async function registerTournament(worldDay: number, level: TournamentLeve
   });
 }
 
-/** Turnuva kaydını iptal eder. Katılım + yol masrafı iade edilir (kayıtta kesilenle aynı; deterministik). */
+/**
+ * Turnuva kaydını iptal eder. Katılım + yol masrafı iade edilir (kayıtta kesilenle aynı; deterministik).
+ * Yalnız turnuva gününden ÖNCE: sonrasında iptal, oynanmış turnuvanın parasını geri almak olurdu.
+ */
 export async function unregisterTournament(worldDay: number, level: TournamentLevel): Promise<void> {
   const state = await loadState();
   if (!state) throw new Error("Aktif kariyer yok.");
   const { gs, human } = state;
-  const del = await prisma.registration.deleteMany({ where: { playerId: gs.humanPlayerId, worldDay, level } });
+  if (!(worldDay > serverWorldDay())) throw new GameError("reg_closed", "Turnuva günü geldi; kayıt artık iptal edilemez.");
   // Katılım + yol iadesi (kayıt vardıysa; İl ücretsiz + yerel → 0, no-op).
   const fee = entryFee(level);
   const pcity = human.club?.city ?? "";
   const hostCity = tournamentHostCity(level, worldDay, pcity, human.nationality?.code ?? "TR");
   const total = fee + travelCost(level, hostCity, pcity);
-  if (del.count > 0 && total > 0) {
-    await prisma.player.update({ where: { id: gs.humanPlayerId }, data: { balance: { increment: total } } });
-    await prisma.gameState.update({ where: { id: gs.id }, data: { ledger: nextLedgerJson(gs.ledger, { day: serverWorldDay(), key: "refund", amount: total, arg: level }) } });
-  }
+  await prisma.$transaction(async (tx) => {
+    const del = await tx.registration.deleteMany({ where: { playerId: gs.humanPlayerId, worldDay, level } });
+    if (del.count === 0 || total === 0) return;
+    await tx.player.update({ where: { id: gs.humanPlayerId }, data: { balance: { increment: total } } });
+    await tx.gameState.update({ where: { id: gs.id }, data: { ledger: nextLedgerJson(gs.ledger, { day: serverWorldDay(), key: "refund", amount: total, arg: level }) } });
+  });
 }
 
 /**
@@ -2016,10 +2011,26 @@ async function worldAdvanceTx(
   // komple geri alınıyordu → oyuncunun antrenmanı/eventi de yazılamıyordu (4 Aralık'tan beri donma). Artık
   // bot gelişimi oyuncu kaydından AYRI, transaction DIŞINDA, en-iyi-çaba: `developWorldBotsBestEffort` (altta),
   // advanceDay commit'inden SONRA çağrılır. Burada yalnız hafif iş kalır: bot dinlenmesi (üstte) + gün commit'i.
-  await tx.gameState.update({
-    where: { id: gs.id },
+  // Koşullu yazım kilittir: aynı günü iki istek birden ilerletemez (yoksa harçlık/tecrübe iki kez yazılırdı).
+  const won = await tx.gameState.updateMany({
+    where: { id: gs.id, dayIndex: gs.dayIndex },
     data: { dayIndex: toDay, currentDate: dayDate(toDay) },
   });
+  if (won.count === 0) throw new StaleDayError();
+}
+
+/** Bu gün başka bir istek tarafından zaten ilerletildi → işlem geri alınır, oyuncu için sorun değildir. */
+class StaleDayError extends Error {}
+
+/** İşlemi çalıştırır; gün zaten ilerletilmişse false döner. */
+async function runDayTx(job: (tx: Tx) => Promise<void>): Promise<boolean> {
+  try {
+    await prisma.$transaction(job);
+    return true;
+  } catch (e) {
+    if (e instanceof StaleDayError) return false;
+    throw e;
+  }
 }
 
 /**
@@ -2354,7 +2365,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
         })
       : null;
 
-  await prisma.$transaction(async (tx) => {
+  const saved = await runDayTx(async (tx) => {
     for (const def of SKILLS) {
       await tx.playerSkill.update({
         where: { playerId_key: { playerId: human.id, key: def.key } },
@@ -2397,6 +2408,8 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     });
   });
 
+  if (!saved) return {};
+
   // Oyuncu kaydı artık güvende (commit oldu). Dünya botlarını AYRI + en-iyi-çaba geliştir (kullanıcı 08.12
   // donma düzeltmesi): patlasa/zaman aşımına uğrasa bile oyuncunun antrenmanı/eventi etkilenmez.
   await developWorldBotsBestEffort(d);
@@ -2436,22 +2449,28 @@ export async function clearTraitReport(): Promise<void> {
 }
 
 /** Geri bildirim / hata bildirimi kaydeder (test haftası). Giriş yoksa da çalışır (playerName null). */
+const FEEDBACK_DAILY_LIMIT = 20; // kişi başı, 24 saatte
+const FEEDBACK_ANON_DAILY_LIMIT = 100; // girişsiz gelenlerin toplamı (hata sayfasından)
+
 export async function submitFeedback(input: { message: string; page?: string; kind?: string }): Promise<void> {
   const message = (input.message ?? "").trim().slice(0, 2000);
   if (!message) return;
   const kind =
     input.kind === "error" ? "error" : input.kind === "club-lead" ? "club-lead" : input.kind === "brand-lead" ? "brand-lead" : "feedback";
-  let userToken: string | null = null;
+  let sender: string | null = null; // kim bildirdi: hesap numarası (oturum anahtarı buraya YAZILMAZ)
   let playerName: string | null = null;
   try {
-    userToken = (await cookies()).get(USER_COOKIE)?.value ?? null;
+    const uid = await currentUserId();
+    if (uid != null) sender = `user:${uid}`;
     const state = await loadState();
     if (state) playerName = `${state.human.firstName} ${state.human.lastName}`;
   } catch {
     // giriş/kariyer yoksa sorun değil — anonim de bildirebilir
   }
+  const recent = await prisma.feedback.count({ where: { userToken: sender, createdAt: { gt: new Date(Date.now() - 86_400_000) } } });
+  if (recent >= (sender ? FEEDBACK_DAILY_LIMIT : FEEDBACK_ANON_DAILY_LIMIT)) return; // veritabanı doldurulamasın
   await prisma.feedback.create({
-    data: { kind, message, page: input.page?.slice(0, 200) || null, playerName, userToken },
+    data: { kind, message, page: input.page?.slice(0, 200) || null, playerName, userToken: sender },
   });
 }
 
@@ -2528,7 +2547,7 @@ export async function attendTournament(): Promise<AdvanceResult> {
   if (id == null) throw new GameError("no_opponents", "Turnuva için yeterli rakip yok."); // günü SESSİZCE harcama — görünür hata
   await tickLiveTournament(id, { locale: await getLocale() });
   const t = await prisma.tournament.findUnique({ where: { id }, select: { status: true } });
-  if (t?.status === "FINISHED") await prisma.$transaction((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
+  if (t?.status === "FINISHED") await runDayTx((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
   return { live: true, tournamentId: id };
 }
 
@@ -2562,7 +2581,7 @@ export async function leaveTournament(tournamentId: number): Promise<void> {
   const country = await prisma.country.findUnique({ where: { id: human.nationalityId } });
   const mine = tournamentScopeKey(act.level, country?.code ?? "??", human.club?.city ?? "", id.categoryId, gs.dayIndex);
   if (mine !== t.scopeKey) return;
-  await prisma.$transaction((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
+  await runDayTx((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
 }
 
 /** Gladius mağazasından bir ürün satın alır (Denar ile). Zaten sahipse/parası yoksa uygun hata. */
@@ -2584,14 +2603,16 @@ export async function buyEquipment(itemId: string): Promise<void> {
   // Çantayı güncelle: parça yeni ürünle, oyuncunun YAŞINA uygun bedenle (silah→kategori, kıyafet→gövde). Silah → yedek ekler.
   const ident = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay));
   const kit = applyKitPurchase(curKit, item, requiredSize(item.slot, ident.age, ident.ageCategory));
-  await prisma.player.update({
-    where: { id: human.id },
+  // Çanta bu arada değiştiyse (çift tık / ikinci sekme) dokunma: para iki kez kesilmez, bakiye eksiye düşmez.
+  const paid = await prisma.player.updateMany({
+    where: { id: human.id, balance: { gte: price }, equipmentState: human.equipmentState },
     data: {
       balance: { decrement: price },
       ownedEquipment: encodeOwned([...owned, item.id]),
       equipmentState: encodeKit(kit),
     },
   });
+  if (paid.count === 0) return;
   // Kumbaram kaydı (malzeme gideri) + fırsat kullanıldıysa teklifi temizle (tek update).
   await prisma.gameState.update({
     where: { id: gs.id },
@@ -2682,8 +2703,8 @@ export async function changeWeapon(newWeaponRaw: string): Promise<void> {
   const newKit = [...commonItems, ...newWeaponItems];
   const newOwned = encodeOwned([...parseOwned(human.ownedEquipment), ...newWeaponItems.map((k) => k.itemId)]);
 
-  await prisma.player.update({
-    where: { id: human.id },
+  const paid = await prisma.player.updateMany({
+    where: { id: human.id, weaponChanges: human.weaponChanges, balance: { gte: plan.total } }, // çift istek bir kez işlenir
     data: {
       weapon: newWeapon,
       balance: { decrement: plan.total },
@@ -2694,6 +2715,7 @@ export async function changeWeapon(newWeaponRaw: string): Promise<void> {
       lastWeaponChangeDay: gs.dayIndex,
     },
   });
+  if (paid.count === 0) return;
   // KLASMAN sıfırla: eski silah kategorisindeki ranking satırları silinir → yeni silahta sıfırdan (kullanıcı).
   await prisma.ranking.deleteMany({ where: { playerId: human.id } });
   // Kumbaram: branş değişim gideri (tek kalem — ekipman + ücret birlikte).
@@ -2728,15 +2750,17 @@ export async function watchRewardedAd(): Promise<{ balance: number; adReadyAtMs:
   const adState: AdState = { lastAdAt: human.lastAdAt?.getTime() ?? null };
   if (!canWatchAd(adState, now)) throw new GameError("ad_cooldown", "Reklam henüz hazır değil (bekleme süresi).");
   const { state: next, reward } = watchAd(adState, now);
-  const updated = await prisma.player.update({
-    where: { id: human.id },
+  // Koşullu yazım kilittir: aynı anda gelen isteklerden yalnız biri ödül alır.
+  const won = await prisma.player.updateMany({
+    where: { id: human.id, lastAdAt: human.lastAdAt },
     data: {
       lastAdAt: new Date(next.lastAdAt ?? now),
       totalAdsWatched: { increment: 1 }, // ortalama izleme ölçümü (cooldown'u 1 saate düşürme kararı için)
       balance: { increment: reward },
     },
-    select: { balance: true },
   });
+  if (won.count === 0) throw new GameError("ad_cooldown", "Reklam henüz hazır değil (bekleme süresi).");
+  const updated = await prisma.player.findUniqueOrThrow({ where: { id: human.id }, select: { balance: true } });
   const day = serverWorldDay();
   await prisma.gameState.update({ where: { id: gs.id }, data: { ledger: nextLedgerJson(gs.ledger, { day, key: "ad", amount: reward }) } });
   return { balance: roundSkill(updated.balance), adReadyAtMs: adReadyAtMs(next, now) };
@@ -4910,7 +4934,7 @@ async function autoResolveTournament(
       });
     }
   }
-  await prisma.$transaction((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
+  await runDayTx((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
 }
 
 /**

@@ -418,7 +418,7 @@ model Feedback {
   message    String
   page       String? // bildirim hangi sayfada yapıldı (pathname)
   playerName String? // varsa oyuncu adı
-  userToken  String? // varsa kullanıcı çerez token'ı (kim bildirdi)
+  userToken  String? // kim bildirdi: "user:<id>" (26.12 öncesi satırlarda eski çerez anahtarı)
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
