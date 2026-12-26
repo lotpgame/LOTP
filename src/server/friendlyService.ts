@@ -23,6 +23,7 @@ import { quarterOf } from "@/engine/season";
 import type { Locale } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { careerQuarter, currentAge, GameError, loadState, nextLedgerJson, snapshotCombatant } from "./careerService";
+import { notifySoon } from "./pushService";
 import { serverWorldDay } from "./world";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -112,7 +113,7 @@ const boutOf = (m: BoutRow): FriendlyBout => JSON.parse(m.log ?? "") as Friendly
 /** Oynanan periyodu yazar; maç bittiyse sonucu ve tecrübeyi işler. Durum koşulu kilit: aynı periyot iki kez yazılmaz. */
 async function saveBout(m: BoutRow, bout: FriendlyBout): Promise<boolean> {
   const { state, left } = bout;
-  return prisma.$transaction(async (tx) => {
+  const saved = await prisma.$transaction(async (tx) => {
     const challengerLeft = left.id === m.challengerId;
     const res = await tx.friendlyMatch.updateMany({
       where: { id: m.id, status: "PLAYING", log: m.log },
@@ -131,6 +132,8 @@ async function saveBout(m: BoutRow, bout: FriendlyBout): Promise<boolean> {
     if (state.decided) await grantXp(tx, [m.challengerId, m.opponentId]);
     return true;
   });
+  if (saved && state.decided && bout.by !== m.challengerId) notifySoon(m.challengerId); // teklifi kabul edildi, maç oynandı
+  return saved;
 }
 
 /** Oyuncunun başlattığı ve henüz bitmemiş maç — varsa kariyer sayfaları yerine maça dönülür (maçtan çıkılmaz). */
@@ -216,6 +219,7 @@ export async function offerFriendly(code: string): Promise<{ matchId: number | n
       data: { challengerId: me.id, opponentId: opp.id, weapon: me.weapon, expiresAt: new Date(Date.now() + FRIENDLY_OFFER_TTL_MS) },
     });
   });
+  notifySoon(opp.id);
   return { matchId: null };
 }
 

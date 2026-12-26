@@ -133,7 +133,7 @@ function countryCodeFromScopeKey(scopeKey: string | null): string | null {
   return geo.split("#")[0] || null;
 }
 
-function tournamentHostCity(
+export function tournamentHostCity(
   level: TournamentLevel,
   worldDay: number,
   playerCity: string,
@@ -166,7 +166,7 @@ function tournamentHostFrom(level: TournamentLevel, worldDay: number, scopeKey: 
 
 /** Turnuva görünen adı: İl'de şehir adı "İl"in YERİNE geçer ("U10 Kocaeli Şampiyonası"); ULUSAL'da oyuncunun
  * ÜLKE adı ("U10 Almanya Şampiyonası · Berlin"); Open/uluslararasında seviye adı; hepsinde varsa "· ev sahibi". */
-function tournamentDisplayName(
+export function tournamentDisplayName(
   locale: Locale,
   ageCategory: string,
   level: TournamentLevel,
@@ -3289,7 +3289,7 @@ export interface NewYearNewsDTO {
   cancelledMs: number; // artık turnuva olmayan Perşembe (31 Aralık)
 }
 
-function newYearGiftOpen(gs: { diary: string | null; careerStartDay: number }): boolean {
+export function newYearGiftOpen(gs: { diary: string | null; careerStartDay: number }): boolean {
   const day = serverWorldDay();
   if (day < NEW_YEAR_FROM_DAY || day > NEW_YEAR_TO_DAY || gs.careerStartDay > NEW_YEAR_FROM_DAY) return false; // yeni başlayanın takımı zaten yeni
   return !parseDiary(gs.diary).some((e) => e.kind === "event" && e.key === NEW_YEAR_GIFT_KEY);

@@ -3,10 +3,12 @@ import { ArenaPage } from "@/app/ArenaPage";
 import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { getCareer } from "@/server/careerService";
+import { pushPublicKey } from "@/server/pushService";
 import { CareerResetButton, SoundToggle } from "./AyarlarClient";
 import { LangModal } from "./LangModal";
 import { GorunumModal } from "./GorunumModal";
 import { SozlukModal } from "./SozlukModal";
+import { BildirimModal } from "../Bildirimler";
 import { FeedbackWidget } from "../FeedbackWidget";
 import { glossaryFor } from "../sozluk/glossary";
 
@@ -21,6 +23,7 @@ export default async function AyarlarPage() {
   const c = await getCareer();
   if (!c) redirect("/");
   const sections = glossaryFor(locale);
+  const pushKey = await pushPublicKey();
 
   return (
     <ArenaPage bg="/img/bg-ayarlar.webp">
@@ -38,6 +41,9 @@ export default async function AyarlarPage() {
           <span className="flex-1">{t(locale, "settings.sound")}</span>
           <SoundToggle locale={locale} />
         </div>
+
+        {/* Bildirimler → pop-up (aç/kapa + konular) */}
+        {pushKey && <BildirimModal info={{ publicKey: pushKey, playerCode: c.code, locale }} rowClassName={ROW} />}
 
         {/* Geri bildirim → tek tık doğrudan bildirim penceresi (ara adım yok) */}
         <FeedbackWidget locale={locale} className={ROW} withChevron />

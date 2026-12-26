@@ -9,6 +9,15 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (26.12 — Telefon bildirimleri)
+- Oyun kapalıyken de telefona haber gelir: maç teklifi, teklifinin kabul edilip maçın oynanması, yarınki şampiyonaya kayıt, şampiyona
+  günü ve son saat, biten şampiyonanın sonucu, milli takım, hediye (yılbaşı paketi), iyileşme, yeni yaş/sezon, reklamın hazır olması.
+- "Bugün" sayfasında bir kez sorulur; Ayarlar → Bildirimler'den tümü ya da konu konu (dostluk maçları, şampiyonalar, hediyeler ve
+  haberler, reklam) kapatılır. 9 dilde. Oyuncunun yerel saatiyle 21:00–08:00 arası bildirim gitmez; aynı haber bir kez gider.
+- iPhone'da oyunun ana ekrana eklenmiş olması gerekir (Apple kuralı); ekranda anlatılır.
+- Maç teklifi hemen, diğerleri saat başı işiyle gider (`/api/bildirim`, 06–21 GMT). Yeni tablolar: `20261226210000_push`.
+- Gizlilik sayfasına "Bildirimler" bölümü eklendi.
+
 ### Eklendi (26.12 — Salon ve maç sesleri)
 - Turnuva ve dostluk maçı ekranında salon duyulur: seyirci uğultusu, uzak pistlerden kılıç ve cihaz sesleri, yeni aşamada anons tınısı.
 - 2D maçta sesler hareketle birlikte çalar: ayak, hamle, paratta kılıç, tuşta cihaz (beyaz lambanın sesi ayrı), alkış; maç bitince tezahürat.

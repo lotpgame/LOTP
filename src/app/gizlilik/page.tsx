@@ -60,6 +60,14 @@ export default function GizlilikPage() {
         </ul>
       </Section>
 
+      <Section title="Bildirimler">
+        <p>
+          Bildirimleri açarsan telefonunun bildirim adresini, dilini ve saat dilimini saklarız; yalnız oyun haberi (maç
+          teklifi, şampiyona, hediye) göndermek ve gece rahatsız etmemek için kullanırız. Bildirimler Google, Apple, Mozilla
+          ya da Microsoft’un bildirim servisi üzerinden şifreli gider. Ayarlar → Bildirimler’den kapatınca silinir.
+        </p>
+      </Section>
+
       <Section title="Reklamlar">
         <p>
           Oyun, <strong>Google AdSense</strong> üzerinden reklam gösterebilir. Google ve iş ortakları, reklam

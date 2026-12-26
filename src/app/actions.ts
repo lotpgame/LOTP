@@ -43,6 +43,7 @@ import {
   watchRewardedAd,
 } from "@/server/careerService";
 import { cancelFriendly, offerFriendly, playFriendly, respondFriendly } from "@/server/friendlyService";
+import { removePushSubscription, savePushSubscription } from "@/server/pushService";
 import type { TacticSubmitResult } from "@/server/liveTournament";
 
 export async function createCareerAction(formData: FormData): Promise<void> {
@@ -277,6 +278,15 @@ export async function markWelcomeSeenAction(): Promise<void> {
 /** Yılbaşı hediye paketini açar (bir kez). Sayfayı pencere kapanınca istemci tazeler; burada tazelenirse teşekkür ekranı kapanır. */
 export async function claimNewYearGiftAction(): Promise<void> {
   await claimNewYearGift();
+}
+
+/** Bu telefonu/tarayıcıyı bildirimlere kaydeder (girdi serviste doğrulanır). */
+export async function savePushAction(input: unknown): Promise<boolean> {
+  return savePushSubscription(input);
+}
+
+export async function removePushAction(endpoint: string): Promise<void> {
+  if (typeof endpoint === "string" && endpoint.length <= 1000) await removePushSubscription(endpoint);
 }
 
 /** Oturumu kapatır. */

@@ -63,6 +63,7 @@ export type IconName =
   | "balanced"
   | "defence"
   | "sound"
+  | "bell"
   | "sound-off";
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -191,6 +192,7 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   sound: <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a7.8 7.8 0 0 1 0 11" />,
+  bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4M12 5V3" />,
   "sound-off": <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,

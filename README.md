@@ -131,7 +131,7 @@ yılda 1; kıta şampiyonası U14+, diğerleri U17+); alt çubuktan **İlerle** 
 sporcu maçta az yorulur/çabuk toparlar; makul planla maça ~%80+ girilir, üst üste ağır antrenman+turnuva
 kondisyonu düşürür ve sakatlık riskini artırır (dinlenme gerçek kaldıraç); Turnuvalar **aylık takvim**;
 **Klasman** (kategori sıralaması + kulüpler + yaş/cinsiyet/silah filtresi); **botlar kendi ulusal şampiyonalarını oynar**
-(18 ülke; klasman + milli takım hep dolu, günlük cron `/api/world`); kulüplerde **2 antrenör**
+(18 ülke; klasman + milli takım hep dolu, günlük cron `/api/world`); **telefon bildirimleri** (maç teklifi, şampiyona, hediye, reklam; Ayarlar'dan konu konu kapanır, saatlik cron `/api/bildirim`); kulüplerde **2 antrenör**
 (farklı uzmanlık); sakatlık **gün** cinsinden;
 **yaş-kategori ilerlemesi** (U10→U12→…→Senior, saha rakip kadrosuyla birlikte atlar);
 **tuş-tuş maç anlatımı** — her sayı silaha uygun eskrim terimiyle ayrı satırda; **zamanlı atak

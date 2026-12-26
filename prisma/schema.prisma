@@ -138,6 +138,8 @@ model Player {
   registrations     Registration[]
   friendliesSent     FriendlyMatch[] @relation("friendlyChallenger")
   friendliesReceived FriendlyMatch[] @relation("friendlyOpponent")
+  pushSubscriptions  PushSubscription[]
+  pushSent           PushSent[]
 
   @@index([nationalityId])
   @@index([gender, weapon]) // kategori/ranking sorguları için
@@ -458,4 +460,39 @@ model PaddlePurchase {
   createdAt     DateTime @default(now())
 
   @@index([playerCode])
+}
+
+/// Telefon bildirimi aboneliği (26.12) — cihaz başına bir satır. Kurallar: src/engine/notices.ts. Eklemeli tablo.
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique // telefonun/tarayıcının bildirim servisindeki adresi
+  p256dh    String
+  auth      String
+  locale    String   @default("tr")
+  timeZone  String   @default("UTC") // gece bildirim gitmesin diye (yalnız bunun için kullanılır)
+  muted     String   @default("") // kapatılan konular (CSV: match,tournament,club,ad)
+  createdAt DateTime @default(now())
+
+  @@index([playerId])
+}
+
+/// Gönderilmiş bildirimler — aynı haber bir oyuncuya iki kez gitmez (tekil satır kilit görevi görür).
+model PushSent {
+  id        Int      @id @default(autoincrement())
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  key       String
+  createdAt DateTime @default(now())
+
+  @@unique([playerId, key])
+}
+
+/// Sunucunun bildirim imza anahtarı (tek satır, id=1). İlk kullanımda sunucu üretir; istemciye yalnız publicKey gider.
+model PushKey {
+  id         Int      @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
 }

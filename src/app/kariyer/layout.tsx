@@ -8,7 +8,9 @@ import { runBotNationals } from "@/server/botNationals";
 import { getCareerHeader } from "@/server/careerService";
 import { activeFriendlyId } from "@/server/friendlyService";
 import { Icon } from "@/app/ui/Icon";
+import { pushPublicKey } from "@/server/pushService";
 import { AutoAdvance } from "./AutoAdvance";
+import { BildirimEsitle } from "./Bildirimler";
 import { CareerNav } from "./CareerNav";
 import { NextTournament } from "./NextTournament";
 
@@ -23,7 +25,7 @@ export default async function KariyerLayout({ children }: LayoutProps<"/kariyer"
   // Başladığın dostluk maçı bitmeden kariyer sayfalarına dönülmez.
   const friendly = await activeFriendlyId();
   if (friendly != null) redirect(`/dostluk/${friendly}`);
-  const locale = await getLocale();
+  const [locale, pushKey] = await Promise.all([getLocale(), pushPublicKey()]);
   // Bekleyen bot şampiyonaları sayfa gönderildikten SONRA oynanır; oyuncuyu bekletmez, hatası sayfayı etkilemez.
   after(() => runBotNationals(4000).catch(() => {}));
 
@@ -94,6 +96,7 @@ export default async function KariyerLayout({ children }: LayoutProps<"/kariyer"
       <div className={`mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 lg:pt-8 lg:pb-40 ${h.canAttend ? "pb-64 vland:pb-4" : "pb-48 vland:pb-4"}`}>
         {/* Dünya saati: işlenecek gün varsa otomatik "dünyaya yetiş" (buton yok). */}
         <AutoAdvance active={h.needsSync} />
+        {pushKey && <BildirimEsitle info={{ publicKey: pushKey, playerCode: h.code, locale }} />}
         <CareerNav
           name={h.name}
           locale={locale}
