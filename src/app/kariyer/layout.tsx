@@ -21,7 +21,6 @@ export default async function KariyerLayout({ children }: LayoutProps<"/kariyer"
   const h = await getCareerHeader();
   if (!h) redirect("/");
   // Devam eden canlı turnuva varsa tüm kariyer sayfaları yerine turnuva ekranına götür (immersion).
-  if (h.liveTournamentActive) redirect("/turnuva/canli");
   // Başladığın dostluk maçı bitmeden kariyer sayfalarına dönülmez.
   const friendly = await activeFriendlyId();
   if (friendly != null) redirect(`/dostluk/${friendly}`);

@@ -9,6 +9,18 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Güvenlik (26.12 — Kendi kodumuzun denetimi)
+- Aynı anda gönderilen istekler artık tek işlem sayılır: reklam ödülü, harçlık/tecrübe, malzeme alımı, branş değişimi ve günlük
+  3 dostluk maçı sınırı. Bakiye eksiye düşemez.
+- Turnuva kaydı turnuva günü geldikten sonra iptal edilemez (oynanmış turnuvanın parası geri alınabiliyordu).
+- Kariyer yalnız Google ile giriş yapmış hesapta kurulur. Geri bildirime günlük sınır kondu; oturum anahtarı artık yanına yazılmaz.
+- Oturum çerezi yalnız şifreli bağlantıda gönderilir. Site başka sitenin içine gömülemez (temel güvenlik başlıkları).
+
+### Kaldırıldı (26.12 — Kullanılmayan kod)
+- 30 Eylül'den beri başlatılmayan eski turnuva ekranı (`/turnuva/canli`) ve sunucu kodu. Yeni ekran `/turnuva/[id]` aynen duruyor;
+  yarım kalmış eski oturum artık oyuncuyu kilitlemez. `GameState.liveTournament` sütunu veri güvenliği için duruyor, okunmuyor.
+- 157 kullanılmayan metin (9 dilde), boş dönen yabancı bot üretimi, kullanılmayan yardımcılar ve 5 hazır Next.js simgesi.
+
 ### Düzeltildi (26.12 — Otomatik kontrol yeniden çalışıyor)
 - GitHub'daki otomatik kontrol (CI) lint adımında 9 hatayla duruyor, testler ve derleme hiç çalışmıyordu; hatalar giderildi.
 - Rehber ve yasal sayfalardaki "Ana sayfaya dön" bağlantısı artık sayfayı baştan yüklemeden geçiyor (`HomeLink`).

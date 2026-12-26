@@ -32,8 +32,6 @@ import {
 
 export {
   TACTICS,
-  TACTIC_LABEL_TR,
-  TACTIC_DESC_TR,
   tacticStrengthMod,
   tacticChaos,
   type Tactic,

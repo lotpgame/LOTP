@@ -14,7 +14,6 @@ import { type TournamentLevel } from "@/engine/domain";
 import { type TrainingType } from "@/engine/training";
 import {
   advanceDay,
-  advanceLiveStage,
   attendTournament,
   buyEquipment,
   discardEquipment,
@@ -29,15 +28,12 @@ import {
   getCategoryRanking,
   getNationalTeam,
   hasCareer,
-  leaveLiveTournament,
   leaveTournament,
-  playLiveMatch,
   registerTournament,
   resetCareer,
   claimNewYearGift,
   markWelcomeSeen,
   setTrainingPlan,
-  signOut,
   submitTournamentTactic,
   unregisterTournament,
   watchRewardedAd,
@@ -74,19 +70,17 @@ export async function createCareerAction(formData: FormData): Promise<void> {
  * otomatik tetiklenir — "Haftayı İlerle" butonu kalktı.
  */
 export async function advanceDayAction(): Promise<void> {
-  const result = await advanceDay(false);
-  if (result.live) redirect("/turnuva/canli");
+  await advanceDay(false);
   revalidatePath("/kariyer", "layout"); // başlık (gün) + mevcut sayfa tazelensin
 }
 
 /** "Geç" — bugünkü turnuvaya katılmayıp o gün planındaki antrenmanı yapar, sonraki güne geçer. */
 export async function skipDayAction(): Promise<void> {
-  const result = await advanceDay(true);
-  if (result.live) redirect("/turnuva/canli");
+  await advanceDay(true);
   revalidatePath("/kariyer", "layout");
 }
 
-/** Bugünkü turnuvaya katılır → turnuva ekranına geçer (B: /turnuva/[id], eski oturumlar /turnuva/canli). */
+/** Bugünkü turnuvaya katılır → turnuva ekranına geçer (/turnuva/[id]). */
 export async function attendTournamentAction(): Promise<void> {
   let result;
   try {
@@ -96,7 +90,6 @@ export async function attendTournamentAction(): Promise<void> {
     throw e;
   }
   if (result.tournamentId != null) redirect(`/turnuva/${result.tournamentId}`);
-  if (result.live) redirect("/turnuva/canli");
   revalidatePath("/kariyer", "layout");
 }
 
@@ -212,26 +205,6 @@ export async function discardEquipmentAction(formData: FormData): Promise<void> 
   revalidatePath("/kariyer/ekipman");
 }
 
-/** Canlı turnuvada sıradaki maçı seçilen taktikle oynar (GDD 18.22 — her maçın kendi taktiği). */
-export async function playLiveMatchAction(formData: FormData): Promise<void> {
-  const tactic = String(formData.get("tactic") ?? "") as Tactic;
-  if (!TACTICS.includes(tactic)) throw new Error("Geçersiz taktik");
-  await playLiveMatch(tactic);
-  revalidatePath("/turnuva/canli");
-}
-
-/** Turnuva aşamalarını tek tek ilerletir (Devam / Elemeye Geç / Maça Geç ve 10 sn geri sayım). */
-export async function advanceLiveStageAction(): Promise<void> {
-  await advanceLiveStage();
-  revalidatePath("/turnuva/canli");
-}
-
-/** Biten canlı turnuvadan kariyere döner (durum temizlenir). */
-export async function leaveLiveTournamentAction(): Promise<void> {
-  await leaveLiveTournament();
-  redirect("/kariyer");
-}
-
 /** B Faz 2-3: canlı turnuvada sıradaki maç için taktik gönderir. Doğrulama/pencere/istek sınırı sunucuda. */
 export async function submitLiveTacticAction(tournamentId: number, tactic: string): Promise<TacticSubmitResult> {
   const id = Number(tournamentId);
@@ -288,12 +261,6 @@ export async function savePushAction(input: unknown): Promise<boolean> {
 
 export async function removePushAction(endpoint: string): Promise<void> {
   if (typeof endpoint === "string" && endpoint.length <= 1000) await removePushSubscription(endpoint);
-}
-
-/** Oturumu kapatır. */
-export async function signOutAction(): Promise<void> {
-  await signOut();
-  redirect("/");
 }
 
 /** M10.2: Yaklaşan turnuvaya önceden taktikle kaydolur. */

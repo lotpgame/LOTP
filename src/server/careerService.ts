@@ -19,7 +19,6 @@ import {
   type LiveViewDTO,
   type TacticSubmitResult,
 } from "./liveTournament";
-import { applyTraitEvolution } from "./traitEvolution";
 import { MAX_FIELD, deRoundLabel } from "@/engine/tournament/live";
 import { RESULT_HOLD_MS, pickStageMatch } from "@/engine/tournament/stage";
 import { LIVE_POOL_STEPS, LIVE_RESULTS_STEP, liveStepAtMs } from "@/engine/schedule";
@@ -62,31 +61,18 @@ import { parseSkillQuarterBase, rollSkillQuarterBase } from "@/engine/skill/quar
 import { START_AGE, createPlayerSchema, deriveIdentity, generateAiOpponents } from "@/engine/player";
 import { firstNamesFor, lastNamesFor } from "@/engine/player/names";
 import {
-  MATCH_FORMATS,
-  PERIOD_SECONDS,
   deFormat,
-  simulateMatch,
-  simulatePeriod,
-  simulateLaBelle,
   type Combatant,
   type Tactic,
 } from "@/engine/combat";
 import {
-  bracketSeedOrder,
   bracketSize,
-  computePoolSizes,
-  roundLabel,
-  type PoolPlayerResult,
-  type TournamentMatch,
-  type TournamentOutcome,
 } from "@/engine/tournament";
 import {
   TRAINING_XP,
   experienceCombatModifier,
   experienceForTournament,
-  rankEntries,
   rankingPointsForPosition,
-  levelGivesRankingPoints,
   rankingScopeForLevel,
 } from "@/engine/ranking";
 import {
@@ -192,10 +178,8 @@ export function tournamentDisplayName(
   return host ? `${base} · ${host}` : base;
 }
 import {
-  COMPETITION_SHARPNESS_GAIN,
   applySharpness,
   dailyMood,
-  matchFatigueMultiplier,
   rollInjury,
   sessionSharpnessDelta,
 } from "@/engine/conditioning";
@@ -204,7 +188,6 @@ import {
   encodeTraitPlan,
   generateTraitPlan,
   parseTraitPlan,
-  reputationAfterEvent,
   traitCombatModifier,
   traitInjuryMultiplier,
   traitTrainingMultiplier,
@@ -212,7 +195,6 @@ import {
   type TraitEventNote,
 } from "@/engine/trait";
 import {
-  afterTournament as psychAfterTournament,
   afterTrainingWeek as psychAfterTrainingWeek,
   psychologyCombatModifier,
   psychologyTrainingMultiplier,
@@ -235,7 +217,7 @@ import {
   equipmentTrainingMultiplier,
 } from "@/engine/environment";
 import { BASE_COACH_SKILL, BASE_FACILITY, computeFacility, decideCoachUpgrade } from "@/engine/club";
-import { applyKitPurchase, applyMatchWear, applyRestAging, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, renewKit, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
+import { applyKitPurchase, applyRestAging, discardKitItem, encodeKit, encodeOwned, equipmentCombatBonus, grandfatherPants, itemById, itemsInSlot, MAX_PER_SLOT, parseOwned, requiredSize, renewKit, resolveKit, starterKit, validateKit, type EquipmentSlot, type KitItemState } from "@/engine/equipment";
 import { applyEventsToPsych, applyMaterialEvent, BIRTHDAY_DENAR, discountedPrice, LIFE_EVENTS, offerActive, rollOffer, rollWeeklyAllowance, rollWeeklyEvents, rollWeeklyMaterial, type GearOffer, type MaterialEvent } from "@/engine/lifeEvents";
 import { AD_REWARD, adReadyAtMs, canWatchAd, watchAd, type AdState } from "@/engine/ads";
 import { appendLedger, encodeLedger, entriesForWeek, parseLedger, totals as ledgerTotals, type LedgerEntry } from "@/engine/ledger";
@@ -248,7 +230,6 @@ export function nextLedgerJson(currentJson: string | null | undefined, ...newEnt
   for (const e of newEntries) next = appendLedger(next, e);
   return encodeLedger(next);
 }
-import { detectAchievements, type AchievementType } from "@/engine/memory";
 import {
   computePhysique,
   generateGenetics,
@@ -260,8 +241,7 @@ import {
 const GAME_START = new Date("2026-01-01T00:00:00.000Z");
 // Herkes START_AGE yaşında başlar → sabit doğum tarihi (GAME_START yılından START_AGE yıl önce).
 const START_BIRTHDATE = new Date(Date.UTC(GAME_START.getUTCFullYear() - START_AGE, 0, 1));
-const AI_DAILY_RECOVERY = 4; // AI günlük yorgunluk toparlanması (gün-bazlı)
-const POOL_SIZE = 6;
+const AI_DAILY_RECOVERY = 4;
 
 /**
  * Kullanıcıya gösterilebilir "soft" hata (ör. kayıt kapandı, sakatsın). `code` i18n anahtarıdır
@@ -276,16 +256,7 @@ export class GameError extends Error {
     super(message ?? code);
     this.name = "GameError";
   }
-}
-/**
- * Uluslararası turnuvalar + dünya/kıta klasmanları için YABANCI AI havuzu (eskrim gücüne göre ağırlıklı).
- * Yerel turnuvalar (İl/Türkiye/Open) ev ülkesinden seçilir; uluslararası sahalar bu havuzdan karışık gelir.
- */
-const FOREIGN_AI_POOL: readonly string[] = [
-  "IT", "IT", "IT", "FR", "FR", "FR", "RU", "RU", "RU", "HU", "HU", "DE", "DE", "PL", "PL",
-  "UA", "ES", "ES", "GB", "GB", "US", "US", "JP", "KR", "KR", "CN", "CN", "AU", "EG", "BR", "TN",
-];
-const FOREIGN_AI_COUNT = 32; // uluslararası sahayı (24) rahat dolduracak çok-uluslu havuz
+} // uluslararası sahayı (24) rahat dolduracak çok-uluslu havuz
 
 /**
  * Turnuva sahasını dolduracak AI'ları seçer (RETIRED botlar hariç — emekli bot sahaya girmez).
@@ -542,7 +513,6 @@ export interface CareerDTO {
   ledgerWeekTotals: { income: number; expense: number; net: number }; // bu haftanın gelir/gider/net
   equipmentUpgradeCost: number;
   canUpgradeEquipment: boolean;
-  liveTournamentActive: boolean; // devam eden canlı turnuva var mı → ekrana yönlendir
   welcomeSeen: boolean; // karşılama ekranı bir kez gösterildi mi (false → WelcomeDialog çıkar)
   trainingPlan: string[]; // 7 günlük plan (Pzt..Paz); turnuva günleri yalnız katılmazsan uygulanır
   physique: { heightCm: number; reachCm: number; legLengthCm: number; weightKg: number; leftHanded: boolean };
@@ -588,11 +558,6 @@ const USER_COOKIE_OPTS = {
   sameSite: "lax" as const,
   secure: process.env.NODE_ENV === "production", // oturum çerezi şifresiz bağlantıda gönderilmez
 };
-
-/** Oturumu kapatır (çerezi siler). Hesap/veri silinmez; tekrar Google ile girilebilir. */
-export async function signOut(): Promise<void> {
-  (await cookies()).set(USER_COOKIE, "", { path: "/", maxAge: 0 });
-}
 
 /** Mevcut kullanıcı (id + email) — email doluysa Google ile giriş yapılmış demektir. Yoksa null. */
 export async function currentUser(): Promise<{ id: number; email: string | null } | null> {
@@ -874,16 +839,6 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
   // Ev (yerel) AI'lar artık ülke/şehir bazında ensureBucketBots ile üretilir (18 ülke launch modeli):
   // her oyuncu kendi bölgesine (şehir) yerleşir, o bölge 16'ya bot ile tamamlanır (aşağıda, tx sonrası).
 
-  // Yabancı AI havuzu artık BURADA üretilmez (kullanıcı 30.11): dünya botları /api/seed-world ile her ülke/şehre
-  // yapılandırılmış 8/slot kurulur. Eski "worldfx" serpintisi (1-3'lük dağınık kulüpler) kaldırıldı.
-  const foreignSpecs: ReturnType<typeof generateAiOpponents> = [];
-  // Yabancı ülkeleri DB'de garanti et (kod → id), ev ülkesi dâhil.
-  const countryIdByCode = new Map<string, number>([["TR", countryId]]);
-  for (const code of [...new Set(foreignSpecs.map((s) => s.countryCode))]) {
-    const c = COUNTRIES.find((x) => x.code === code);
-    countryIdByCode.set(code, await ensureCountry(code, c?.name ?? code));
-  }
-
   // Trait + fiziksel genetik (GDD 10, 2.7) — deterministik. Kulüp verisi modül-seviyesi makeClubData ile.
   const traitPlan = generateTraitPlan(createRng(`${seed}:traits`));
   const humanGenetics = generateGenetics(createRng(`${seed}:phys:human`), data.gender);
@@ -903,10 +858,6 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
   const worldDay = serverWorldDay(); // M10: kariyer "şu anki" dünya gününde başlar (yaş çıpası)
 
   const humanPlayerId = await prisma.$transaction(async (tx) => {
-    // AI havuzu ORTAK (ortak dünya hedefi): yalnız ilk kariyer üretiminde oluşturulur; sonraki
-    // kullanıcılar aynı AI'lara karşı oynar. (Tek dünya saati/paylaşılan turnuvalar → M10/M11.)
-    const aiExists = (await tx.player.count({ where: { isAI: true } })) > 0;
-
     // Oyuncunun kulübü: şehrinde kulüp varsa ona bağlan (ortak), yoksa oluştur.
     const cityClub = await tx.club.findFirst({ where: { city: data.city } });
     const humanClubId = cityClub ? cityClub.id : (await tx.club.create({ data: makeClubData(data.city, clubRng, data.country) })).id;
@@ -940,48 +891,6 @@ export async function createCareer(input: unknown): Promise<{ humanPlayerId: num
       where: { id: human.id },
       data: { code: formatPlayerCode(human.id) },
     });
-
-    if (!aiExists) {
-      // Yeni AI'lar mevcut ayı "işlenmiş" başlatır — aksi halde ilk gün ilerletmede o ana kadarki TÜM
-      // ayları birden telafi edip aşırı gelişim sıçraması yaparlardı (bkz. worldAdvanceTx, M11.5).
-      const aiStartMonth = Math.floor(serverEventDay() / DAYS_PER_MONTH);
-      // Yabancı AI'lar: kendi ülkelerinin bir şehrinde kulübe bağlı (uluslararası + dünya klasmanı için).
-      // (Yerel/İl AI'lar artık bölge bazında ensureBucketBots ile üretilir — tx sonrası.)
-      const foreignClubByCity = new Map<string, number>();
-      for (let j = 0; j < foreignSpecs.length; j++) {
-        const spec = foreignSpecs[j];
-        const cc = COUNTRIES.find((x) => x.code === spec.countryCode);
-        const city = cc && cc.cities.length > 0 ? clubRng.pick([...cc.cities]) : spec.countryCode;
-        const cityKey = `${spec.countryCode}#${city}`;
-        let fClubId = foreignClubByCity.get(cityKey);
-        if (fClubId == null) {
-          fClubId = (await tx.club.create({ data: makeClubData(city, clubRng, spec.countryCode) })).id;
-          foreignClubByCity.set(cityKey, fClubId);
-        }
-        const fGenetics = generateGenetics(createRng(`${seed}:phys:fx:${j}`), spec.gender);
-        const fAi = await tx.player.create({
-          data: {
-            code: "P-TEMP",
-            firstName: spec.firstName,
-            lastName: spec.lastName,
-            gender: spec.gender,
-            birthDate: spec.birthDate,
-            weapon: spec.weapon,
-            profile: spec.profile,
-            nationalityId: countryIdByCode.get(spec.countryCode) ?? countryId,
-            isAI: true,
-            careerStartDate: GAME_START,
-            clubId: fClubId,
-            traits: encodeTraitPlan(generateTraitPlan(createRng(`${seed}:fxtraits:${j}`))),
-            aiDevMonth: aiStartMonth,
-            ...geneticsData(fGenetics),
-            avatar: pickAvatar(spec.gender, `${seed}:av:fx:${j}`),
-            skills: { create: skillCreateData(spec.skills) },
-          },
-        });
-        await tx.player.update({ where: { id: fAi.id }, data: { code: formatPlayerCode(fAi.id) } });
-      }
-    }
 
     await tx.gameState.create({
       data: { humanPlayerId: human.id, userId, seed, currentDate: dayDate(worldDay), careerStartDay: worldDay, dayIndex: worldDay },
@@ -1280,7 +1189,6 @@ export async function getCareer(): Promise<CareerDTO | null> {
     canUpgradeEquipment:
       human.equipmentLevel < MAX_EQUIPMENT_LEVEL &&
       human.balance >= equipmentUpgradeCost(human.equipmentLevel),
-    liveTournamentActive: gs.liveTournament != null,
     welcomeSeen: gs.welcomeSeen,
     trainingPlan: (gs.trainingPlan || DEFAULT_PLAN).split(","),
     physique: (() => {
@@ -1350,7 +1258,6 @@ export interface CareerHeaderDTO {
   countryCode: string; // oyuncunun ülkesi (bayrak rozeti)
   nationalTeam: boolean; // kategori sıralaması ilk 4 → milli takım rozeti
   avatar: string | null; // seçilen avatar seti (yaşa göre portre); null → harf rozeti
-  liveTournamentActive: boolean;
   year: number; // oyun-içi takvim yılı (ör. 2026)
   quarter: number;
   month: number; // h1..h12
@@ -1497,7 +1404,6 @@ export async function getCareerHeader(): Promise<CareerHeaderDTO | null> {
     countryCode: human.nationality?.code ?? "TR",
     nationalTeam,
     avatar: human.avatar ?? null,
-    liveTournamentActive: gs.liveTournament != null,
     year: gs.currentDate.getFullYear(),
     quarter,
     month: monthOfQuarter(gs.dayIndex),
@@ -2095,7 +2001,6 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   const state = await loadState();
   if (!state) throw new Error("Aktif kariyer yok.");
   const { gs, human } = state;
-  if (gs.liveTournament) return { live: true };
 
   const startQuarter = quarterOf(gs.dayIndex);
   const cur = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay));
@@ -2415,11 +2320,11 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   await developWorldBotsBestEffort(d);
 
   // M11.2: geçmiş bir turnuvaya kayıtlıysak, güncel durumu tazeleyip offline oynat.
-  // (finalizeTournament dünyayı turnuva gününden bir sonraki güne ilerletir; AutoAdvance
+  // (autoResolveTournament oyuncuyu turnuva gününden bir sonraki güne ilerletir; AutoAdvance
   // kalan günler için tekrar tetiklenir → sıradaki turnuva/antrenman.)
   if (pendingAuto) {
     const fresh = await loadState();
-    if (fresh && !fresh.gs.liveTournament) {
+    if (fresh) {
       await autoResolveTournament(fresh.gs, fresh.human, pendingAuto.level);
     }
   }
@@ -2529,7 +2434,6 @@ export async function attendTournament(): Promise<AdvanceResult> {
   const state = await loadState();
   if (!state) throw new Error("Aktif kariyer yok.");
   const { gs, human } = state;
-  if (gs.liveTournament) return { live: true }; // eski (B öncesi) canlı oturum — bitene kadar aynen çalışır
   if (human.injuryDaysRemaining > 0) throw new GameError("injured", "Sakatsın — turnuvaya giremezsin (GDD 8.19).");
   const act = activityForDay(gs.dayIndex);
   if (act.kind !== "TOURNAMENT") throw new GameError("no_tournament", "Bugün turnuva yok.");
@@ -2548,7 +2452,7 @@ export async function attendTournament(): Promise<AdvanceResult> {
   await tickLiveTournament(id, { locale: await getLocale() });
   const t = await prisma.tournament.findUnique({ where: { id }, select: { status: true } });
   if (t?.status === "FINISHED") await runDayTx((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
-  return { live: true, tournamentId: id };
+  return { tournamentId: id };
 }
 
 /** Canlı turnuvada sıradaki maç için taktik gönderir (pencere/doğrulama/istek sınırı sunucuda). */
@@ -2566,10 +2470,6 @@ export async function leaveTournament(tournamentId: number): Promise<void> {
   const state = await loadState();
   if (!state) return;
   const { gs, human } = state;
-  if (gs.liveTournament) {
-    await leaveLiveTournament(); // B-öncesi oturum
-    return;
-  }
   const t = await prisma.tournament.findUnique({
     where: { id: tournamentId },
     select: { status: true, worldDay: true, scopeKey: true },
@@ -3550,1138 +3450,6 @@ function buildPoolSheets(
   return sheets;
 }
 
-// ===================== CANLI TURNUVA (maç-maç, her maçın kendi taktiği, GDD 18.54) =====================
-// Turnuva ekranında gerçek zamanlı akış: pul maçları sırayla açılır, her maç öncesi taktik seçilir;
-// eleme pul bitince, tur tur açılır. Kariyer/hafta saati turnuva boyunca DURUR; yalnız turnuva bitince
-// (finalizeTournament → advanceWeekTx) ilerler. İlerleme JSON blob'unda (GameState.liveTournament) tutulur
-// → sayfa yenilense de devam. AI maçları toplu simüle edilir (kullanıcı yalnız kendi maçlarını izler).
-
-const BYE = -1;
-const POOL_TOUCHES = MATCH_FORMATS.POOL;
-
-interface LiveCombatant {
-  id: number;
-  name: string;
-  weapon: string;
-  skills: Record<string, number>; // yalnız current
-  sharpness: number;
-  reachCm: number;
-  legLengthCm: number;
-  buildFactor: number;
-  leftHanded: boolean;
-  traits: string[];
-  isHuman: boolean;
-  aiTactic: Tactic;
-  conditionBonus?: number; // form (psikoloji+trait+ekipman+günün hâli) — herkeste
-  age?: number; // tam yaş (combat'ta ~30 sonrası gerileme)
-}
-
-interface LivePlayedMatch {
-  phase: "POOL" | "DE";
-  round: string;
-  aId: number;
-  bId: number;
-  aName: string;
-  bName: string;
-  scoreA: number;
-  scoreB: number;
-  winnerId: number;
-  loserId: number;
-  log: string[];
-  involvesHuman: boolean;
-  humanTactic?: Tactic;
-  timeOffsetMin?: number; // insan maçları için turnuva-içi saat (14:00'dan dakika)
-}
-
-interface LiveDeRound {
-  label: string;
-  slots: number[];
-  winners: (number | null)[]; // pair başına kazanan; null = insanın maçı (bekliyor)
-  humanPairIndex: number;
-  oppId: number;
-  roundSize: number;
-}
-
-/**
- * Turnuva UI aşaması — ekran her seferinde TEK aşama gösterir (kullanıcı adım adım ilerler).
- * WAIT_*: maç bitince 10 sn geri sayım (sonuç/çatal hemen fırlamasın).
- */
-type LiveStage =
-  | "POOL_INTRO" // pul kuraları (maçlar başlamadan)
-  | "POOL" // pul maçları oynanıyor
-  | "WAIT_POOL" // son pul maçı bitti → 10 sn → pul sonucu
-  | "POOL_RESULT" // pul kağıdı (poule)
-  | "STANDINGS" // turnuva klasmanı (seeding)
-  | "KO_DRAW" // eleme kurası (o turun eşleşmeleri)
-  | "DE" // eleme maçı (sadece senin maçın)
-  | "WAIT_DE" // eleme maçı bitti → 10 sn → sonraki çatal / sonuç
-  | "DONE"; // turnuva sonucu
-
-interface LiveState {
-  version: 1;
-  stage?: LiveStage;
-  level: TournamentLevel;
-  categoryId: string;
-  ageCategory: string;
-  quarter: number;
-  week: number;
-  seedKey: string;
-  scopeKey?: string; // M11.3b-2: ortak turnuva örneği anahtarı (dedup)
-  coHumanIds?: number[]; // M11.3b-2: sahadaki diğer kayıtlı gerçek oyuncular (bot gibi oynar, etki uygulanır)
-  startTimeMs: number;
-  humanId: number;
-  combatants: LiveCombatant[];
-  fatigue: Record<number, number>;
-  pools: number[][];
-  humanPoolOppOrder: number[];
-  humanPoolIndex: number;
-  poolEndOffsetMin: number;
-  matches: LivePlayedMatch[];
-  phase: "POOL" | "POOL_DONE" | "DE" | "DONE";
-  ranking?: { playerId: number; seedRank: number }[];
-  poolResults?: PoolPlayerResult[];
-  deSlots?: number[];
-  deRound?: LiveDeRound;
-  deStep: number;
-  byes: { round: string; timeOffsetMin: number }[];
-  standings: { playerId: number; position: number }[];
-  championId?: number;
-  finalTournamentId?: number;
-  earnedPoints?: number; // bu turnuvadan kazanılan ranking puanı
-  earnedXp?: number; // bu turnuvadan kazanılan tecrübe (#28)
-  newRank?: number | null; // turnuva sonrası Quarter Ranking sırası
-  liveMatch?: LiveMatchProgress; // devam eden insan eleme maçı (periyot periyot)
-  // Son kullanıcı aksiyonu: "play" ise ekranda izlenecek taze bir maç var → sıradaki aksiyon
-  // (taktik/sonuç) o maç bitene kadar gizlenir. "reveal"/"enter" sonrası hemen gösterilir.
-  lastAction?: "play" | "reveal" | "enter";
-}
-
-/** İnsanın canlı eleme maçının periyotlar arası durumu (devre arası taktik değişimi için). */
-interface LiveMatchProgress {
-  oppId: number;
-  round: string;
-  roundSize: number;
-  humanPairIndex: number;
-  periodsPlayed: number; // oynanan periyot sayısı; sıradaki = periodsPlayed + 1
-  scoreHuman: number; // insan A tarafında (simulateOne'da humanId=aId)
-  scoreOpp: number;
-  clockSec: number; // birikmiş süre
-  log: string[]; // birikmiş anlatım (periyot başlıkları dahil)
-  prevLen: number; // önceki periyotların bittiği log uzunluğu (canlı akışta yalnız yeni periyot animasyonu)
-  timeOffsetMin: number;
-}
-
-async function loadLive(): Promise<{
-  gs: NonNullable<Awaited<ReturnType<typeof loadState>>>["gs"];
-  human: NonNullable<Awaited<ReturnType<typeof loadState>>>["human"];
-  ls: LiveState;
-} | null> {
-  const state = await loadState();
-  if (!state || !state.gs.liveTournament) return null;
-  return { gs: state.gs, human: state.human, ls: JSON.parse(state.gs.liveTournament) as LiveState };
-}
-
-async function saveLive(gsId: number, ls: LiveState): Promise<void> {
-  await prisma.gameState.update({ where: { id: gsId }, data: { liveTournament: JSON.stringify(ls) } });
-}
-
-function nameOf(ls: LiveState, id: number): string {
-  return ls.combatants.find((c) => c.id === id)?.name ?? formatPlayerCode(id);
-}
-
-/** Combatant snapshot'ından Dayanıklılık (endurance) — maç yorgunluğu direncinde kullanılır. */
-function enduranceOf(ls: LiveState, id: number): number {
-  return ls.combatants.find((c) => c.id === id)?.skills.endurance ?? 20;
-}
-
-function humanPoolNumber(ls: LiveState): number {
-  return ls.pools.findIndex((p) => p.includes(ls.humanId)) + 1;
-}
-
-/** Snapshot'tan Combatant kurar (combat için; skills yalnız current kullanılır). */
-function liveCombatant(ls: LiveState, id: number, tacticOverride?: Tactic): Combatant {
-  const lc = ls.combatants.find((c) => c.id === id)!;
-  const skills = {} as PlayerSkills;
-  for (const def of SKILLS) {
-    const cur = lc.skills[def.key] ?? 50;
-    skills[def.key] = { current: cur, potential: cur, floor: 0, ceiling: 100 };
-  }
-  return {
-    id: lc.id,
-    name: lc.name,
-    weapon: lc.weapon as Weapon,
-    skills,
-    fatigue: ls.fatigue[id] ?? 0,
-    sharpness: lc.sharpness,
-    conditionBonus: lc.conditionBonus,
-    age: lc.age,
-    physical: { reachCm: lc.reachCm, legLengthCm: lc.legLengthCm, buildFactor: lc.buildFactor, leftHanded: lc.leftHanded },
-    ageCategory: ls.ageCategory as Combatant["ageCategory"],
-    traits: lc.traits as Combatant["traits"],
-    tactic: tacticOverride ?? (lc.isHuman ? "BALANCED" : lc.aiTactic),
-    isHuman: lc.isHuman, // beta handikabı (kullanıcı 30.11): bot→insan combat gücü düşer
-  };
-}
-
-/** Tek maçı simüle eder + state'i günceller (yorgunluk birikimi + maç kaydı). Deterministik tohum. */
-function simulateOne(
-  ls: LiveState,
-  aId: number,
-  bId: number,
-  touches: number,
-  phase: "POOL" | "DE",
-  round: string,
-  locale: Locale,
-  humanTactic?: Tactic,
-  timeOffsetMin?: number,
-) {
-  const involvesHuman = aId === ls.humanId || bId === ls.humanId;
-  const a = liveCombatant(ls, aId, aId === ls.humanId ? humanTactic : undefined);
-  const b = liveCombatant(ls, bId, bId === ls.humanId ? humanTactic : undefined);
-  const tag = `${ls.seedKey}:${phase === "POOL" ? "pool" : "de"}:${round}:${Math.min(aId, bId)}-${Math.max(aId, bId)}`;
-  const r = simulateMatch(a, b, createRng(tag), touches, locale);
-  // Maç yorgunluğu Dayanıklılık'a göre azalır (fit sporcu daha az yorulur).
-  ls.fatigue[aId] = clamp((ls.fatigue[aId] ?? 0) + r.fatigueGain * matchFatigueMultiplier(enduranceOf(ls, aId)), 0, 100);
-  ls.fatigue[bId] = clamp((ls.fatigue[bId] ?? 0) + r.fatigueGain * matchFatigueMultiplier(enduranceOf(ls, bId)), 0, 100);
-  ls.matches.push({
-    phase,
-    round,
-    aId,
-    bId,
-    aName: a.name,
-    bName: b.name,
-    scoreA: r.scoreA,
-    scoreB: r.scoreB,
-    winnerId: r.winnerId,
-    loserId: r.loserId,
-    log: r.log,
-    involvesHuman,
-    humanTactic: involvesHuman ? humanTactic : undefined,
-    timeOffsetMin: involvesHuman ? timeOffsetMin : undefined,
-  });
-  return r;
-}
-
-function setChampion(ls: LiveState, id: number): void {
-  ls.championId = id;
-  if (!ls.standings.some((s) => s.position === 1)) ls.standings.push({ playerId: id, position: 1 });
-  ls.phase = "DONE";
-}
-
-/** Pul biterken: kalan tüm pul maçlarını toplu simüle et → istatistik + FIE sıralaması (GDD 17.44). */
-function finishPool(ls: LiveState, locale: Locale): void {
-  const played = new Set(
-    ls.matches.filter((m) => m.phase === "POOL").map((m) => `${Math.min(m.aId, m.bId)}-${Math.max(m.aId, m.bId)}`),
-  );
-  ls.pools.forEach((pool, pi) => {
-    for (let i = 0; i < pool.length; i++) {
-      for (let j = i + 1; j < pool.length; j++) {
-        const key = `${Math.min(pool[i], pool[j])}-${Math.max(pool[i], pool[j])}`;
-        if (!played.has(key)) simulateOne(ls, pool[i], pool[j], POOL_TOUCHES, "POOL", `Pul ${pi + 1}`, locale);
-      }
-    }
-  });
-  const stat = new Map<number, PoolPlayerResult>();
-  ls.pools.forEach((pool, pi) => {
-    for (const id of pool)
-      stat.set(id, {
-        playerId: id,
-        name: nameOf(ls, id),
-        poolNumber: pi + 1,
-        matches: 0,
-        wins: 0,
-        losses: 0,
-        touchesScored: 0,
-        touchesReceived: 0,
-        indicator: 0,
-      });
-  });
-  for (const m of ls.matches) {
-    if (m.phase !== "POOL") continue;
-    const sa = stat.get(m.aId)!;
-    const sb = stat.get(m.bId)!;
-    sa.matches++;
-    sb.matches++;
-    sa.touchesScored += m.scoreA;
-    sa.touchesReceived += m.scoreB;
-    sb.touchesScored += m.scoreB;
-    sb.touchesReceived += m.scoreA;
-    if (m.winnerId === m.aId) {
-      sa.wins++;
-      sb.losses++;
-    } else {
-      sb.wins++;
-      sa.losses++;
-    }
-  }
-  const poolResults: PoolPlayerResult[] = [];
-  for (const s of stat.values()) {
-    s.indicator = s.touchesScored - s.touchesReceived;
-    poolResults.push(s);
-  }
-  const tb = new Map(poolResults.map((r) => [r.playerId, createRng(`${ls.seedKey}:tiebreak:${r.playerId}`).next()]));
-  const ranked = [...poolResults].sort((a, b) => {
-    const va = a.matches ? a.wins / a.matches : 0;
-    const vb = b.matches ? b.wins / b.matches : 0;
-    if (vb !== va) return vb - va;
-    if (b.indicator !== a.indicator) return b.indicator - a.indicator;
-    if (b.touchesScored !== a.touchesScored) return b.touchesScored - a.touchesScored;
-    return tb.get(a.playerId)! - tb.get(b.playerId)!;
-  });
-  ls.poolResults = poolResults;
-  ls.ranking = ranked.map((r, i) => ({ playerId: r.playerId, seedRank: i + 1 }));
-  ls.phase = "POOL_DONE";
-}
-
-/** Eleme turunu açar: insan-dışı maçları toplu oynar, insanın maçını "bekliyor" bırakır; bay'ları zincirler. */
-function openDeRound(ls: LiveState, locale: Locale): void {
-  for (;;) {
-    const slots = ls.deSlots!;
-    if (slots.length <= 1) {
-      setChampion(ls, slots[0]);
-      ls.deRound = undefined;
-      return;
-    }
-    const label = roundLabel(slots.length);
-    const winners: (number | null)[] = [];
-    let humanPair = -1;
-    let oppId = -1;
-    for (let i = 0; i < slots.length; i += 2) {
-      const x = slots[i];
-      const y = slots[i + 1];
-      const pair = i / 2;
-      if (x === BYE && y === BYE) {
-        winners[pair] = BYE;
-        continue;
-      }
-      if (x === BYE) {
-        winners[pair] = y;
-        continue;
-      }
-      if (y === BYE) {
-        winners[pair] = x;
-        continue;
-      }
-      if (x === ls.humanId || y === ls.humanId) {
-        humanPair = pair;
-        oppId = x === ls.humanId ? y : x;
-        winners[pair] = null; // insan oynayınca dolacak
-        continue;
-      }
-      const r = simulateOne(ls, x, y, deFormat(ls.ageCategory).touches, "DE", label, locale);
-      winners[pair] = r.winnerId;
-      ls.standings.push({ playerId: r.loserId, position: slots.length / 2 + 1 });
-    }
-    if (humanPair >= 0) {
-      ls.deRound = { label, slots, winners, humanPairIndex: humanPair, oppId, roundSize: slots.length };
-      return;
-    }
-    // İnsan bu turda bay geçti → sonraki tura taşı, döngü devam.
-    if (slots.includes(ls.humanId)) {
-      ls.byes.push({ round: label, timeOffsetMin: ls.poolEndOffsetMin + ls.deStep * 5 });
-      ls.deStep++;
-    }
-    ls.deSlots = winners.filter((w): w is number => w !== null && w !== BYE);
-  }
-}
-
-/** İnsan elendikten sonra tablonun kalanını (yalnız AI) toplu tamamlar → şampiyon + dereceler. */
-function finishBracketBulk(ls: LiveState, locale: Locale): void {
-  let slots = ls.deSlots!;
-  while (slots.length > 1) {
-    const label = roundLabel(slots.length);
-    const winners: number[] = [];
-    for (let i = 0; i < slots.length; i += 2) {
-      const x = slots[i];
-      const y = slots[i + 1];
-      if (x === BYE && y === BYE) continue;
-      if (x === BYE) {
-        winners.push(y);
-        continue;
-      }
-      if (y === BYE) {
-        winners.push(x);
-        continue;
-      }
-      const r = simulateOne(ls, x, y, deFormat(ls.ageCategory).touches, "DE", label, locale);
-      ls.standings.push({ playerId: r.loserId, position: slots.length / 2 + 1 });
-      winners.push(r.winnerId);
-    }
-    slots = winners;
-  }
-  ls.deSlots = slots;
-  setChampion(ls, slots[0]);
-}
-
-/**
- * Canlı turnuvayı başlatır: combatant snapshot'ları + pul çekimi. Hiçbir maç oynanmaz; ekranda
- * sırayla oynanır. Kayıt tüketilir; hafta turnuva bitince ilerler (finalize).
- */
-export async function startLiveTournament(
-  gs: { id: number; seed: string; currentDate: Date; dayIndex: number; careerStartDay: number },
-  human: NonNullable<Awaited<ReturnType<typeof loadState>>>["human"],
-  level: TournamentLevel,
-): Promise<void> {
-  const quarter = quarterOf(gs.dayIndex);
-  const week = monthOfQuarter(gs.dayIndex); // "hafta" alanı artık ayı (h1..h12) saklar
-  const base = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay)); // insanın yaş kategorisi
-
-  // M11.3b-2: ortak turnuva örneği — kapsam anahtarı + kapsam-içi diğer kayıtlı gerçek oyuncular.
-  const country = await prisma.country.findUnique({ where: { id: human.nationalityId } });
-  const myCity = human.club?.city ?? "";
-  const myScope = geoScopeForLevel(level, country?.code ?? "??", myCity);
-  const scopeKey = tournamentScopeKey(level, country?.code ?? "??", myCity, base.categoryId, gs.dayIndex);
-
-  const regs = await prisma.registration.findMany({ where: { worldDay: gs.dayIndex, level } });
-  const coTactic = new Map(regs.map((r) => [r.playerId, r.tactic as Tactic]));
-  const coCat = new Map(regs.map((r) => [r.playerId, r.categoryId]));
-  const coRegPlayers = await prisma.player.findMany({
-    where: { id: { in: regs.filter((r) => r.playerId !== human.id).map((r) => r.playerId) }, isAI: false },
-    include: { skills: true, club: true, nationality: true },
-  });
-  // Kapsam-içi diğer gerçek oyuncular (aynı kategori + aynı coğrafi kapsam) → sahada BOT gibi (önceden-taktik).
-  const coHumans = coRegPlayers.filter(
-    (p) => coCat.get(p.id) === base.categoryId && geoScopeForLevel(level, p.nationality.code, p.club?.city ?? "") === myScope,
-  );
-
-  const aiNeeded = Math.max(0, FIELD_TARGET - 1 - coHumans.length);
-  const aiPlayers = await selectFieldAi(level, country?.code ?? "TR", myCity, scopeKey, human.gender, human.weapon, aiNeeded);
-
-  const snapshot = (
-    p: {
-      id: number;
-      firstName: string;
-      lastName: string;
-      weapon: string;
-      sharpness: number;
-      birthDate: Date;
-      adultHeightCm: number;
-      reachBiasCm: number;
-      buildFactor: number;
-      leftHanded: boolean;
-      traits: string;
-      morale: number;
-      motivation: number;
-      confidence: number;
-      stress: number;
-      equipmentLevel: number;
-      ownedEquipment: string;
-      experience: number;
-      skills: SkillRow[];
-    },
-    opts: { isHuman: boolean; tactic?: Tactic },
-  ): LiveCombatant => {
-    const age = currentAge(p.birthDate, quarter);
-    const ph = computePhysique(geneticsOf(p), age);
-    const sk = rowsToSkills(p.skills);
-    const skills: Record<string, number> = {};
-    for (const def of SKILLS) skills[def.key] = sk[def.key].current;
-    const traits = activeTraitsOf(p.traits, age); // o yaşta aktif trait'ler (kademeli açılım)
-    // Form HERKESTE (insan+AI): psikoloji + trait + ekipman + GÜNÜN HÂLİ (o güne özel).
-    // M11.3b-2 düzeltmesi: gs.seed (çözen oyuncuya özel) DEĞİL, scopeKey (ortak turnuva kimliği) — aksi
-    // halde aynı turnuvayı canlı oynayan iki gerçek oyuncu birbirinden farklı "gün hâli" görürdü.
-    const mood = dailyMood(createRng(`${scopeKey}:mood:${p.id}`));
-    return {
-      id: p.id,
-      name: `${p.firstName} ${p.lastName}`,
-      weapon: p.weapon,
-      skills,
-      sharpness: p.sharpness,
-      reachCm: ph.reachCm,
-      legLengthCm: ph.legLengthCm,
-      buildFactor: p.buildFactor,
-      leftHanded: p.leftHanded,
-      traits,
-      isHuman: opts.isHuman,
-      aiTactic: opts.tactic ?? tacticFromTraits(traits),
-      age,
-      conditionBonus:
-        psychologyCombatModifier(psychologyOf(p)) +
-        traitCombatModifier(traits) +
-        equipmentCombatModifier(p.equipmentLevel) +
-        equipmentCombatBonus(parseOwned(p.ownedEquipment)) + // Gladius ekipman (çok küçük)
-        experienceCombatModifier(p.experience) + // #28: birikmiş tecrübe (küçük, tavanlı)
-        mood,
-    };
-  };
-
-  const combatants: LiveCombatant[] = [
-    snapshot(human, { isHuman: true }),
-    ...coHumans.map((p) => snapshot(p, { isHuman: false, tactic: coTactic.get(p.id) ?? "BALANCED" })),
-    ...aiPlayers.map((p) => snapshot(p, { isHuman: false })),
-  ];
-  if (combatants.length < 2) throw new GameError("no_opponents", "Turnuva için yeterli rakip yok.");
-
-  // M11.3b-2 düzeltmesi: tohum artık çözen oyuncunun KENDİ gs.seed'i değil, PAYLAŞILAN scopeKey'den
-  // türetiliyor — aksi halde aynı ortak turnuvayı aynı anda canlı oynayan iki gerçek oyuncu, birbirinden
-  // habersiz iki FARKLI paralel sonuç görüyordu (rakip isimleri, skorlar, hatta pul çekimi bile
-  // uyuşmuyordu). Bkz. docs/DEVIR.md "Canlı turnuvada paralel-simülasyon çakışması".
-  const seedKey = `tour:${scopeKey}`;
-
-  // Pul çekimi (deterministik, GDD 17.41) — kapsam-içi herkes AYNI çekimi görsün diye karıştırılacak
-  // liste id'ye göre sabit sıralanıyor (kim "ben", kim "kapsam-içi diğeri" olursa olsun aynı girdi).
-  const drawRng = createRng(`${seedKey}:draw`);
-  const orderedIds = [...combatants.map((c) => c.id)].sort((a, b) => a - b);
-  const shuffled = drawRng.shuffle(orderedIds);
-  const sizes = computePoolSizes(shuffled.length, POOL_SIZE);
-  const pools: number[][] = [];
-  let cursor = 0;
-  for (const s of sizes) {
-    pools.push(shuffled.slice(cursor, cursor + s));
-    cursor += s;
-  }
-  const humanPool = pools.find((p) => p.includes(human.id))!;
-  const humanPoolOppOrder = humanPool.filter((id) => id !== human.id);
-
-  const fatigue: Record<number, number> = {};
-  fatigue[human.id] = human.fatigue;
-  for (const p of coHumans) fatigue[p.id] = p.fatigue;
-  for (const p of aiPlayers) fatigue[p.id] = p.fatigue;
-
-  const startTime = new Date(gs.currentDate);
-  startTime.setUTCHours(19, 0, 0, 0); // turnuva 19:00 başlar (gün 00:00 döner, etkinlik akşam — #25)
-
-  const ls: LiveState = {
-    version: 1,
-    level,
-    categoryId: base.categoryId,
-    ageCategory: base.ageCategory,
-    quarter,
-    week,
-    seedKey,
-    scopeKey,
-    coHumanIds: coHumans.map((p) => p.id),
-    startTimeMs: startTime.getTime(),
-    humanId: human.id,
-    combatants,
-    fatigue,
-    pools,
-    humanPoolOppOrder,
-    humanPoolIndex: 0,
-    poolEndOffsetMin: humanPoolOppOrder.length * 2 + 5,
-    matches: [],
-    phase: "POOL",
-    stage: "POOL_INTRO", // önce pul kuraları görünür, sonra maçlar
-    deStep: 0,
-    byes: [],
-    standings: [],
-  };
-
-  await prisma.gameState.update({
-    where: { id: gs.id },
-    data: { liveTournament: JSON.stringify(ls) },
-  });
-}
-
-/** Sıradaki insan maçını seçilen taktikle oynar (pul veya eleme). Faz sonu geçişlerini yönetir. */
-export async function playLiveMatch(tactic: Tactic): Promise<void> {
-  const live = await loadLive();
-  if (!live) throw new Error("Aktif turnuva yok.");
-  const { gs, human, ls } = live;
-  const locale = await getLocale();
-
-  if (ls.phase === "POOL") {
-    const oppId = ls.humanPoolOppOrder[ls.humanPoolIndex];
-    if (oppId == null) throw new Error("Sıradaki pul maçı yok.");
-    simulateOne(ls, ls.humanId, oppId, POOL_TOUCHES, "POOL", `Pul ${humanPoolNumber(ls)}`, locale, tactic, (ls.humanPoolIndex + 1) * 2);
-    ls.humanPoolIndex++;
-    ls.lastAction = "play"; // taze maç → izlenmeden sıradaki taktik açılmaz
-    // Son pul maçıysa: WAIT_POOL (maç izlenir → 10 sn → pul sonucu). Böylece son maç bitmeden
-    // pul aşaması sonucu ekrana düşmez. Değilse pul maçları devam eder.
-    ls.stage = ls.humanPoolIndex >= ls.humanPoolOppOrder.length ? "WAIT_POOL" : "POOL";
-    await saveLive(gs.id, ls);
-    return;
-  }
-
-  if (ls.phase === "DE") {
-    // Eleme maçı periyot periyot oynanır (GDD 18.8: 3×3 dk). Devre arası taktik değişebilir.
-    let prog = ls.liveMatch;
-    if (!prog) {
-      const rc = ls.deRound;
-      if (!rc) throw new Error("Sıradaki eleme maçı yok.");
-      prog = {
-        oppId: rc.oppId,
-        round: rc.label,
-        roundSize: rc.roundSize,
-        humanPairIndex: rc.humanPairIndex,
-        periodsPlayed: 0,
-        scoreHuman: 0,
-        scoreOpp: 0,
-        clockSec: 0,
-        log: [],
-        prevLen: 0,
-        timeOffsetMin: ls.poolEndOffsetMin + ls.deStep * 5,
-      };
-    }
-
-    const fmt = deFormat(ls.ageCategory); // U10: 10 tuş/2 periyot, üstü: 15 tuş/3 periyot
-    const periodNo = prog.periodsPlayed + 1;
-    const a = liveCombatant(ls, ls.humanId, tactic); // bu periyodun taktiği
-    const b = liveCombatant(ls, prog.oppId);
-    const oppTactic = ls.combatants.find((c) => c.id === prog!.oppId)?.aiTactic ?? "BALANCED";
-    const base = `${ls.seedKey}:de:${prog.round}:${Math.min(ls.humanId, prog.oppId)}-${Math.max(ls.humanId, prog.oppId)}`;
-
-    prog.prevLen = prog.log.length;
-    // U10'da 1. periyot 5 tuşta biter (FIE gençler); diğer periyotlarda tavan = maç hedefi.
-    const periodCap = fmt.touches === 10 && periodNo === 1 ? 5 : fmt.touches;
-    const pr = simulatePeriod(a, b, createRng(`${base}:p${periodNo}`), {
-      target: fmt.touches,
-      startA: prog.scoreHuman,
-      startB: prog.scoreOpp,
-      startClockSec: prog.clockSec,
-      periodEndSec: periodNo * PERIOD_SECONDS,
-      includeHeader: periodNo === 1,
-      periodCap,
-      locale,
-    });
-    // Periyot başlığı + tuşlar.
-    if (periodNo === 1 && pr.log.length > 0) prog.log.push(pr.log[0]); // "Maç gücü …"
-    const periodHead =
-      locale === "en"
-        ? `▸ Period ${periodNo} — you: ${t(locale, `tactic.${tactic}`)}, opp: ${t(locale, `tactic.${oppTactic}`)}`
-        : locale === "fr"
-          ? `▸ Période ${periodNo} — toi : ${t(locale, `tactic.${tactic}`)}, adv. : ${t(locale, `tactic.${oppTactic}`)}`
-          : locale === "de"
-            ? `▸ Periode ${periodNo} — du: ${t(locale, `tactic.${tactic}`)}, Gegner: ${t(locale, `tactic.${oppTactic}`)}`
-            : locale === "es"
-              ? `▸ Periodo ${periodNo} — tú: ${t(locale, `tactic.${tactic}`)}, rival: ${t(locale, `tactic.${oppTactic}`)}`
-              : locale === "it"
-                ? `▸ Periodo ${periodNo} — tu: ${t(locale, `tactic.${tactic}`)}, avversario: ${t(locale, `tactic.${oppTactic}`)}`
-                : locale === "ru"
-                  ? `▸ Период ${periodNo} — вы: ${t(locale, `tactic.${tactic}`)}, соперник: ${t(locale, `tactic.${oppTactic}`)}`
-                  : locale === "pt"
-                    ? `▸ Período ${periodNo} — você: ${t(locale, `tactic.${tactic}`)}, adversário: ${t(locale, `tactic.${oppTactic}`)}`
-                    : locale === "zh"
-                      ? `▸ 第 ${periodNo} 局 — 你：${t(locale, `tactic.${tactic}`)}，对手：${t(locale, `tactic.${oppTactic}`)}`
-                      : `▸ ${periodNo}. Periyot — sen: ${t(locale, `tactic.${tactic}`)}, rakip: ${t(locale, `tactic.${oppTactic}`)}`;
-    prog.log.push(periodHead);
-    prog.log.push(...pr.log.slice(periodNo === 1 ? 1 : 0));
-    prog.scoreHuman = pr.scoreA;
-    prog.scoreOpp = pr.scoreB;
-    prog.clockSec = pr.clockSec;
-    prog.periodsPlayed = periodNo;
-
-    let decided = pr.decided;
-    let winnerId = pr.winnerId;
-    if (!decided && periodNo >= fmt.periods) {
-      // 3 periyot bitti: skor farklıysa yüksek kazanır, eşitse altın tuş (la belle).
-      if (pr.scoreA !== pr.scoreB) {
-        winnerId = pr.scoreA > pr.scoreB ? ls.humanId : prog.oppId;
-        prog.log.push(
-          locale === "en"
-            ? `⏱ Time up — ${nameOf(ls, winnerId)} finished ahead ${prog.scoreHuman}-${prog.scoreOpp}.`
-            : locale === "fr"
-              ? `⏱ Temps écoulé — ${nameOf(ls, winnerId)} a terminé en tête ${prog.scoreHuman}-${prog.scoreOpp}.`
-              : locale === "de"
-                ? `⏱ Zeit abgelaufen — ${nameOf(ls, winnerId)} beendete in Führung ${prog.scoreHuman}-${prog.scoreOpp}.`
-                : locale === "es"
-                  ? `⏱ Tiempo agotado — ${nameOf(ls, winnerId)} terminó por delante ${prog.scoreHuman}-${prog.scoreOpp}.`
-                  : locale === "it"
-                    ? `⏱ Tempo scaduto — ${nameOf(ls, winnerId)} ha chiuso in vantaggio ${prog.scoreHuman}-${prog.scoreOpp}.`
-                    : locale === "ru"
-                      ? `⏱ Время вышло — ${nameOf(ls, winnerId)} завершил впереди ${prog.scoreHuman}-${prog.scoreOpp}.`
-                      : locale === "pt"
-                        ? `⏱ Tempo esgotado — ${nameOf(ls, winnerId)} terminou à frente ${prog.scoreHuman}-${prog.scoreOpp}.`
-                        : locale === "zh"
-                          ? `⏱ 时间到 — ${nameOf(ls, winnerId)} 以 ${prog.scoreHuman}-${prog.scoreOpp} 领先结束。`
-                          : `⏱ Süre doldu — ${nameOf(ls, winnerId)} ${prog.scoreHuman}-${prog.scoreOpp} önde bitirdi.`,
-        );
-      } else {
-        const lb = simulateLaBelle(a, b, createRng(`${base}:belle`), { startA: pr.scoreA, startB: pr.scoreB, locale });
-        prog.log.push(...lb.log);
-        prog.scoreHuman = lb.scoreA;
-        prog.scoreOpp = lb.scoreB;
-        winnerId = lb.winnerId;
-      }
-      decided = true;
-    }
-
-    if (!decided) {
-      // Devre arası — sonraki periyot için taktik seçilecek (periyot izlenmeden açılmaz).
-      ls.liveMatch = prog;
-      ls.lastAction = "play";
-      ls.stage = "DE"; // maç sürüyor (devre arası) — henüz WAIT_DE değil
-      await saveLive(gs.id, ls);
-      return;
-    }
-
-    // Maç bitti → kalıcı maç kaydına yaz + tabloyu ilerlet.
-    const loserId = winnerId === ls.humanId ? prog.oppId : ls.humanId;
-    prog.log.push(
-      locale === "en"
-        ? `🏁 ${nameOf(ls, winnerId!)} won the match ${prog.scoreHuman}-${prog.scoreOpp}.`
-        : locale === "fr"
-          ? `🏁 ${nameOf(ls, winnerId!)} a gagné le match ${prog.scoreHuman}-${prog.scoreOpp}.`
-          : locale === "de"
-            ? `🏁 ${nameOf(ls, winnerId!)} gewann das Gefecht ${prog.scoreHuman}-${prog.scoreOpp}.`
-            : locale === "es"
-              ? `🏁 ${nameOf(ls, winnerId!)} ganó el combate ${prog.scoreHuman}-${prog.scoreOpp}.`
-              : locale === "it"
-                ? `🏁 ${nameOf(ls, winnerId!)} ha vinto l'incontro ${prog.scoreHuman}-${prog.scoreOpp}.`
-                : locale === "ru"
-                  ? `🏁 ${nameOf(ls, winnerId!)} выиграл бой ${prog.scoreHuman}-${prog.scoreOpp}.`
-                  : locale === "pt"
-                    ? `🏁 ${nameOf(ls, winnerId!)} venceu o combate ${prog.scoreHuman}-${prog.scoreOpp}.`
-                    : locale === "zh"
-                      ? `🏁 ${nameOf(ls, winnerId!)} 以 ${prog.scoreHuman}-${prog.scoreOpp} 赢得比赛。`
-                      : `🏁 ${nameOf(ls, winnerId!)} maçı ${prog.scoreHuman}-${prog.scoreOpp} kazandı.`,
-    );
-    const gain = Math.max(2, Math.round(fmt.touches * 0.45));
-    // Dayanıklılık'a göre azaltılmış maç yorgunluğu (canlı eleme maçı).
-    ls.fatigue[ls.humanId] = clamp((ls.fatigue[ls.humanId] ?? 0) + gain * matchFatigueMultiplier(enduranceOf(ls, ls.humanId)), 0, 100);
-    ls.fatigue[prog.oppId] = clamp((ls.fatigue[prog.oppId] ?? 0) + gain * matchFatigueMultiplier(enduranceOf(ls, prog.oppId)), 0, 100);
-    ls.matches.push({
-      phase: "DE",
-      round: prog.round,
-      aId: ls.humanId,
-      bId: prog.oppId,
-      aName: nameOf(ls, ls.humanId),
-      bName: nameOf(ls, prog.oppId),
-      scoreA: prog.scoreHuman,
-      scoreB: prog.scoreOpp,
-      winnerId: winnerId!,
-      loserId,
-      log: prog.log,
-      involvesHuman: true,
-      humanTactic: tactic,
-      timeOffsetMin: prog.timeOffsetMin,
-    });
-
-    const rc = ls.deRound!;
-    rc.winners[rc.humanPairIndex] = winnerId!;
-    ls.standings.push({ playerId: loserId, position: rc.roundSize / 2 + 1 });
-    ls.deStep++;
-    const next = rc.winners.filter((w): w is number => w !== null && w !== BYE);
-    ls.deRound = undefined;
-    ls.liveMatch = undefined;
-    if (winnerId !== ls.humanId) {
-      ls.deSlots = next;
-      if (next.length <= 1) setChampion(ls, next[0]);
-      else finishBracketBulk(ls, locale);
-    } else if (next.length <= 1) {
-      setChampion(ls, ls.humanId);
-    } else {
-      ls.deSlots = next;
-      openDeRound(ls, locale);
-    }
-    ls.lastAction = "play"; // biten maç izlenmeden sonraki tur/sonuç açılmaz
-    ls.stage = "WAIT_DE"; // maç izlenir → 10 sn → sonraki çatal / turnuva sonucu
-    if (ls.championId != null) await finalizeLive(gs, human, ls); // şampiyon set ⇔ turnuva bitti
-    await saveLive(gs.id, ls);
-    return;
-  }
-
-  throw new GameError("no_match", "Şu an oynanacak maç yok.");
-}
-
-/** Pul sıralamasına göre eleme tablosunu (deSlots) kurar ve ilk turu açar. Kaydetmez. */
-function enterBracketCore(ls: LiveState, locale: Locale): void {
-  const ranking = ls.ranking!;
-  const order = bracketSeedOrder(bracketSize(ranking.length));
-  ls.deSlots = order.map((seedNo) => (seedNo <= ranking.length ? ranking[seedNo - 1].playerId : BYE));
-  ls.phase = "DE";
-  ls.deStep = 0;
-  openDeRound(ls, locale);
-}
-
-/**
- * Tek "İlerle/Devam" aksiyonu — aşamalar arasında geçiş (kullanıcı butonu veya 10 sn geri sayım).
- * Ekran her zaman TEK aşama gösterdiği için akış tümüyle bu imleçle sürer.
- */
-export async function advanceLiveStage(): Promise<void> {
-  const live = await loadLive();
-  if (!live) throw new Error("Aktif turnuva yok.");
-  const { gs, human, ls } = live;
-  const locale = await getLocale();
-  switch (ls.stage) {
-    case "POOL_INTRO":
-      ls.stage = "POOL"; // pul maçlarına başla
-      break;
-    case "WAIT_POOL":
-      finishPool(ls, locale); // pul sonucu + FIE sıralaması hesaplanır (phase → POOL_DONE)
-      ls.lastAction = "reveal";
-      ls.stage = "POOL_RESULT";
-      break;
-    case "POOL_RESULT":
-      ls.stage = "STANDINGS";
-      break;
-    case "STANDINGS":
-      ls.stage = "KO_DRAW";
-      break;
-    case "KO_DRAW":
-      if (ls.phase === "POOL_DONE") {
-        enterBracketCore(ls, locale); // ilk tur tablosu + açılış
-        ls.lastAction = "enter";
-        ls.stage = ls.championId != null ? "WAIT_DE" : "DE";
-        if (ls.championId != null) await finalizeLive(gs, human, ls); // tek kişilik tablo vb. uç durum
-      } else {
-        ls.lastAction = "enter"; // sıradaki eleme maçının taktiği hemen görünür
-        ls.stage = "DE";
-      }
-      break;
-    case "WAIT_DE":
-      ls.stage = ls.phase === "DONE" ? "DONE" : "KO_DRAW";
-      break;
-    default:
-      break; // POOL / DE gibi aşamalar maç aksiyonuyla ilerler
-  }
-  await saveLive(gs.id, ls);
-}
-
-/** Biten canlı turnuvayı temizler (kullanıcı kariyere döner). */
-export async function leaveLiveTournament(): Promise<void> {
-  const gs = await currentGameState();
-  if (!gs) return;
-  await prisma.gameState.update({ where: { id: gs.id }, data: { liveTournament: null } });
-}
-
-/** Canlı turnuva bitince kalıcılaştırır (permanent tablolar + ekonomi/ranking/başarı + hafta ilerler). */
-async function finalizeLive(
-  gs: { id: number; seed: string; currentDate: Date; dayIndex: number; careerStartDay: number },
-  human: NonNullable<Awaited<ReturnType<typeof loadState>>>["human"],
-  ls: LiveState,
-): Promise<void> {
-  const base = currentIdentity(human, careerQuarter(gs.dayIndex, gs.careerStartDay)); // insanın kategorisi
-  const outcome: TournamentOutcome = {
-    pools: ls.poolResults ?? [],
-    ranking: (ls.ranking ?? []).map((r) => ({ playerId: r.playerId, name: nameOf(ls, r.playerId), seedRank: r.seedRank })),
-    matches: ls.matches.map(
-      (m): TournamentMatch => ({
-        phase: m.phase,
-        round: m.round,
-        aName: m.aName,
-        bName: m.bName,
-        aId: m.aId,
-        bId: m.bId,
-        scoreA: m.scoreA,
-        scoreB: m.scoreB,
-        winnerId: m.winnerId,
-        loserId: m.loserId,
-        log: m.log,
-        fatigueGain: 0,
-        analysis: { effA: 0, effB: 0, winProbA: 0, modsA: [], modsB: [] },
-      }),
-    ),
-    standings: ls.standings,
-    championId: ls.championId ?? ls.humanId,
-    finalFatigue: ls.fatigue,
-  };
-  // M11.3b-2: ortak örnek. Başka biri (eşzamanlı/offline) zaten çözmüşse çift oluşturma → mevcut sonucu kullan.
-  const existing = ls.scopeKey ? await prisma.tournament.findUnique({ where: { scopeKey: ls.scopeKey } }) : null;
-  if (existing) {
-    await prisma.$transaction((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
-    const part = await prisma.tournamentParticipant.findFirst({
-      where: { tournamentId: existing.id, playerId: human.id },
-      select: { finalPosition: true },
-    });
-    const rankScope = rankingScopeForLevel(ls.level, geoFromScopeKey(ls.scopeKey ?? null));
-    const rank = rankScope
-      ? await prisma.ranking.findUnique({
-          where: { playerId_categoryId_quarter_scope: { playerId: human.id, categoryId: base.categoryId, quarter: quarterOf(gs.dayIndex), scope: rankScope } },
-          select: { position: true },
-        })
-      : null;
-    ls.finalTournamentId = existing.id;
-    ls.earnedPoints = rankingPointsForPosition(part?.finalPosition ?? outcome.pools.length, ls.level);
-    // Turnuva başkası tarafından çözülmüş olsa da oyuncu katıldı → tecrübesini al (#28).
-    const xp = experienceForTournament(part?.finalPosition ?? outcome.pools.length, ls.level);
-    await prisma.player.update({ where: { id: human.id }, data: { experience: { increment: xp } } });
-    ls.earnedXp = xp;
-    ls.newRank = rank?.position ?? null;
-    return;
-  }
-  // Kapsam-içi diğer gerçek oyuncular da etki alır (Model A); humans[0]=canlı oyuncu (günü ilerler).
-  const coHumans = ls.coHumanIds?.length
-    ? await prisma.player.findMany({ where: { id: { in: ls.coHumanIds } } })
-    : [];
-  const fin = await finalizeTournament(gs, [human, ...coHumans], ls.level, base, outcome, ls.seedKey, { scopeKey: ls.scopeKey });
-  ls.finalTournamentId = fin.id;
-  ls.earnedPoints = fin.earnedPoints;
-  ls.earnedXp = fin.earnedXp;
-  ls.newRank = fin.newRank;
-}
-
-/** Canlı turnuva görünümü (etkileşimli ekran). */
-export interface LiveMatchView {
-  round: string;
-  phase: "POOL" | "DE";
-  aName: string;
-  bName: string;
-  scoreA: number;
-  scoreB: number;
-  aIsHuman: boolean;
-  bIsHuman: boolean;
-  log: string[];
-  timeLabel: string;
-}
-export interface LiveTournamentDTO {
-  name: string;
-  categoryId: string;
-  phase: LiveState["phase"];
-  stage: LiveStage; // ekranın gösterdiği tek aşama
-  playerName: string; // insanın adı (eleme/periyot kartında "Sen" yerine)
-  poolIntro?: { poolNumber: number; members: { name: string; isHuman: boolean }[] } | null; // pul kuraları
-  poolFixtures?: { matchNo: number; oppName: string; done: boolean; scoreHuman: number; scoreOpp: number }[]; // tüm pul maçların (sabit liste)
-  humanPoolNumber?: number; // insanın havuz numarası (pul kağıdında öne çıkarmak için)
-  roundName?: string | null; // KO_DRAW: o turun adı (Son 32…)
-  roundDraw?: { aName: string; bName: string; aIsHuman: boolean; bIsHuman: boolean }[]; // KO_DRAW: eşleşmeler
-  poolPlayed: number;
-  poolTotal: number;
-  poolAwaitingResult: boolean; // tüm pul maçları oynandı, sonuç henüz açıklanmadı
-  freshMatch: boolean; // son aksiyon maç oynamaktı → izlenecek taze maç var (sıradaki aksiyon gizli)
-  player: { condition: number; sharpness: number; overall: number }; // üst bilgi çubuğu
-  played: LiveMatchView[];
-  byes: { round: string; timeLabel: string }[];
-  pending: { round: string; phase: "POOL" | "DE"; oppName: string; timeLabel: string; matchNo?: number } | null;
-  upcoming: { oppName: string; timeLabel: string }[];
-  liveMatch?: {
-    round: string;
-    oppName: string;
-    scoreHuman: number;
-    scoreOpp: number;
-    periodsPlayed: number;
-    totalPeriods: number;
-    nextPeriod: number;
-    log: string[];
-    prevLen: number; // canlı akışta yalnız son periyodu animasyonla göster
-  } | null;
-  pools?: PoolViewDTO[];
-  poolSheets?: PoolSheetDTO[]; // pul kağıdı (poule) — pul bitince
-  seedRank?: number | null;
-  // pul sonrası klasman (seeding) — gerçek pul klasmanı gibi V (galibiyet)/maç, averaj (Ind), attığı tuş
-  seeding?: {
-    name: string;
-    seedRank: number;
-    isHuman: boolean;
-    wins: number;
-    matches: number;
-    touchesScored: number;
-    touchesReceived: number;
-    indicator: number;
-  }[];
-  standings?: { name: string; position: number; isHuman: boolean }[];
-  championName?: string;
-  finalPosition?: number;
-  finalTournamentId?: number;
-  earnedPoints?: number; // kazanılan ranking puanı (klasman)
-  earnedXp?: number; // kazanılan tecrübe (#28)
-  givesRankingPoints?: boolean; // bu turnuva klasman puanı veriyor mu (Open vermez)
-  newRank?: number | null; // turnuva sonrası Quarter Ranking sırası
-}
-
-function clockLabel(ls: LiveState, offsetMin: number): string {
-  const d = new Date(ls.startTimeMs + offsetMin * 60000);
-  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-}
-
-export async function getLiveTournament(): Promise<LiveTournamentDTO | null> {
-  const live = await loadLive();
-  if (!live) return null;
-  const ls = live.ls;
-  const locale = await getLocale();
-  const humanFatigue = ls.fatigue[ls.humanId] ?? live.human.fatigue; // turnuva-içi güncel yorgunluk
-  const playerStats = {
-    condition: Math.round(100 - clamp(humanFatigue, 0, 100)),
-    sharpness: Math.round(live.human.sharpness),
-    overall: roundSkill(overall(rowsToSkills(live.human.skills))),
-  };
-  const played: LiveMatchView[] = ls.matches
-    .filter((m) => m.involvesHuman)
-    .map((m) => ({
-      round: localizeRound(locale, m.round),
-      phase: m.phase,
-      aName: m.aName,
-      bName: m.bName,
-      scoreA: m.scoreA,
-      scoreB: m.scoreB,
-      aIsHuman: m.aId === ls.humanId,
-      bIsHuman: m.bId === ls.humanId,
-      log: m.log,
-      timeLabel: clockLabel(ls, m.timeOffsetMin ?? 0),
-    }));
-  const byes = ls.byes.map((b) => ({ round: localizeRound(locale, b.round), timeLabel: clockLabel(ls, b.timeOffsetMin) }));
-
-  let pending: LiveTournamentDTO["pending"] = null;
-  const upcoming: { oppName: string; timeLabel: string }[] = [];
-  if (ls.phase === "POOL" && ls.humanPoolIndex < ls.humanPoolOppOrder.length) {
-    const idx = ls.humanPoolIndex;
-    pending = {
-      round: t(locale, "round.pool", { n: humanPoolNumber(ls) }),
-      phase: "POOL",
-      oppName: nameOf(ls, ls.humanPoolOppOrder[idx]),
-      timeLabel: clockLabel(ls, (idx + 1) * 2),
-      matchNo: idx + 1,
-    };
-    for (let k = idx + 1; k < ls.humanPoolOppOrder.length; k++) {
-      upcoming.push({ oppName: nameOf(ls, ls.humanPoolOppOrder[k]), timeLabel: clockLabel(ls, (k + 1) * 2) });
-    }
-  } else if (ls.phase === "DE" && ls.deRound && !ls.liveMatch) {
-    pending = {
-      round: localizeRound(locale, ls.deRound.label),
-      phase: "DE",
-      oppName: nameOf(ls, ls.deRound.oppId),
-      timeLabel: clockLabel(ls, ls.poolEndOffsetMin + ls.deStep * 5),
-    };
-  }
-
-  const dto: LiveTournamentDTO = {
-    name: tournamentDisplayName(
-      locale,
-      ls.ageCategory,
-      ls.level,
-      tournamentHostFrom(ls.level, Number(ls.scopeKey?.split(":").pop() ?? 0) || 0, ls.scopeKey ?? null),
-      countryCodeFromScopeKey(ls.scopeKey ?? null),
-    ),
-    categoryId: ls.categoryId,
-    phase: ls.phase,
-    stage: ls.stage ?? (ls.phase === "DONE" ? "DONE" : ls.phase === "DE" ? "DE" : "POOL"),
-    playerName: nameOf(ls, ls.humanId),
-    poolPlayed: ls.humanPoolIndex,
-    poolAwaitingResult: ls.phase === "POOL" && ls.humanPoolIndex >= ls.humanPoolOppOrder.length,
-    freshMatch: ls.lastAction === "play",
-    poolTotal: ls.humanPoolOppOrder.length,
-    player: playerStats,
-    played,
-    byes,
-    pending,
-    upcoming,
-    liveMatch: ls.liveMatch
-      ? {
-          round: localizeRound(locale, ls.liveMatch.round),
-          oppName: nameOf(ls, ls.liveMatch.oppId),
-          scoreHuman: ls.liveMatch.scoreHuman,
-          scoreOpp: ls.liveMatch.scoreOpp,
-          periodsPlayed: ls.liveMatch.periodsPlayed,
-          totalPeriods: deFormat(ls.ageCategory).periods,
-          nextPeriod: ls.liveMatch.periodsPlayed + 1,
-          log: ls.liveMatch.log,
-          prevLen: ls.liveMatch.prevLen,
-        }
-      : null,
-  };
-
-  // Pul kağıdı + insanın havuz no + maç listesi — pul aşamasında da (canlı dolar).
-  dto.humanPoolNumber = humanPoolNumber(ls);
-  const membership = new Map<number, number>();
-  ls.pools.forEach((pool, pi) => pool.forEach((id) => membership.set(id, pi + 1)));
-  dto.poolSheets = buildPoolSheets(
-    ls.matches.filter((m) => m.phase === "POOL").map((m) => ({ aId: m.aId, bId: m.bId, scoreA: m.scoreA, scoreB: m.scoreB })),
-    membership,
-    new Map(ls.combatants.map((c) => [c.id, c.name])),
-    ls.humanId,
-  );
-  // İnsanın tüm pul maçları — sabit sıralı liste (oynanan = skor, kalan = kilitli).
-  const humanPoolPlayed = ls.matches.filter((m) => m.phase === "POOL" && m.aId === ls.humanId);
-  dto.poolFixtures = ls.humanPoolOppOrder.map((oppId, i) => {
-    const pm = humanPoolPlayed[i];
-    return {
-      matchNo: i + 1,
-      oppName: nameOf(ls, oppId),
-      done: i < ls.humanPoolIndex,
-      scoreHuman: pm?.scoreA ?? 0,
-      scoreOpp: pm?.scoreB ?? 0,
-    };
-  });
-
-  if (ls.phase !== "POOL") {
-    dto.pools = buildPoolsView(
-      (ls.poolResults ?? []).map((p) => ({
-        playerId: p.playerId,
-        poolNumber: p.poolNumber,
-        wins: p.wins,
-        losses: p.losses,
-        indicator: p.indicator,
-      })),
-      new Map(ls.combatants.map((c) => [c.id, c.name])),
-      ls.humanId,
-    );
-    dto.seedRank = ls.ranking?.find((r) => r.playerId === ls.humanId)?.seedRank ?? null;
-
-    // Pul sonrası klasman (seeding) — sıralı liste + gerçek pul klasmanı istatistikleri.
-    if (ls.ranking) {
-      const stat = new Map((ls.poolResults ?? []).map((p) => [p.playerId, p]));
-      dto.seeding = [...ls.ranking]
-        .sort((a, b) => a.seedRank - b.seedRank)
-        .map((r) => {
-          const s = stat.get(r.playerId);
-          return {
-            name: nameOf(ls, r.playerId),
-            seedRank: r.seedRank,
-            isHuman: r.playerId === ls.humanId,
-            wins: s?.wins ?? 0,
-            matches: s?.matches ?? 0,
-            touchesScored: s?.touchesScored ?? 0,
-            touchesReceived: s?.touchesReceived ?? 0,
-            indicator: s?.indicator ?? 0,
-          };
-        });
-    }
-
-    // KO_DRAW aşaması: o an oynanacak turun eşleşmelerini (kurasını) göster.
-    // İlk tur: pul sıralamasından (ranking). Sonraki turlar: açılmış deRound'dan.
-    if (dto.stage === "KO_DRAW") {
-      let slots: number[] = [];
-      let roundLbl = "";
-      if (ls.phase === "POOL_DONE" && ls.ranking) {
-        const ranking = ls.ranking;
-        const size = bracketSize(ranking.length);
-        slots = bracketSeedOrder(size).map((s) => (s <= ranking.length ? ranking[s - 1].playerId : BYE));
-        roundLbl = roundLabel(size);
-      } else if (ls.deRound) {
-        slots = ls.deRound.slots;
-        roundLbl = ls.deRound.label;
-      }
-      const roundDraw: NonNullable<LiveTournamentDTO["roundDraw"]> = [];
-      for (let i = 0; i < slots.length; i += 2) {
-        const x = slots[i];
-        const y = slots[i + 1];
-        roundDraw.push({
-          aName: x === BYE ? t(locale, "canli.bye") : nameOf(ls, x),
-          bName: y === BYE ? t(locale, "canli.bye") : nameOf(ls, y),
-          aIsHuman: x === ls.humanId,
-          bIsHuman: y === ls.humanId,
-        });
-      }
-      dto.roundDraw = roundDraw;
-      dto.roundName = localizeRound(locale, roundLbl);
-    }
-  }
-
-  // Pul kuraları (POOL_INTRO): insanın havuzu + üyeleri.
-  if (dto.stage === "POOL_INTRO") {
-    const pi = ls.pools.findIndex((p) => p.includes(ls.humanId));
-    if (pi >= 0) {
-      dto.poolIntro = {
-        poolNumber: pi + 1,
-        members: ls.pools[pi].map((id) => ({ name: nameOf(ls, id), isHuman: id === ls.humanId })),
-      };
-    }
-  }
-  if (ls.phase === "DONE") {
-    dto.standings = [...ls.standings]
-      .sort((a, b) => a.position - b.position)
-      .map((s) => ({ name: nameOf(ls, s.playerId), position: s.position, isHuman: s.playerId === ls.humanId }));
-    dto.championName = ls.championId != null ? nameOf(ls, ls.championId) : "?";
-    dto.finalPosition = ls.standings.find((s) => s.playerId === ls.humanId)?.position;
-    dto.finalTournamentId = ls.finalTournamentId;
-    dto.earnedPoints = ls.earnedPoints;
-    dto.earnedXp = ls.earnedXp;
-    dto.givesRankingPoints = levelGivesRankingPoints(ls.level);
-    dto.newRank = ls.newRank;
-  }
-  return dto;
-}
-
-/** Canlı turnuva bitince kalıcılaştırır: permanent tablolar + ekonomi/ranking/başarı + hafta ilerler. */
-/**
- * M11.2 — Bir turnuvayı OFFLINE (çizelgeye göre) otomatik oynatır. İnsan önceden verdiği
- * taktikle oynar (bot gibi, sabit); AI'lar kendi stilleriyle. Saha = insan + kategorideki
- * AI havuzu. Combat sunucuda tek-atış `simulateTournament` ile; sonuç + ortak Quarter
- * Ranking canlı yolla AYNI `finalizeTournament`'a yazılır (tek kaynak, GDD 5.36).
- *
- * Not: bu offline yol sonucu tek-atış üretir (dakika-bazlı canlı çizelge M11.3'te replay
- * için kullanılacak); sonuç deterministik (seed) ve canlı yolla aynı kategoriyi paylaşır.
- */
 /** Turnuva alanı hedef boyutu (gerçek oyuncular + AI dolgu). */
 const FIELD_TARGET = 24;
 
@@ -4709,27 +3477,6 @@ export function tournamentScopeKey(
   worldDay: number,
 ): string {
   return `${level}:${geoScopeForLevel(level, countryCode, city)}:${categoryId}:${worldDay}`;
-}
-
-/** finalizeTournament'ın kişisel etki için ihtiyaç duyduğu asgari oyuncu alanları. */
-interface EffectHuman {
-  id: number;
-  fatigue: number;
-  sharpness: number;
-  morale: number;
-  motivation: number;
-  confidence: number;
-  stress: number;
-  status: string;
-  careerBestRank: number | null;
-  traits: string;
-  reputation: number;
-  equipmentLevel: number;
-  lastTraitEventDay: number;
-  clubId: number | null;
-  equipmentState: string | null;
-  weapon: string;
-  gender: string;
 }
 
 /** Combatant kurmak için gereken oyuncu alanları (insan veya AI). */
@@ -4937,190 +3684,6 @@ async function autoResolveTournament(
   await runDayTx((tx) => worldAdvanceTx(tx, gs, gs.dayIndex + 1));
 }
 
-/**
- * Turnuva sonucunu + klasmanı + kişisel etkileri yazar. M11.3b: `humans` kapsam-içi tüm gerçek
- * oyuncular; humans[0] ÇÖZÜCÜ (yalnız onun günü ilerler). Kişisel etkiler (ödül/psikoloji/keskinlik/
- * sakatlık/başarı) her human'a uygulanır (Model A). `scopeKey` verilirse ortak örnek olarak dedup'lanır.
- * Yalnız B-öncesi canlı oturumların bitişinde kullanılır; yeni turnuvalar liveTournament.ts'te tur tur çözülür.
- */
-async function finalizeTournament(
-  gs: { id: number; seed: string; currentDate: Date; dayIndex: number },
-  humans: readonly EffectHuman[],
-  level: TournamentLevel,
-  base: ReturnType<typeof currentIdentity>,
-  outcome: TournamentOutcome,
-  seedKey: string,
-  opts: { scopeKey?: string } = {},
-): Promise<{ id: number; earnedPoints: number; earnedXp: number; newRank: number | null }> {
-  const quarter = quarterOf(gs.dayIndex);
-  const week = monthOfQuarter(gs.dayIndex); // Tournament.week alanı artık ayı saklar
-  const categoryId = base.categoryId;
-  const tournamentName = `${base.ageCategory} ${TOURNAMENT_LABEL_TR[level]}`;
-  const positionByPlayer = new Map(outcome.standings.map((s) => [s.playerId, s.position]));
-  const seedByPlayer = new Map(outcome.ranking.map((r) => [r.playerId, r.seedRank]));
-  const resolver = humans[0];
-
-  // Her kapsam-içi oyuncunun kişisel etkilerini (tx dışı, saf) önceden hesapla.
-  const perHuman = humans.map((h) => {
-    const finalFatigue = clamp(outcome.finalFatigue[h.id] ?? h.fatigue, 0, 100);
-    const position = positionByPlayer.get(h.id) ?? outcome.pools.length;
-    return {
-      h,
-      position,
-      sharpness: applySharpness(h.sharpness, COMPETITION_SHARPNESS_GAIN),
-      injury: rollInjury(createRng(`${seedKey}:injury:${h.id}`), finalFatigue, base.age),
-      prize: prizeFor(level, position),
-      postPsych: psychAfterTournament(psychologyOf(h), position, outcome.pools.length),
-      reputation: reputationAfterEvent(h.reputation, activeTraitsOf(h.traits, base.age)), // çirkef/hilekâr → düşer
-      // 2C-2: maçta kullanılan aktif ekipman aşınır (0'da kırılır → yedek devreye girer).
-      wornKit: encodeKit(applyMatchWear(resolveKit(h.equipmentState, h.weapon as Weapon), h.weapon as Weapon, base.age, base.ageCategory, gs.dayIndex, h.gender as Gender)),
-    };
-  });
-
-  const txResult = await prisma.$transaction(async (tx) => {
-    const tournament = await tx.tournament.create({
-      data: { name: tournamentName, categoryId, level, quarter, week, date: gs.currentDate, status: "FINISHED", scopeKey: opts.scopeKey ?? null },
-    });
-
-    for (const c of outcome.pools) {
-      await tx.tournamentParticipant.create({
-        data: {
-          tournamentId: tournament.id,
-          playerId: c.playerId,
-          seed: seedByPlayer.get(c.playerId) ?? 0,
-          seedRank: seedByPlayer.get(c.playerId) ?? null,
-          finalPosition: positionByPlayer.get(c.playerId) ?? null,
-          poolNumber: c.poolNumber,
-          wins: c.wins,
-          losses: c.losses,
-          touchesScored: c.touchesScored,
-          touchesReceived: c.touchesReceived,
-          indicator: c.indicator,
-        },
-      });
-    }
-
-    for (let i = 0; i < outcome.matches.length; i++) {
-      const m = outcome.matches[i];
-      await tx.match.create({
-        data: {
-          tournamentId: tournament.id,
-          phase: m.phase,
-          round: m.round,
-          orderIndex: i,
-          playerAId: m.aId,
-          playerBId: m.bId,
-          scoreA: m.scoreA,
-          scoreB: m.scoreB,
-          winnerId: m.winnerId,
-          seed: seedKey,
-          log: m.log.join("\n"),
-        },
-      });
-    }
-
-    // Yorgunlukları kalıcılaştır (turlar arası birikim, GDD 18.37) — tüm katılımcılar (AI + insan).
-    for (const c of outcome.pools) {
-      await tx.player.update({
-        where: { id: c.playerId },
-        data: { fatigue: clamp(outcome.finalFatigue[c.playerId] ?? 0, 0, 100) },
-      });
-    }
-    // Her kapsam-içi oyuncu: keskinlik + ödül + psikoloji + sakatlık durumu.
-    for (const ph of perHuman) {
-      await tx.player.update({
-        where: { id: ph.h.id },
-        data: {
-          sharpness: ph.sharpness,
-          balance: { increment: ph.prize },
-          experience: { increment: experienceForTournament(ph.position, level) }, // #28: turnuva tecrübesi
-          morale: ph.postPsych.morale,
-          motivation: ph.postPsych.motivation,
-          confidence: ph.postPsych.confidence,
-          stress: ph.postPsych.stress,
-          reputation: ph.reputation,
-          equipmentState: ph.wornKit, // 2C-2: maç aşınması
-          status: ph.injury.injured ? "INJURED" : ph.h.status,
-          injuryDaysRemaining: ph.injury.injured ? ph.injury.days : 0,
-        },
-      });
-      // Kumbaram: turnuva ödülü (her insanın KENDİ işlem kaydına). Ödül 0 ise kayıt yok.
-      if (ph.prize > 0) {
-        const phGs = await tx.gameState.findUnique({ where: { humanPlayerId: ph.h.id }, select: { id: true, ledger: true } });
-        if (phGs) await tx.gameState.update({ where: { id: phGs.id }, data: { ledger: nextLedgerJson(phGs.ledger, { day: gs.dayIndex, key: "prize", amount: ph.prize, arg: level }) } });
-      }
-    }
-
-    // Ranking puanı → DOĞRU KAPSAMA: İl → ŞEHİR (CITY:<geo>), Ulusal → DOMESTIC, uluslararası → WORLD, Open → yok.
-    // İl artık ulusala karışmaz (kullanıcı 27.10). Her kapsam KENDİ içinde sıralanır (ayrı scope satırı).
-    const scope = rankingScopeForLevel(level, geoFromScopeKey(opts.scopeKey ?? null));
-    let newRankById = new Map<number, number>();
-    if (scope) {
-      for (const s of outcome.standings) {
-        const pts = rankingPointsForPosition(s.position, level);
-        if (pts <= 0) continue; // puansız derece Ranking'i şişirmesin
-        await tx.ranking.upsert({
-          where: { playerId_categoryId_quarter_scope: { playerId: s.playerId, categoryId, quarter, scope } },
-          create: { playerId: s.playerId, categoryId, quarter, scope, points: pts },
-          update: { points: { increment: pts } },
-        });
-      }
-      const rankRows = await tx.ranking.findMany({ where: { categoryId, quarter, scope } });
-      const ranked = rankEntries(rankRows.map((r) => ({ playerId: r.playerId, points: r.points })));
-      for (const r of ranked) {
-        await tx.ranking.update({
-          where: { playerId_categoryId_quarter_scope: { playerId: r.playerId, categoryId, quarter, scope } },
-          data: { position: r.position },
-        });
-      }
-      newRankById = new Map(ranked.map((r) => [r.playerId, r.position]));
-    }
-
-    // Her kapsam-içi oyuncu: kariyer en iyi ranking (GDD 19.36) + başarılar (Memory, GDD 21/22.37).
-    for (const ph of perHuman) {
-      const newRank = newRankById.get(ph.h.id) ?? null;
-      if (newRank != null && (ph.h.careerBestRank == null || newRank < ph.h.careerBestRank)) {
-        await tx.player.update({ where: { id: ph.h.id }, data: { careerBestRank: newRank } });
-      }
-      const earnedRows = await tx.achievement.findMany({ where: { playerId: ph.h.id }, select: { type: true } });
-      const earnedUnique = new Set(earnedRows.map((a) => a.type as AchievementType));
-      for (const a of detectAchievements({ level, tournamentName, position: ph.position, postRank: newRank, earnedUnique })) {
-        await tx.achievement.create({
-          data: {
-            playerId: ph.h.id,
-            type: a.type,
-            label: a.label,
-            detail: a.detail,
-            importance: a.importance,
-            quarter,
-            date: gs.currentDate,
-            worldDay: gs.dayIndex, // turnuva günü (gün aşağıda ilerler) — vitrin/zaman çizgisi tarihi
-          },
-        });
-      }
-    }
-
-    // Katman 2: ÇÖZÜCÜ insanda trait evrimi (başarılar yazıldıktan sonra; GDD 10.37).
-    await applyTraitEvolution(
-      tx,
-      { id: resolver.id, traits: resolver.traits, lastTraitEventDay: resolver.lastTraitEventDay, clubId: resolver.clubId },
-      { age: base.age, level, position: positionByPlayer.get(resolver.id) ?? outcome.pools.length, fieldSize: outcome.pools.length, dayIndex: gs.dayIndex },
-    );
-
-    // Turnuva gününden bir sonraki güne geç — YALNIZ çözücünün günü ilerler.
-    await worldAdvanceTx(tx, gs, gs.dayIndex + 1);
-    return { id: tournament.id, resolverNewRank: newRankById.get(resolver.id) ?? null };
-  });
-
-  return {
-    id: txResult.id,
-    earnedPoints: rankingPointsForPosition(positionByPlayer.get(resolver.id) ?? outcome.pools.length, level),
-    earnedXp: experienceForTournament(positionByPlayer.get(resolver.id) ?? outcome.pools.length, level),
-    newRank: txResult.resolverNewRank,
-  };
-}
-
 export interface AdvanceResult {
-  live?: boolean; // canlı turnuva başladıysa/varsa → turnuva ekranına yönlendir
-  tournamentId?: number; // B: hangi turnuvayı izleyeceği (/turnuva/[id]) — yoksa eski /turnuva/canli
+  tournamentId?: number; // izlenecek turnuva (/turnuva/[id])
 }

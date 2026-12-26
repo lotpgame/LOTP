@@ -12,18 +12,11 @@ import { avatarSrc } from "./avatarImage";
 import { trainingImg } from "./trainingImage";
 import { ClubDialog } from "./ClubDialog";
 
-export const CATEGORY_LABEL_TR: Record<SkillCategory, string> = {
+const CATEGORY_LABEL_TR: Record<SkillCategory, string> = {
   TECHNICAL: "Teknik",
   PHYSICAL: "Fiziksel",
   MENTAL: "Mental",
   TACTICAL: "Taktik",
-};
-
-export const CATEGORY_ICON: Record<SkillCategory, IconName> = {
-  TECHNICAL: "technical",
-  PHYSICAL: "physical",
-  MENTAL: "mental",
-  TACTICAL: "tactical",
 };
 
 export function initials(name: string): string {
@@ -126,7 +119,7 @@ export function StatBar({ label, value, tone, locale }: { label: string; value: 
   );
 }
 
-export function SkillBar({ label, current, max, best }: { label: string; current: number; max: number; best?: boolean }) {
+function SkillBar({ label, current, max, best }: { label: string; current: number; max: number; best?: boolean }) {
   return (
     <li>
       <div className="flex items-baseline justify-between text-[14px]">

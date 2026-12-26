@@ -52,7 +52,7 @@ function floorFor(m: MatchDTO): number {
 
 export default async function TurnuvaPage({ params }: PageProps<"/turnuva/[id]">) {
   const { id } = await params;
-  const tour = await getTournament(Number(id));
+  const tour = /^\d{1,9}$/.test(id) ? await getTournament(Number(id)) : null;
   if (!tour) notFound();
   const locale = await getLocale();
   const live = tour.isFullyRevealed ? null : tour.live;

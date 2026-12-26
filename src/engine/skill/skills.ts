@@ -44,10 +44,6 @@ export const SKILLS: readonly SkillDef[] = [
   { key: "timing", label: "Zamanlama", category: "TACTICAL" },
 ] as const;
 
-export const SKILLS_BY_KEY: Record<SkillKey, SkillDef> = Object.fromEntries(
-  SKILLS.map((s) => [s.key, s]),
-) as Record<SkillKey, SkillDef>;
-
 /** Bir kategoriye ait skill anahtarları. */
 export function skillKeysOf(category: SkillCategory): SkillKey[] {
   return SKILLS.filter((s) => s.category === category).map((s) => s.key);

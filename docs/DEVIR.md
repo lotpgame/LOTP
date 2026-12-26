@@ -180,6 +180,7 @@ iniş için yukarıdaki Vercel notuna bak — #44 senin push'unla iner).**
    **İsteğe bağlı kontrol (Neon SQL, yalnız okuma):** bu bug'ın "devam ediyor" yanını da dışlamak için takılı
    eski canlı oturum var mı: `SELECT id, "dayIndex" FROM "GameState" WHERE "liveTournament" IS NOT NULL;` —
    satır dönerse o oyuncunun TÜM `/kariyer` sayfaları `/turnuva/canli`ya yönleniyor; haber ver, temizlerim.
+   ✅ 26.12: eski ekran kaldırıldı, bu yönlendirme artık yok; kontrole gerek kalmadı.
 
 ## Osman → Yusuf: B Faz 0+1 — ÖNCE PROD DB, SONRA MERGE (açık iş)
 

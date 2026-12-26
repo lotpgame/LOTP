@@ -1,10 +1,9 @@
 "use client";
 
 /**
- * Canlı maç gösterimlerinin ortak parçaları (CanliPeriyot + CanliMac).
+ * Canlı maç gösterimlerinin ortak parçaları (turnuva + dostluk maçı).
  * Log satırlarındaki skor "A–B" sırasındadır; A = sol (kırmızı), B = sağ (yeşil).
  */
-import { t, type Locale } from "@/i18n";
 export { periodBand } from "@/app/ui/liveBand";
 
 /** Açıklanan son tuş satırından güncel skoru sayı çifti olarak çıkarır ("… 3–2" → {a:3,b:2}). */
@@ -62,35 +61,6 @@ export function LogLines({ log, shown, live }: { log: string[]; shown: number; l
         );
       })}
     </ul>
-  );
-}
-
-/** Hızlı / Atla — 44 px segment. */
-export function SpeedControl({
-  locale,
-  fast,
-  onFast,
-  onSkip,
-}: {
-  locale: Locale;
-  fast: boolean;
-  onFast: (v: boolean) => void;
-  onSkip: () => void;
-}) {
-  return (
-    <div className="mt-3 flex rounded-md border border-line p-0.5">
-      <button
-        type="button"
-        onClick={() => onFast(!fast)}
-        aria-pressed={fast}
-        className={`flex min-h-11 flex-1 items-center justify-center rounded-[5px] text-[14px] ${fast ? "bg-ink font-semibold text-arena-0" : "text-steel"}`}
-      >
-        {t(locale, "mac.fast")}
-      </button>
-      <button type="button" onClick={onSkip} className="flex min-h-11 flex-1 items-center justify-center rounded-[5px] text-[14px] text-steel">
-        {t(locale, "mac.skip")}
-      </button>
-    </div>
   );
 }
 

@@ -116,8 +116,7 @@ simülasyonundan** miras sonuç alıyor. (Osman'ın bulgusu, DEVIR 29.09.)
   "sunucu-tik" (`revealDueMatches`) bu yüzden hesaplama değil, saf bir PENDING→RESOLVED reveal bulk
   update'i. Sonuç aynı garanti (paralel evren imkânsız, tek hesaplama, herkes aynı DB'den okur) çok daha
   az kod ve karmaşıklıkla. Taktik penceresi (Faz 2) geldiğinde bu, gerçek incremental çözümlemeye
-  evrilebilir. `startLiveTournament`/`/turnuva/canli` emekliye ayrıldı (kod duruyor, yeni turnuva hiç
-  girmiyor — yalnız B-öncesi başlamış oturumlar için).
+  evrilebilir. `startLiveTournament`/`/turnuva/canli` emekliye ayrıldı (kodu 26.12'de silindi).
   **Katılım kuralı (02.10 düzeltmesi):** tetikleyen (ilk "Turnuvaya Gir"e basan) oyuncu KAYIT ŞARTI
   OLMADAN sahaya dahil edilir (kayıt gün-00:00'da kapanır ama o gün gelen de oynar; eski canlı akışta
   da böyleydi) — diğer gerçek oyuncular kayıtlı + aynı kategori/kapsam ise. Turnuva kurulduktan SONRA

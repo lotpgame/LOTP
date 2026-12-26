@@ -395,7 +395,7 @@ bağlanan derinlik maddeleri. Buraya yazılır ki hiçbiri kaybolmasın.
 Kod incelemesiyle (2026-09-28, dış katkıcı analizi) tespit edilen riskler. Çözülünce ✅ ile işaretlenir,
 çözüm yazılır. Öncelik: 🔴 yüksek · 🟠 orta · 🟡 düşük. Katkı kuralları: [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-- 🔴 **R1 — Telefonla giriş doğrulamasız (hesap ele geçirme).** `signInWithPhone` numarayı OTP'siz kabul
+- ✅ **R1 — Telefonla giriş doğrulamasız (hesap ele geçirme).** *Çözüldü: telefonla giriş tamamen kalktı, yalnız Google girişi var (26.12 denetiminde doğrulandı).* `signInWithPhone` numarayı OTP'siz kabul
   ediyor: kayıtlı bir numarayı yazan herkes o hesabın çerezini alır. Site canlı olduğu için açık gerçek.
   **Kimse kilitlenmez:** kimlik 5 yıllık çerez token'ı; telefon yalnız cihazlar arası bağlantı → doğrulama
   eklenince mevcut cihazlarda oynamaya devam edilir. SMS sağlayıcısı kurulu değil.
