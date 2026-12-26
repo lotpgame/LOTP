@@ -139,7 +139,7 @@ eventleri** yaşa göre (U10 tek zamanlı → üst kategoride çift/3-4 zamanlı
 **periyot sistemi** — eleme maçları 3×3 dk, her devre arası taktik değişir, epe 3. periyoda sarkar,
 beraberlikte altın tuş (la belle, FIE); **U10 eleme 10 tuş/2 periyot**, U12+ 15 tuş/3 periyot (FIE gençler);
 **tek ekran turnuva** (24.12: üstte Kura → Pul → Klasman → Eleme → Sonuç yolu ve "Çık", solda Pist · Pul ·
-Klasman · Çatal; Pist'te maç 2D sahnede akar, solak hakemin solunda durur) — sekmeler
+Klasman · Çatal; Pist'te maç 2D sahnede sesli akar (sağ üstten aç/kapa), solak hakemin solunda durur) — sekmeler
 turnuva ilerledikçe **kilitli açılır**, geçmiş bölümler serbest gezilir, gelecek bölümler kilitli olduğu
 için **spoiler yok** (elemede yalnız o turun kurası + senin maçın; tam çatal turnuva bitince Geçmiş'te);
 **pul kağıdı** ilk maçtan sonra açılır ve **canlı dolar** (yalnız senin pulun), **pul maçları** sekmesi

@@ -3,7 +3,7 @@ import { ArenaPage } from "@/app/ArenaPage";
 import { t } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import { getCareer } from "@/server/careerService";
-import { CareerResetButton } from "./AyarlarClient";
+import { CareerResetButton, SoundToggle } from "./AyarlarClient";
 import { LangModal } from "./LangModal";
 import { GorunumModal } from "./GorunumModal";
 import { SozlukModal } from "./SozlukModal";
@@ -12,8 +12,8 @@ import { glossaryFor } from "../sozluk/glossary";
 
 export const dynamic = "force-dynamic";
 
-// Ayarlar = tek-tık satırlar; her satır öne açılan bir pop-up (kullanıcı kararı 15.11). Ses kaldırıldı
-// (ses eklenince geri gelir). "Yeni Başla" (kariyer sıfırlama) en altta, kırmızı.
+// Ayarlar = tek-tık satırlar; her satır öne açılan bir pop-up (kullanıcı kararı 15.11). Ses, satırın
+// içinden açılıp kapanır (26.12). "Yeni Başla" (kariyer sıfırlama) en altta, kırmızı.
 const ROW = "press flex min-h-14 w-full items-center gap-3 rounded-md border border-line bg-arena-1 px-3 text-[15px]";
 
 export default async function AyarlarPage() {
@@ -32,6 +32,12 @@ export default async function AyarlarPage() {
 
         {/* Görünüm → pop-up (arka fon + yazı rengi) */}
         <GorunumModal locale={locale} rowClassName={ROW} />
+
+        {/* Ses → satırın içinde Açık / Kapalı */}
+        <div className="flex min-h-14 w-full items-center gap-3 rounded-md border border-line bg-arena-1 px-3 text-[15px]">
+          <span className="flex-1">{t(locale, "settings.sound")}</span>
+          <SoundToggle locale={locale} />
+        </div>
 
         {/* Geri bildirim → tek tık doğrudan bildirim penceresi (ara adım yok) */}
         <FeedbackWidget locale={locale} className={ROW} withChevron />

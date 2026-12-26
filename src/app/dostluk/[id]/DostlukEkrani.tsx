@@ -13,6 +13,7 @@ import type { Tactic } from "@/engine/combat";
 import { FRIENDLY_BREAK_SEC } from "@/engine/friendly/bout";
 import { t, type Locale } from "@/i18n";
 import { Icon } from "@/app/ui/Icon";
+import { Salon, SesDugmesi } from "@/app/ui/Ses";
 import { ScoreBug } from "@/app/ui/ScoreBug";
 import { TacticBar } from "@/app/ui/TacticBar";
 import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
@@ -107,6 +108,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
 
   return (
     <main data-scope="console" data-arena="" className="fixed inset-0 z-30 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      <Salon />
       <header className="flex h-6 shrink-0 items-center gap-3 px-3 text-[12px] leading-none">
         <h1 className="min-w-0 flex-1 truncate font-display text-[13px] font-bold">{t(locale, "friendly.title")}</h1>
         <ol className="flex shrink-0 items-center gap-2">
@@ -122,6 +124,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
             {t(locale, "tshell.exit")}
           </Link>
         )}
+        <SesDugmesi locale={locale} slim />
       </header>
 
       <div

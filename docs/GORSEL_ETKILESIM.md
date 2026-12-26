@@ -37,6 +37,9 @@
 - **Sayı artışı animasyonu** (ranking puanı, para, XP "+12" uçar).
 
 ### 1.3 Ses (opsiyonel, Ayarlar'dan kapatılabilir — zaten SoundToggle var)
+> ✅ 26.12: salon + maç sesleri eklendi (`src/app/ui/sesCalar.ts`, kurallar `src/app/turnuva/canli/sesler.ts`). Varsayılan açık, sürekli müzik yok.
+> Hakem sesi ("En garde, prêts, allez, halte") açık: istenirse gerçek kayıtla eklenir.
+
 - Tuş sesi, lamba "bip"i, madalya jingle'ı, seviye-atla sesi. Kısa, hafif, kapatılabilir.
 
 ### 1.4 Rozet / Kupa / Başarım görselleri

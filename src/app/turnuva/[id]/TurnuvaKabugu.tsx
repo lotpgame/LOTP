@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react";
 import { leaveTournamentAction } from "@/app/actions";
 import { t, type Locale } from "@/i18n";
 import { Icon } from "@/app/ui/Icon";
+import { Salon, SesDugmesi } from "@/app/ui/Ses";
 
 type TabId = "pist" | "pul" | "klasman" | "catal";
 const STEPS = ["tshell.draw", "tshell.pools", "canli.tab.klasman", "canli.eleme", "canli.tab.sonuc"];
@@ -46,6 +47,7 @@ export function TurnuvaKabugu({
       data-arena=""
       className="fixed inset-0 z-30 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
     >
+      {live && <Salon announce={stage.index} />}
       <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-2">
         <form action={leaveTournamentAction} className="shrink-0">
           <input type="hidden" name="tournamentId" value={tournamentId} />
@@ -78,6 +80,7 @@ export function TurnuvaKabugu({
             {t(locale, "tour.live")}
           </span>
         )}
+        {live && <SesDugmesi locale={locale} />}
       </header>
 
       <div className="flex min-h-0 flex-1">

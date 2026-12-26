@@ -3,35 +3,19 @@
 /** Ayarlar sayfasının istemci parçaları: ses tercihi (localStorage) + onaylı kariyer sıfırlama. */
 import { useState } from "react";
 import { resetCareerAction } from "@/app/actions";
+import { useSound } from "@/app/ui/Ses";
+import { setSound } from "@/app/ui/sesCalar";
 import { t, type Locale } from "@/i18n";
 
-const SOUND_KEY = "engarde_sound";
-
-function readSound(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true; // SSR / localStorage yoksa varsayılan açık
-  }
-}
-
 export function SoundToggle({ locale }: { locale: Locale }) {
-  const [on, setOn] = useState<boolean>(readSound); // lazy init → effect'te setState yok
-  const set = (v: boolean) => {
-    setOn(v);
-    try {
-      localStorage.setItem(SOUND_KEY, v ? "on" : "off");
-    } catch {
-      /* yoksay */
-    }
-  };
+  const on = useSound();
   return (
-    <div className="flex max-w-xs rounded-md border border-line p-0.5" role="group" aria-label={t(locale, "settings.sound")}>
+    <div className="flex w-44 shrink-0 rounded-md border border-line p-0.5" role="group" aria-label={t(locale, "settings.sound")}>
       {([true, false] as const).map((v) => (
         <button
           key={String(v)}
           type="button"
-          onClick={() => set(v)}
+          onClick={() => setSound(v)}
           aria-pressed={on === v}
           className={`press flex min-h-11 flex-1 items-center justify-center rounded-[5px] text-[15px] ${
             on === v ? "bg-ink font-semibold text-arena-0" : "text-steel"

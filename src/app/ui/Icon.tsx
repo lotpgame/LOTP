@@ -61,7 +61,9 @@ export type IconName =
   // Taktikler
   | "attack"
   | "balanced"
-  | "defence";
+  | "defence"
+  | "sound"
+  | "sound-off";
 
 const PATHS: Record<IconName, ReactNode> = {
   // Takvim yaprağı + bugünün noktası
@@ -188,6 +190,8 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  sound: <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a7.8 7.8 0 0 1 0 11" />,
+  "sound-off": <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   "chevron-right": <path d="M9 5l7 7-7 7" />,

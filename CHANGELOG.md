@@ -9,6 +9,13 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (26.12 — Salon ve maç sesleri)
+- Turnuva ve dostluk maçı ekranında salon duyulur: seyirci uğultusu, uzak pistlerden kılıç ve cihaz sesleri, yeni aşamada anons tınısı.
+- 2D maçta sesler hareketle birlikte çalar: ayak, hamle, paratta kılıç, tuşta cihaz (beyaz lambanın sesi ayrı), alkış; maç bitince tezahürat.
+- Ses aç/kapa düğmesi maç ekranlarının sağ üstünde; Ayarlar'a da geri geldi. Varsayılan açık; ses ilk dokunuşta başlar, ekrandan
+  çıkınca ya da sekme arkaya geçince susar. Sürekli müzik yok.
+- Sesler kendi üretimimiz (`scripts/ses-uret.py`), toplam ~340 KB; yalnız maç ekranları açılınca ve ses açıksa indirilir.
+
 ### Değişti (25.12 — Kıta şampiyonası U14'ten başlıyor)
 - Kıta şampiyonasına (Avrupa ve diğer kıtalar) artık **U14** milli takımları da katılabilir; Satellite, Grand Prix ve Dünya Kupası
   U17'de kalır. İlk kuşak için ilki 2 Ekim 2027. Yaş sınırı yazıları 9 dilde ve "Nasıl oynanır" sayfasında güncellendi.

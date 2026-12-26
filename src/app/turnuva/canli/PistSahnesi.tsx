@@ -6,6 +6,9 @@
  * Hareketi azalt tercihinde kayma yok: doğrudan tuş karesi gösterilir.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { hallLevel, play } from "@/app/ui/sesCalar";
+import { lastRevealedScore } from "./matchParts";
+import { cuesOf, reactionOf } from "./sesler";
 import { armShape, choreograph, footwork, posesFor, sceneOf, SHOULDER, STAGE_W, type ArmShape, type Beat, type FencerFrame, type FencerLook, type Pose, type ReachPose } from "./sahne";
 
 const SPRITE_W = 1200;
@@ -165,26 +168,36 @@ export function PistSahnesi({
 }) {
   const { weapon } = left;
   const [beat, setBeat] = useState<Beat>(() => choreograph({ type: "idle" }, { left, right })[0]);
+  const shown = useRef(beat); // ekrandaki son kare: sesler bir önceki kareden farka göre çalar
   const land = useRef(onLand);
   useEffect(() => {
     land.current = onLand;
   }, [onLand]);
 
   useEffect(() => {
-    const beats = choreograph(sceneOf(log, step - 1, { aName, bName, scoreA, scoreB, weapon }), { left, right });
+    const show = (b: Beat) => {
+      cuesOf(shown.current, b, weapon).forEach(play);
+      shown.current = b;
+      setBeat(b);
+    };
+    const event = sceneOf(log, step - 1, { aName, bName, scoreA, scoreB, weapon });
+    const beats = choreograph(event, { left, right });
     const hitAt = beats.find((b) => b.hit)?.at ?? 0;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timers = calm
-      ? [setTimeout(() => setBeat({ ...(beats.find((b) => b.hit) ?? beats[0]), ms: 0 }), 0)]
-      : beats.map((b) => setTimeout(() => setBeat(b), b.at));
+      ? [setTimeout(() => show({ ...(beats.find((b) => b.hit) ?? beats[0]), ms: 0 }), 0)]
+      : beats.map((b) => setTimeout(() => show(b), b.at));
     timers.push(setTimeout(() => land.current(step), calm ? 0 : hitAt));
+    const crowd = reactionOf(event, !!log[step - 1]?.startsWith("🏁"), lastRevealedScore(log.slice(0, step)));
+    if (crowd) timers.push(setTimeout(() => play(crowd), (calm ? 0 : hitAt) + 300));
+    hallLevel(step > 0 && step < log.length ? 0.7 : 1);
     // Sonraki tuşa kadar ayak oyunu; maç bitince gardda kalırlar.
     let idle: ReturnType<typeof setTimeout> | undefined;
     if (!calm && step < log.length) {
       let n = 0;
       const move = () => {
         const b = footwork(step, n++, weapon);
-        setBeat(b);
+        show(b);
         idle = setTimeout(move, b.at);
       };
       const last = beats[beats.length - 1];
