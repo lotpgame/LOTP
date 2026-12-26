@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { HomeLink } from "@/app/HomeLink";
 
 export const metadata: Metadata = {
   title: "Kullanım Koşulları · Legends of the Piste",
@@ -99,7 +100,7 @@ export default function KosullarPage() {
       </Section>
 
       <p className="mt-10">
-        <a href="/" className="underline">← Ana sayfaya dön</a>
+        <HomeLink>← Ana sayfaya dön</HomeLink>
       </p>
     </main>
   );

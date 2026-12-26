@@ -9,6 +9,12 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (26.12 — Otomatik kontrol yeniden çalışıyor)
+- GitHub'daki otomatik kontrol (CI) lint adımında 9 hatayla duruyor, testler ve derleme hiç çalışmıyordu; hatalar giderildi.
+- Rehber ve yasal sayfalardaki "Ana sayfaya dön" bağlantısı artık sayfayı baştan yüklemeden geçiyor (`HomeLink`).
+- "Uygulama gibi oyna" penceresinin durumu `installOffer.ts`'e taşındı; Android'de yükleme olayı rehber sayfasındayken gelse de
+  ana sayfada pencere çıkar.
+
 ### Güvenlik (26.12 — Paket güncellemesi)
 - Güvenlik açığı bulunan paketler güncellendi; `npm audit` artık **0 açık** gösteriyor (önce üretimde 12: 2 kritik, 8 yüksek, 2 orta).
 - `next` ve `eslint-config-next` 16.3.5 → **16.5.3** (paylaşım görseli ve görsel işlemede uzaktan kod çalıştırma, Server Actions'ta

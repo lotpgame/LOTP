@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DENAR_PACKAGES } from "@/engine/ads";
+import { HomeLink } from "@/app/HomeLink";
 
 export const metadata: Metadata = {
   title: "Fiyatlandırma · Legends of the Piste",
@@ -57,7 +58,7 @@ export default function FiyatlandirmaPage() {
       </p>
 
       <p className="mt-10">
-        <a href="/" className="underline">← Ana sayfaya dön</a>
+        <HomeLink>← Ana sayfaya dön</HomeLink>
       </p>
     </main>
   );

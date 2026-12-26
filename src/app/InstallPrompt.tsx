@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { Locale } from "@/i18n";
+import { dismissInstall, installMode, runInstall, subscribeInstall } from "./installOffer";
 
 /**
  * "App gibi yükle" nazik uyarısı (yalnız tarayıcıda, yüklü DEĞİLken, bir kez kapatılana dek).
@@ -9,8 +10,6 @@ import type { Locale } from "@/i18n";
  *  - iOS/Safari: otomatik prompt YOK (Apple kısıtı) → "Paylaş → Ana Ekrana Ekle" yönergesi gösterilir.
  * Metinler burada (9 dil) — küçük/özel bir bileşen olduğu için i18n sözlüğünü şişirmeye gerek yok.
  */
-type BIPEvent = Event & { prompt: () => void; userChoice: Promise<{ outcome: string }> };
-
 const TXT: Record<string, { title: string; ios: string; btn: string; close: string }> = {
   tr: { title: "Uygulama gibi oyna", ios: 'Paylaş ⎙ → "Ana Ekrana Ekle"', btn: "Yükle", close: "Kapat" },
   en: { title: "Play like an app", ios: 'Share ⎙ → "Add to Home Screen"', btn: "Install", close: "Close" },
@@ -24,46 +23,9 @@ const TXT: Record<string, { title: string; ios: string; btn: string; close: stri
 };
 
 export function InstallPrompt({ locale }: { locale: Locale }) {
-  const [deferred, setDeferred] = useState<BIPEvent | null>(null);
-  const [mode, setMode] = useState<null | "ios" | "android">(null);
-
-  useEffect(() => {
-    try {
-      const nav = navigator as Navigator & { standalone?: boolean };
-      // zaten yüklü (ana ekrandan açılmış) → gösterme
-      if (window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true) return;
-      if (localStorage.getItem("lotp.installDismissed")) return;
-    } catch {
-      return;
-    }
-    const ua = navigator.userAgent;
-    const isIOS = /iphone|ipad|ipod/i.test(ua);
-    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
-    const onBIP = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BIPEvent);
-      setMode("android");
-    };
-    window.addEventListener("beforeinstallprompt", onBIP);
-    if (isIOS && isSafari) setMode("ios"); // iOS'ta otomatik prompt yok → yönerge göster
-    return () => window.removeEventListener("beforeinstallprompt", onBIP);
-  }, []);
-
+  const mode = useSyncExternalStore(subscribeInstall, installMode, () => null);
   if (!mode) return null;
   const txt = TXT[locale] ?? TXT.en;
-  const dismiss = () => {
-    setMode(null);
-    try {
-      localStorage.setItem("lotp.installDismissed", "1");
-    } catch {}
-  };
-  const install = async () => {
-    if (!deferred) return;
-    deferred.prompt();
-    await deferred.userChoice;
-    setDeferred(null);
-    dismiss();
-  };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[150] flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -74,13 +36,13 @@ export function InstallPrompt({ locale }: { locale: Locale }) {
           {mode === "ios" && <div className="mt-0.5 text-[13px] text-steel">{txt.ios}</div>}
         </div>
         {mode === "android" && (
-          <button type="button" onClick={install} className="btn-ink press h-9 shrink-0 px-3 text-[14px]">
+          <button type="button" onClick={runInstall} className="btn-ink press h-9 shrink-0 px-3 text-[14px]">
             {txt.btn}
           </button>
         )}
         <button
           type="button"
-          onClick={dismiss}
+          onClick={dismissInstall}
           aria-label={txt.close}
           className="shrink-0 px-2 text-[18px] leading-none text-steel"
         >

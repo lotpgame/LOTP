@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { HomeLink } from "@/app/HomeLink";
 
 export const metadata: Metadata = {
   title: "Nasıl Oynanır? Başlangıç Rehberi · Legends of the Piste",
@@ -101,7 +102,7 @@ export default function NasilOynanirPage() {
       </p>
 
       <p className="mt-8">
-        <a href="/" className="underline">← Ana sayfaya dön ve başla</a>
+        <HomeLink>← Ana sayfaya dön ve başla</HomeLink>
       </p>
     </main>
   );
