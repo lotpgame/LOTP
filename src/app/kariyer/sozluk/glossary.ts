@@ -56,7 +56,7 @@ const TR: GlossarySection[] = [
       {
         term: "Beyaz Lamba",
         definition:
-          "Flöre ve kılıçta, hedef dışına isabet eden ve sayılmayan vuruşta yanan lamba. Epede yoktur — tüm vücut hedef olduğu için her vuruş geçerlidir.",
+          "Flörede hedef dışına değen dokunuşta yanar: sayı yoktur, hareket durur. Kılıçta hedef dışı vuruş cihazda görünmez; epede tüm vücut hedeftir.",
       },
     ],
   },
@@ -115,7 +115,7 @@ const EN: GlossarySection[] = [
       {
         term: "White light",
         definition:
-          "In foil and sabre, the light showing a hit landed outside the target area and doesn't score. Épée has no such thing — the whole body is valid, so every hit counts.",
+          "In foil, it shows a hit outside the target area: no score, and the action stops. In sabre, off-target hits don't register; in épée the whole body is valid.",
       },
     ],
   },
@@ -174,7 +174,7 @@ const DE: GlossarySection[] = [
       {
         term: "Weiße Lampe",
         definition:
-          "Bei Florett und Säbel die Lampe, die einen Treffer außerhalb der gültigen Fläche anzeigt und nicht zählt. Beim Degen gibt es das nicht — der ganze Körper ist gültig, jeder Treffer zählt.",
+          "Zeigt beim Florett einen Treffer außerhalb der gültigen Fläche: kein Punkt, die Aktion wird unterbrochen. Beim Säbel werden solche Treffer nicht angezeigt; beim Degen ist der ganze Körper gültig.",
       },
     ],
   },
@@ -233,7 +233,7 @@ const FR: GlossarySection[] = [
       {
         term: "Lampe blanche",
         definition:
-          "Au fleuret et au sabre, la lampe indiquant une touche hors de la cible, qui ne compte pas. À l'épée, cela n'existe pas — tout le corps est valable, chaque touche compte.",
+          "Au fleuret, elle signale une touche hors de la cible : pas de point, l'action s'arrête. Au sabre, ces touches ne sont pas signalées ; à l'épée, tout le corps est valable.",
       },
     ],
   },
@@ -292,7 +292,7 @@ const ES: GlossarySection[] = [
       {
         term: "Luz blanca",
         definition:
-          "En florete y sable, la luz que indica un tocado fuera del blanco, que no cuenta. En espada no existe — todo el cuerpo es válido, cada tocado cuenta.",
+          "En florete indica un tocado fuera del blanco: no hay punto y la acción se detiene. En sable esos tocados no se señalan; en espada todo el cuerpo es válido.",
       },
     ],
   },
@@ -351,7 +351,7 @@ const IT: GlossarySection[] = [
       {
         term: "Lampada bianca",
         definition:
-          "Nel fioretto e nella sciabola, la lampada che segnala una stoccata fuori bersaglio, che non conta. Nella spada non esiste — tutto il corpo è valido, ogni stoccata conta.",
+          "Nel fioretto segnala una stoccata fuori bersaglio: nessun punto e l'azione si ferma. Nella sciabola questi colpi non vengono segnalati; nella spada tutto il corpo è valido.",
       },
     ],
   },
@@ -410,7 +410,7 @@ const RU: GlossarySection[] = [
       {
         term: "Белая лампа",
         definition:
-          "В рапире и сабле лампа, показывающая укол вне цели, который не засчитывается. В шпаге её нет — вся поверхность действительна, каждый укол считается.",
+          "В рапире показывает укол вне цели: очка нет, схватка останавливается. В сабле такие удары не фиксируются; в шпаге действительна вся поверхность тела.",
       },
     ],
   },
@@ -469,7 +469,7 @@ const PT: GlossarySection[] = [
       {
         term: "Lâmpada branca",
         definition:
-          "No florete e no sabre, a lâmpada que mostra um tocado fora do alvo, que não conta. Na espada não existe — o corpo todo é válido, cada tocado conta.",
+          "No florete mostra um tocado fora do alvo: não há ponto e a ação para. No sabre esses toques não são assinalados; na espada o corpo todo é válido.",
       },
     ],
   },
@@ -526,7 +526,7 @@ const ZH: GlossarySection[] = [
       { term: "国家队", definition: "进入全国排名前 4 所获得的身份。" },
       {
         term: "白灯",
-        definition: "在花剑和佩剑中，显示击中有效区外、不计分的灯。重剑没有 — 全身有效，每剑都算。",
+        definition: "在花剑中，表示击中有效区外：不得分，交锋停止。佩剑击中无效区时不亮灯；重剑全身有效。",
       },
     ],
   },

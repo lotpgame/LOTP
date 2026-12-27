@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createCareerAction } from "@/app/actions";
 import { LangSelect } from "@/app/LangSelect";
@@ -221,7 +222,9 @@ export default async function Home({
         {/* Alt bilgi — footer sağ sütunun İÇİNDE, en altta (lg:mt-auto). Sol sabit, sağ iç-kayar → page-scroll yok. */}
         <footer className="mt-6 border-t border-line py-6 text-center text-[13px] text-steel lg:mt-auto">
         <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-ink">
-          <a href="/eskrim">Eskrim Nedir?</a>
+          <a href="/eskrim">Eskrim Rehberi</a>
+          <span aria-hidden>·</span>
+          <Link href="/haberler">Haberler</Link>
           <span aria-hidden>·</span>
           <a href="/nasil-oynanir">Nasıl Oynanır?</a>
           <span aria-hidden>·</span>

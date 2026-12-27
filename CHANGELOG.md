@@ -9,6 +9,16 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (27.12 — Eskrim rehberi ve Haberler)
+- **Eskrim rehberi** 8 sayfa oldu: genel anlatım, Flöre, Epe, Kılıç, Paratlar, Hakem kararları, Çocuklar için eskrim, Sözlük. Oyunun
+  kendi 2D çizimleriyle. Kurallar FIE teknik ve malzeme kitaplarından kontrol edildi.
+- **Haberler** (`/haberler`): oyuncuyu ilgilendiren yenilikler. Yeni haber `src/app/haberler/haberler.ts` dosyasına eklenir; oyuncu adı yazılmaz.
+- Site haritası yeni sayfaları kendiliğinden içerir; ana sayfanın altına Haberler bağlantısı eklendi.
+
+### Düzeltildi (27.12 — Okuma sayfaları dik telefonda açılıyor)
+- Rehber, haber, SSS ve yasal sayfaları dik telefonda "Telefonunu yan çevir" ekranı kaplıyordu; artık yalnız oyun sayfalarında çıkar.
+- Rehberde pist genişliği (1,5 m) ve kılıç elemesinde ilk devrenin 8 tuşta bitmesi; oyun sözlüğünde "Beyaz Lamba" (yalnız flöre, 9 dil).
+
 ### Güvenlik (26.12 — Kendi kodumuzun denetimi)
 - Aynı anda gönderilen istekler artık tek işlem sayılır: reklam ödülü, harçlık/tecrübe, malzeme alımı, branş değişimi ve günlük
   3 dostluk maçı sınırı. Bakiye eksiye düşemez.

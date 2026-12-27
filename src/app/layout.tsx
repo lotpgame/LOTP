@@ -7,6 +7,7 @@ import { getLocale } from "@/i18n/server";
 import "./globals.css";
 import { InstagramWarning } from "./InstagramWarning";
 import { OpenInBrowserGate } from "./OpenInBrowserGate";
+import { GamePagesOnly } from "./ReadingPages";
 import { RotateGate } from "./RotateGate";
 import { ServiceWorkerRegister } from "./ServiceWorkerRegister";
 import { VersionWatcher } from "./VersionWatcher";
@@ -96,7 +97,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <InstagramWarning show={isInstagram} locale={locale} />
         {/* İç tarayıcıda → "tarayıcıda aç" kapısı (çevirmek işe yaramaz). Değilse → "yan çevir" uyarısı
             (logo + hoş geldiniz; kullanıcı 15.11 CSS-döndürme yerine bunu tercih etti). */}
-        {inApp ? <OpenInBrowserGate locale={locale} /> : <RotateGate locale={locale} />}
+        <GamePagesOnly>{inApp ? <OpenInBrowserGate locale={locale} /> : <RotateGate locale={locale} />}</GamePagesOnly>
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line py-3 text-center text-[13px] text-steel">
           {t(locale, "footer.tagline")}

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 // Public SSS (AdSense değerli içerik, kullanıcı 22.11). Girişsiz, crawl edilebilir.
 export default function SssPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 text-[15px] leading-relaxed sm:px-6">
+    <main lang="tr" className="mx-auto w-full max-w-2xl px-5 py-10 text-[15px] leading-relaxed sm:px-6">
       <h1 className="font-display text-[30px] font-bold">Sıkça Sorulan Sorular</h1>
       <p className="mt-1 text-[13px] text-steel">Legends of the Piste hakkında merak edilenler</p>
 

@@ -1,140 +1,144 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { HomeLink } from "@/app/HomeLink";
+import Link from "next/link";
+import { Bolumler, Cizimler, Rehber, Section } from "./parts";
 
 export const metadata: Metadata = {
   title: "Eskrim Nedir? Silahlar, Kurallar ve Puanlama · Legends of the Piste",
   description:
-    "Eskrim sporunun rehberi: flöre, epe ve kılıç silahları, hedef bölgeleri, avantaj (right-of-way) kuralı, elektronik puanlama, pist, ekipman, turnuva formatı ve yaş kategorileri.",
+    "Eskrim rehberi: flöre, epe ve kılıcın farkı, öncelik kuralı, tuş ve süre, havuz ve eleme, pist, malzeme, kartlar ve yaş grupları. Çizimlerle, sade Türkçeyle.",
+  alternates: { canonical: "/eskrim" },
 };
 
-// Public eğitici içerik (AdSense "değerli içerik" için, kullanıcı 22.11). Girişsiz, crawl edilebilir.
-// İçerik gerçek eskrim bilgisidir (FIE kuralları temelli); oyun tanıtımı değil, spor rehberi.
+// Herkese açık spor rehberi: girişsiz okunur. Oyun tanıtımı değil, gerçek eskrim bilgisi.
 export default function EskrimPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 text-[15px] leading-relaxed sm:px-6">
-      <h1 className="font-display text-[30px] font-bold">Eskrim Nedir?</h1>
-      <p className="mt-1 text-[13px] text-steel">Sporun temelleri, silahlar, kurallar ve puanlama</p>
-
+    <Rehber title="Eskrim nedir?" sub="Silahlar, kurallar ve bir yarışma günü" path="/eskrim">
       <p className="mt-6">
-        <strong>Eskrim</strong>, iki sporcunun kılıçla karşı karşıya geldiği, Olimpiyat Oyunları’nın
-        1896’daki ilk modern programından beri yer alan bir dövüş sporudur. Hız, zekâ ve zamanlamaya dayanır;
-        bu yüzden sık sık <em>“fiziksel satranç”</em> olarak anılır. Amaç, kurallara uygun biçimde rakibe
-        geçerli bir dokunuş (<strong>tuş</strong>) yapmaktır. Modern eskrimde tuşlar <strong>elektronik bir
-        sistemle</strong> algılanır ve bir lamba yanar.
+        <strong>Eskrim</strong>, iki sporcunun dar bir pistte karşılaştığı ve rakibine ondan önce, kurala uygun
+        biçimde dokunmaya çalıştığı bir spordur. Her geçerli dokunuşa <strong>tuş</strong> denir ve 1 sayı eder.
+        Kazanmak için güçlü olmak yetmez: mesafeyi ayarlamak, rakibi okumak ve doğru anı beklemek gerekir.
+      </p>
+      <p className="mt-3">
+        Eskrim, 1896’daki ilk modern Olimpiyat Oyunları’ndan beri programdadır. Türkiye’yi olimpiyatlarda temsil eden
+        ilk kadın sporcular da eskrimciydi: <strong>Halet Çambel</strong> ve <strong>Suat Fetgeri Aşeni</strong>,
+        1936 Berlin’de flörede yarıştı.
       </p>
 
-      <Section title="Üç silah: flöre, epe, kılıç">
+      <Cizimler
+        items={[
+          { src: "f-r/FOIL-L/gard", alt: "Gard duruşunda flöre sporcusu", text: "Gard: her hareketin başladığı duruş. Dizler bükülü, uç rakibe bakar." },
+          { src: "f-r/FOIL-L/hamle", alt: "Hamle yapan flöre sporcusu", text: "Hamle: önce kol uzar, sonra ön ayak ileri atılır." },
+        ]}
+      />
+
+      <nav aria-labelledby="bolumler" className="mt-8">
+        <h2 id="bolumler" className="font-display text-[21px] font-bold">Rehberin bölümleri</h2>
+        <Bolumler />
+      </nav>
+
+      <Section title="Üç silah, üç ayrı oyun">
         <p>
-          Eskrim üç ayrı silahta yapılır. Her birinin kendi silahı, hedef bölgesi ve kuralları vardır:
+          Eskrimde üç silah vardır ve çoğu sporcu bunlardan birini seçer. Aralarındaki fark yalnız kılıcın şekli
+          değildir; hedef ve kural da değişir.
         </p>
-        <ul className="ml-5 mt-2 list-disc space-y-2">
+        <ul>
           <li>
-            <strong>Flöre (Foil):</strong> Hafif, esnek bir <strong>delme (dürtme)</strong> silahıdır. Geçerli
-            hedef yalnızca <strong>gövdedir</strong> (kollar, bacaklar ve baş hariç). <strong>Avantaj kuralı</strong>{" "}
-            (aşağıya bak) uygulanır. Hedef dışına yapılan dokunuş sayı getirmez; geleneksel olarak{" "}
-            <strong>beyaz lamba</strong> yanar ve hamle durur.
+            <strong><Link href="/eskrim/flore">Flöre</Link>:</strong> Yalnız uçla dokunulur. Hedef gövdedir. İki sporcu
+            birlikte dokunursa sayıyı öncelik kuralı belirler.
           </li>
           <li>
-            <strong>Epe (Épée):</strong> En ağır silahtır ve yine bir <strong>delme</strong> silahıdır. Geçerli
-            hedef <strong>tüm vücuttur</strong> (ayak ucundan maskeye). <strong>Avantaj kuralı yoktur</strong>:
-            iki sporcu birbirine 1/25 saniye içinde dokunursa <strong>ikisi de sayı alır</strong> (çift tuş).
-            Bu yüzden epe daha temkinli ve mesafe-odaklı bir silahtır.
+            <strong><Link href="/eskrim/epe">Epe</Link>:</strong> Yalnız uçla dokunulur. Hedef bütün vücuttur. Öncelik
+            kuralı yoktur; aynı anda dokunan iki sporcu da sayı alır.
           </li>
           <li>
-            <strong>Kılıç (Sabre):</strong> Hem <strong>kesme (kenarla) hem delme</strong> ile sayı yapılabilen
-            tek silahtır. Geçerli hedef <strong>belden yukarısıdır</strong> — gövde, kollar ve baş/maske dâhil.
-            <strong> Avantaj kuralı</strong> uygulanır. En hızlı silah olarak bilinir.
+            <strong><Link href="/eskrim/kilic">Kılıç</Link>:</strong> Hem kesme hem saplama sayılır. Hedef belden
+            yukarısıdır; kollar ve baş dahildir. Öncelik kuralı vardır.
           </li>
         </ul>
       </Section>
 
-      <Section title="Avantaj (öncelik / right-of-way) kuralı">
+      <Section title="Öncelik kuralı kısaca">
         <p>
-          Flöre ve kılıçta, iki sporcu neredeyse aynı anda dokunduğunda sayıyı kimin alacağını{" "}
-          <strong>avantaj kuralı</strong> belirler. Kısaca: <strong>hücumu doğru biçimde ilk başlatan</strong>{" "}
-          sporcunun önceliği vardır. Rakip, sayı alabilmek için önce bu hücumu <strong>savunmayla (parad)</strong>{" "}
-          durdurup kendi hamlesini (<strong>riposte</strong>) yapmalıdır. Bu kural eskrimi bir
-          <em> diyalog</em> hâline getirir: hücum → savunma → karşı hücum. <strong>Epede avantaj yoktur</strong>,
-          bu yüzden orada “önce dokunan” ya da aynı anda dokunan sayı alır.
+          Flöre ve kılıçta iki lamba birden yanabilir. O zaman hakem “kim önce dokundu?” diye değil,{" "}
+          <strong>“hücum hakkı kimdeydi?”</strong> diye sorar. Hücumu doğru başlatan sporcu önceliklidir. Rakibi
+          sayı almak istiyorsa önce bu hücumu paratla durdurmalı ya da tamamen boşa çıkarmalı, sonra kendi vuruşunu
+          yapmalıdır.
+        </p>
+        <p>
+          Kuralın nasıl işlediğini örnek örnek görmek için: <Link href="/eskrim/hakem-kararlari">Hakem kararları</Link>.
         </p>
       </Section>
 
-      <Section title="Puanlama ve maç süresi">
-        <p>
-          Her geçerli tuş <strong>1 sayı</strong>dır. Resmî maçlar iki biçimde oynanır:
-        </p>
-        <ul className="ml-5 mt-2 list-disc space-y-1.5">
-          <li><strong>Havuz (pool) maçı:</strong> genellikle <strong>5 tuşa</strong> kadar, 3 dakika.</li>
-          <li><strong>Eleme (direct elimination) maçı:</strong> <strong>15 tuşa</strong> kadar, 3×3 dakikalık üç devre.</li>
+      <Section title="Bir maç kaç tuş, kaç dakika?">
+        <ul>
+          <li><strong>Havuz maçı:</strong> 5 tuş, en çok 3 dakika.</li>
+          <li>
+            <strong>Eleme maçı:</strong> 15 tuş, en çok üç devre. Her devre 3 dakikadır, aralarda 1 dakika dinlenilir.
+            Kılıç hızlı bittiği için ilk devre, sporculardan biri 8 tuşa ulaşınca da biter.
+          </li>
+          <li>
+            <strong>Takım maçı:</strong> Üç sporcu sırayla çıkar, skor birinden diğerine taşınır ve 45’e kadar gidilir.
+          </li>
         </ul>
-        <p className="mt-2">
-          Süre dolduğunda önde olan kazanır; eşitlikte <strong>1 dakikalık uzatma</strong> oynanır ve rastgele
-          belirlenen bir sporcuya “öncelik” verilir — uzatmada ilk tuşu yapan ya da öncelikli olup süreyi
-          bitiren kazanır (<strong>altın tuş</strong>).
-        </p>
-      </Section>
-
-      <Section title="Turnuva formatı">
         <p>
-          Tipik bir turnuva iki aşamadan oluşur. Önce sporcular <strong>havuzlara</strong> ayrılır (genelde
-          6 kişilik) ve herkes havuzdaki herkesle oynar. Havuz sonuçlarına göre (galibiyet oranı, verilen–yenilen
-          tuş farkı) bir <strong>sıralama</strong> çıkar. Sonra bu sıralamaya göre <strong>eleme tablosu</strong>{" "}
-          (8’li, 16’lı, 32’li…) kurulur ve tek maçlık elemelerle finale kadar gidilir. Eskrimde{" "}
-          <strong>üçüncülük maçı oynanmaz</strong>: yarı finalde elenen iki sporcu <strong>birlikte 3.</strong> olur.
+          Süre bitince önde olan kazanır. Skor eşitse 1 dakika daha oynanır ve ilk tuşu yapan kazanır. Bu dakika
+          başlamadan hakem kura çeker: kimse tuş yapamazsa kurada çıkan sporcu maçı alır. Bu yüzden kurayı kaybeden
+          sporcu o dakikada hücum etmek zorundadır.
         </p>
       </Section>
 
-      <Section title="Ekipman">
-        <p>Güvenlik ve puanlama için standart ekipman kullanılır:</p>
-        <ul className="ml-5 mt-2 list-disc space-y-1.5">
-          <li><strong>Maske</strong> — yüzü ve başı korur; flöre/kılıçta iletken yakası vardır.</li>
-          <li><strong>Ceket ve pantolon (knicker)</strong> — dayanıklı koruyucu kıyafet.</li>
-          <li><strong>Lame</strong> — flöre ve kılıçta geçerli hedefi gösteren iletken üst (epede yoktur, tüm vücut hedeftir).</li>
-          <li><strong>Eldiven, göğüslük, ayakkabı, beden kordonu</strong> ve tabii ki <strong>silah</strong>.</li>
+      <Section title="Bir yarışma günü nasıl geçer?">
+        <ol>
+          <li><strong>Havuz:</strong> Sporcular küçük gruplara ayrılır, genelde 6 ya da 7 kişi. Herkes grubundaki herkesle oynar.</li>
+          <li>
+            <strong>Sıralama:</strong> Havuz bitince bütün sporcular sıralanır. Önce galibiyet oranına, eşitse
+            attığın ve yediğin tuşların farkına bakılır. Bu yüzden kaybettiğin maçta attığın tuş bile değerlidir.
+          </li>
+          <li><strong>Eleme:</strong> En iyi derece en düşük dereceyle eşleşir. Kaybeden elenir, kazanan devam eder.</li>
+          <li><strong>Final:</strong> Çoğu yarışmada üçüncülük maçı yoktur. Yarı finalde kaybeden iki sporcu da üçüncü olur.</li>
+        </ol>
+      </Section>
+
+      <Section title="Pist">
+        <p>
+          Pist <strong>14 metre uzunluğunda ve 1,5 metre genişliğindedir</strong>. Sporcular ortadan ikişer metre geride,
+          gard çizgisinde başlar. Son 2 metre ayrıca işaretlenir ki sporcu arkasının bittiğini anlasın.
+        </p>
+        <ul>
+          <li>Arka çizgiyi iki ayağınla geçersen rakibin 1 sayı alır.</li>
+          <li>Yandan çıkarsan hakem maçı durdurur ve 1 metre geriden başlarsın.</li>
         </ul>
       </Section>
 
-      <Section title="Pist (piste)">
+      <Section title="Malzeme ve güvenlik">
         <p>
-          Maçlar <strong>14 metre uzunluğunda, 1,5–2 metre genişliğinde</strong> bir <strong>pist</strong>
-          üzerinde yapılır. Sporcular ileri-geri hareket eder; pistin arka sınırını geçmek rakibe sayı
-          kazandırır. Modern pistlerde tuşlar, sporcuları puanlama makinesine bağlayan kordonlarla algılanır.
+          Eskrim, görüntüsünün aksine korunaklı bir spordur. Uluslararası yarışmalarda ceket, pantolon ve iç koruyucu en
+          az 800 Newton’luk, maskenin boyun koruması 1600 Newton’luk kumaştan yapılır.
+        </p>
+        <ul>
+          <li><strong>Maske:</strong> Yüzü, başı ve boynu korur. Maskesiz kılıç kaldırılmaz; bu, salonun ilk kuralıdır.</li>
+          <li><strong>Ceket, pantolon, iç koruyucu:</strong> İç koruyucu, silahlı kolun altına ikinci bir kat ekler.</li>
+          <li><strong>Eldiven:</strong> Silahlı ele takılır ve ceketin kolunun üstüne gelir.</li>
+          <li><strong>Elektrikli yelek:</strong> Flöre ve kılıçta geçerli hedefi kaplar. Epede gerekmez, çünkü her yer hedeftir.</li>
+          <li><strong>Vücut kablosu:</strong> Silahı tuş cihazına bağlar.</li>
+        </ul>
+      </Section>
+
+      <Section title="Yaş grupları">
+        <p>
+          Yarışmalar yaşa göre ayrılır: küçüklerde <strong>U10, U12, U14</strong>, sonra <strong>U17</strong> (yıldızlar),{" "}
+          <strong>U20</strong> (gençler) ve <strong>büyükler</strong>. Dünya şampiyonaları U17’den başlar. Büyüklerin
+          üstünde veteranlar vardır; eskrim ileri yaşta da yarışılan bir spordur.
         </p>
       </Section>
 
-      <Section title="Yaş kategorileri">
+      <Section title="Oyunumuzla ilgisi">
         <p>
-          Eskrim her yaşta yapılır. Yarışmalar yaş gruplarına ayrılır: <strong>U10, U12, U14, U17</strong>,{" "}
-          <strong>Genç/Junior (U20)</strong> ve <strong>Büyükler (Senior)</strong>. Sporcular yıllar içinde bir
-          kategoriden diğerine geçerek kariyerlerini sürdürür — çocuk yaşta başlayıp büyükler seviyesine,
-          hatta milli takıma ve olimpiyatlara kadar uzanan uzun bir yolculuktur.
+          <strong>Legends of the Piste</strong>, bu sporu anlatan ücretsiz bir kariyer oyunudur. Kendi sporcunu kurar,
+          antrenman yapar ve şampiyonalara girersin. Eskrim bilmen gerekmez.{" "}
+          <Link href="/nasil-oynanir">Nasıl oynanır?</Link> · <Link href="/haberler">Haberler</Link>
         </p>
       </Section>
-
-      <Section title="Bu oyunla ilişkisi">
-        <p>
-          <strong>Legends of the Piste</strong>, bu sporu temel alan bir <strong>eskrim kariyer
-          simülasyonudur</strong>: kendi sporcunu yaratır, antrenman yapar, turnuvalara katılır ve U10’dan
-          büyüklere uzanan bir kariyer yönetirsin. Oynamaya başlamak için eskrim bilmen gerekmez — oyun
-          temel mantığı öğretir. Daha fazlası:{" "}
-          <a href="/nasil-oynanir" className="underline">Nasıl Oynanır?</a> ·{" "}
-          <a href="/hakkinda" className="underline">Hakkında</a>
-        </p>
-      </Section>
-
-      <p className="mt-10">
-        <HomeLink>← Ana sayfaya dön</HomeLink>
-      </p>
-    </main>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-7">
-      <h2 className="font-display text-[20px] font-bold">{title}</h2>
-      <div className="mt-2 text-steel [&_strong]:text-ink [&_em]:text-ink/80">{children}</div>
-    </section>
+    </Rehber>
   );
 }
