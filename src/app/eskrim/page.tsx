@@ -5,7 +5,7 @@ import { Bolumler, Cizimler, Rehber, Section } from "./parts";
 export const metadata: Metadata = {
   title: "Eskrim Nedir? Silahlar, Kurallar ve Puanlama · Legends of the Piste",
   description:
-    "Eskrim rehberi: flöre, epe ve kılıcın farkı, öncelik kuralı, tuş ve süre, havuz ve eleme, pist, malzeme, kartlar ve yaş grupları. Çizimlerle, sade Türkçeyle.",
+    "Eskrim rehberi: flöre, epe ve kılıcın farkı, öncelik kuralı, tuş ve süre, pul ve eleme, pist, malzeme, kartlar ve yaş grupları. Çizimlerle, sade Türkçeyle.",
   alternates: { canonical: "/eskrim" },
 };
 
@@ -21,7 +21,8 @@ export default function EskrimPage() {
       <p className="mt-3">
         Eskrim, 1896’daki ilk modern Olimpiyat Oyunları’ndan beri programdadır. Türkiye’yi olimpiyatlarda temsil eden
         ilk kadın sporcular da eskrimciydi: <strong>Halet Çambel</strong> ve <strong>Suat Fetgeri Aşeni</strong>,
-        1936 Berlin’de flörede yarıştı.
+        1936 Berlin’de flörede yarıştı. Türkiye Eskrim Federasyonu
+        1923’te kuruldu.
       </p>
 
       <Cizimler
@@ -71,15 +72,19 @@ export default function EskrimPage() {
 
       <Section title="Bir maç kaç tuş, kaç dakika?">
         <ul>
-          <li><strong>Havuz maçı:</strong> 5 tuş, en çok 3 dakika.</li>
+          <li><strong>Pul maçı:</strong> 5 tuş, en çok 3 dakika.</li>
           <li>
-            <strong>Eleme maçı:</strong> 15 tuş, en çok üç devre. Her devre 3 dakikadır, aralarda 1 dakika dinlenilir.
-            Kılıç hızlı bittiği için ilk devre, sporculardan biri 8 tuşa ulaşınca da biter.
+            <strong>Eleme maçı:</strong> 15 tuş, en çok üç periyot. Her periyot 3 dakikadır, aralarda 1 dakika dinlenilir.
+            Kılıç hızlı bittiği için ilk periyot, sporculardan biri 8 tuşa ulaşınca da biter.
           </li>
           <li>
             <strong>Takım maçı:</strong> Üç sporcu sırayla çıkar, skor birinden diğerine taşınır ve 45’e kadar gidilir.
           </li>
         </ul>
+        <p>
+          Bunlar U14 ve üstünün ölçüsüdür. U10 ve U12’de maçlar daha kısadır:{" "}
+          <Link href="/eskrim/cocuklar">yaşa göre tuş ve kılıç tablosu</Link>.
+        </p>
         <p>
           Süre bitince önde olan kazanır. Skor eşitse 1 dakika daha oynanır ve ilk tuşu yapan kazanır. Bu dakika
           başlamadan hakem kura çeker: kimse tuş yapamazsa kurada çıkan sporcu maçı alır. Bu yüzden kurayı kaybeden
@@ -89,12 +94,12 @@ export default function EskrimPage() {
 
       <Section title="Bir yarışma günü nasıl geçer?">
         <ol>
-          <li><strong>Havuz:</strong> Sporcular küçük gruplara ayrılır, genelde 6 ya da 7 kişi. Herkes grubundaki herkesle oynar.</li>
+          <li><strong>Pul (havuz):</strong> Sporcular küçük gruplara ayrılır, genelde 6 ya da 7 kişi. Herkes grubundaki herkesle oynar.</li>
           <li>
-            <strong>Sıralama:</strong> Havuz bitince bütün sporcular sıralanır. Önce galibiyet oranına, eşitse
+            <strong>Sıralama:</strong> Pul bitince bütün sporcular sıralanır. Önce galibiyet oranına, eşitse
             attığın ve yediğin tuşların farkına bakılır. Bu yüzden kaybettiğin maçta attığın tuş bile değerlidir.
           </li>
-          <li><strong>Eleme:</strong> En iyi derece en düşük dereceyle eşleşir. Kaybeden elenir, kazanan devam eder.</li>
+          <li><strong>Eleme:</strong> En iyi derece en düşük dereceyle eşleşir. Kaybeden elenir, kazanan devam eder. Bazı yarışmalarda puldan sonra en alttakiler tabloya giremez.</li>
           <li><strong>Final:</strong> Çoğu yarışmada üçüncülük maçı yoktur. Yarı finalde kaybeden iki sporcu da üçüncü olur.</li>
         </ol>
       </Section>
@@ -126,9 +131,10 @@ export default function EskrimPage() {
 
       <Section title="Yaş grupları">
         <p>
-          Yarışmalar yaşa göre ayrılır: küçüklerde <strong>U10, U12, U14</strong>, sonra <strong>U17</strong> (yıldızlar),{" "}
-          <strong>U20</strong> (gençler) ve <strong>büyükler</strong>. Dünya şampiyonaları U17’den başlar. Büyüklerin
-          üstünde veteranlar vardır; eskrim ileri yaşta da yarışılan bir spordur.
+          Yarışmalar yaşa göre ayrılır: <strong>U10, U12, yıldızlar (U14 ve U17), gençler (20 yaş ve altı)</strong> ve{" "}
+          <strong>büyükler</strong>. Türkiye’de resmî yarışmalara 8 yaşından itibaren girilir ve yaş, doğum yılına göre
+          hesaplanır. Dünya şampiyonaları U17’den başlar. 40 yaşından sonra veteranlar kategorisi vardır; eskrim ileri
+          yaşta da yarışılan bir spordur.
         </p>
       </Section>
 

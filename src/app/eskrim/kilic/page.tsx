@@ -66,7 +66,7 @@ export default function KilicPage() {
 
       <Section title="8 tuş molası">
         <p>
-          15 tuşluk eleme maçında ilk devre, sporculardan biri 8 tuşa ulaşınca biter ve 1 dakika dinlenilir. Kılıçta 3
+          15 tuşluk eleme maçında ilk periyot, sporculardan biri 8 tuşa ulaşınca biter ve 1 dakika dinlenilir. Kılıçta 3
           dakikalık süre neredeyse hiç dolmadığı için mola skora bağlanmıştır.
         </p>
       </Section>

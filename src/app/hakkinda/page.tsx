@@ -34,7 +34,7 @@ export default function HakkindaPage() {
 
       <Section title="Kimler için?">
         <ul className="ml-5 mt-2 list-disc space-y-1.5">
-          <li><strong>Eskrimciler ve antrenörler</strong> — sporun gerçek mantığını (silahlar, avantaj kuralı, havuz/eleme) tanıyanlar için tatmin edici bir derinlik.</li>
+          <li><strong>Eskrimciler ve antrenörler</strong> — sporun gerçek mantığını (silahlar, avantaj kuralı, pul/eleme) tanıyanlar için tatmin edici bir derinlik.</li>
           <li><strong>Gençler ve yeni başlayanlar</strong> — eskrim bilmeyen biri de oynayabilir; oyun temel kavramları yol boyunca öğretir.</li>
           <li><strong>Yönetim/simülasyon oyunu sevenler</strong> — uzun soluklu kariyer, gelişim ve sıralama tırmanışı arayanlar.</li>
         </ul>

@@ -98,9 +98,19 @@ export default function HakemPage() {
 
       <Section title="Hiçbir şey olmazsa: pasiflik">
         <p>
-          Eleme maçında 1 dakika boyunca tuş olmazsa hakem maçı durdurur ve iki sporcuya da pasiflik kartı gösterir. Bu
-          tekrarlandıkça ceza ağırlaşır ve sonunda maç, oynanmadan bir tarafa verilebilir. Bu kural son yıllarda birkaç
-          kez değişti; yarışmadan önce güncel hâlini antrenörüne sor.
+          1 dakika boyunca tuş olmazsa hakem maçı durdurur. Flörede beyaz lamba yanması da bu süreyi yeniden başlatır.
+          FIE’nin Aralık 2026 kitabına göre:
+        </p>
+        <ul>
+          <li><strong>İlkinde</strong> iki sporcu da kırmızı pasiflik kartı görür; ikisinin de hanesine 1 sayı yazılır.</li>
+          <li>
+            <strong>İkincisinde</strong> maç biter. Önde olan kazanır; skor eşitse yarışmaya daha iyi sıradan başlayan
+            sporcu kazanır.
+          </li>
+          <li>Pul maçında 4–4, eleme maçında 14–14 iken bu kart gösterilmez.</li>
+        </ul>
+        <p>
+          Bu kart öteki kartlarla toplanmaz. Kural son yıllarda birkaç kez değişti; yarışmadan önce antrenörüne sor.
         </p>
       </Section>
 

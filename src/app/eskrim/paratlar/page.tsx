@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Cizimler, Rehber, Section } from "../parts";
+import { Cizimler, Rehber, Section, Tablo } from "../parts";
 
 export const metadata: Metadata = {
   title: "Eskrimde Paratlar: 4, 6, 7, 8 ve Kılıçta 5 · Legends of the Piste",
@@ -22,17 +22,7 @@ export default function ParatlarPage() {
           taraf silahlı kolunun tarafıdır; iç taraf göğsünün öteki yanıdır. Sağlak sporcuda iç taraf soldur, solakta
           sağdır. Her temel parat bu dört bölgeden birini kapatır.
         </p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[15px] [&_td]:border [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-ink">
-            <thead>
-              <tr><th></th><th>İç taraf</th><th>Dış taraf</th></tr>
-            </thead>
-            <tbody>
-              <tr><th>Yukarı</th><td><strong>Parat 4</strong></td><td><strong>Parat 6</strong></td></tr>
-              <tr><th>Aşağı</th><td><strong>Parat 7</strong></td><td><strong>Parat 8</strong></td></tr>
-            </tbody>
-          </table>
-        </div>
+        <Tablo head={["", "İç taraf", "Dış taraf"]} rows={[["Yukarı", "Parat 4", "Parat 6"], ["Aşağı", "Parat 7", "Parat 8"]]} />
       </Section>
 
       <Cizimler

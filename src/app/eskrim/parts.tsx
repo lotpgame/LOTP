@@ -9,7 +9,7 @@ export const REHBER = [
   { href: "/eskrim/kilic", title: "Kılıç", text: "Kesme ve saplama, belden yukarısı, en hızlı silah." },
   { href: "/eskrim/paratlar", title: "Paratlar", text: "4, 6, 7, 8 ve kılıçta 5: hangisi nereyi korur?" },
   { href: "/eskrim/hakem-kararlari", title: "Hakem kararları", text: "İki lamba yanınca sayı kimin? Örneklerle." },
-  { href: "/eskrim/cocuklar", title: "Çocuklar için eskrim", text: "Veliler için: ilk ders, malzeme, ilk yarışma." },
+  { href: "/eskrim/cocuklar", title: "Çocuklar için eskrim", text: "Yaşa göre tuş ve kılıç, ilk ders, malzeme, ilk yarışma." },
   { href: "/eskrim/sozluk", title: "Eskrim sözlüğü", text: "Salonda duyacağın kelimeler, kısa açıklamalarla." },
 ] as const;
 
@@ -31,8 +31,12 @@ export function Rehber({ title, sub, path, children }: { title: string; sub: str
         </nav>
       )}
       <p className="mt-8 text-[13px] text-steel">
-        Kurallar FIE’nin (Uluslararası Eskrim Federasyonu) kural kitaplarına göre Aralık 2026’da kontrol edildi. Yerel
-        yarışmalarda ve küçük yaşlarda süre ve tuş sayısı değişebilir; yarışmanın kendi duyurusuna bak.
+        Kurallar{" "}
+        <a href="https://fie.org/fie/documents/rules" className="underline">FIE’nin Aralık 2026 kural kitaplarına</a> ve{" "}
+        <a href="https://www.eskrim.org.tr/mevzuat-66.html" className="underline">
+          Türkiye Eskrim Federasyonu’nun Ağustos 2026 teknik talimatına
+        </a>{" "}
+        göre kontrol edildi. Yarışmanın kendi duyurusu farklıysa o geçerlidir.
       </p>
       <p className="mt-6">
         <HomeLink>← Ana sayfaya dön</HomeLink>
@@ -79,6 +83,22 @@ export function Cizimler({ items }: { items: { src: string; alt: string; text: s
           <figcaption className="px-3 py-2 text-[14px] text-steel">{i.text}</figcaption>
         </figure>
       ))}
+    </div>
+  );
+}
+
+/** Kurallar tablosu; dar ekranda kendi içinde kayar. */
+export function Tablo({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[15px] [&_td]:border [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-ink">
+        <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map(([first, ...rest]) => (
+            <tr key={first}><th scope="row">{first}</th>{rest.map((c, i) => <td key={i}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Rehber, Section } from "../parts";
+import { Rehber, Section, Tablo } from "../parts";
 
 export const metadata: Metadata = {
   title: "Çocuklar İçin Eskrim: Veli Rehberi · Legends of the Piste",
-  description: "Çocuğum eskrime nasıl başlar? Yaş, ilk ders, hangi silah, malzeme, güvenlik, kulüp seçimi ve ilk yarışma günü için veli rehberi.",
+  description: "Çocuğum eskrime nasıl başlar? Yaşa göre tuş sayısı ve kılıç numarası, ilk ders, hangi silah, malzeme, güvenlik, kulüp seçimi ve ilk yarışma günü için veli rehberi.",
   alternates: { canonical: "/eskrim/cocuklar" },
 };
 
@@ -18,7 +18,8 @@ export default function CocuklarPage() {
 
       <Section title="Kaç yaşında başlanır?">
         <p>
-          Kulüplerin çoğu 7–8 yaş civarında başlatır; daha küçükler için oyun ağırlıklı gruplar olabilir. Geç kalmak diye
+          Kulüplerin çoğu 7–8 yaş civarında başlatır; daha küçükler için oyun ağırlıklı gruplar olabilir.
+          Türkiye’de resmî yarışmalara <strong>8 yaşından</strong> itibaren girilir. Geç kalmak diye
           bir şey de yoktur. 12 yaşında başlayıp iyi yerlere gelen sporcular vardır, çünkü eskrimde anlamak ve sabretmek
           en az beden kadar önemlidir.
         </p>
@@ -69,9 +70,35 @@ export default function CocuklarPage() {
           <li>Kılıç ve vücut kablosu</li>
         </ol>
         <p>
-          Çocuk kılıçları kısadır ve numarayla anılır: <strong>0 ve 2 numara</strong> küçükler, <strong>5 numara</strong>{" "}
-          büyükler içindir. Almadan önce antrenöre sor; yanlış boy hem eli yorar hem yarışmada kabul edilmez. Çocuk hızlı
+          Çocuk kılıçları kısadır ve numarayla anılır; hangi yaşın hangisini kullandığı aşağıdaki tabloda. Almadan önce
+          antrenöre sor: yanlış boy hem eli yorar hem yarışmada kabul edilmez. Çocuk hızlı
           büyüdüğü için ikinci el ceket ve pantolon akıllıcadır, maskenin ise sağlam ve denetimden geçmiş olması gerekir.
+        </p>
+      </Section>
+
+      <Section title="Yaşa göre tuş, süre ve kılıç">
+        <p>Türkiye Eskrim Federasyonu’nun yarışmalarında:</p>
+        <Tablo
+          head={["Yaş", "Kılıç", "Pul maçı", "Eleme maçı"]}
+          rows={[
+            ["U10", "0 numara", "4 tuş", "8 tuş, 2×2 dk"],
+            ["U12", "0 ya da 2 numara", "5 tuş", "10 tuş, 2×3 dk"],
+            ["U14", "2 ya da 5 numara", "5 tuş", "15 tuş, 3×3 dk"],
+            ["U17 ve üstü", "5 numara", "5 tuş", "15 tuş, 3×3 dk"],
+          ]}
+        />
+        <p>
+          U10 ve U12’de puldan sonra kimse elenmez; gelen her çocuk eleme tablosunda da maç yapar. Pulda bütün
+          maçlarını kaybeden çocuk bile en az bir maç daha oynar.
+        </p>
+        <p>Numara, namlunun en uzun ölçüsünü gösterir:</p>
+        <Tablo
+          head={["Numara", "Flöre ve epe", "Kılıç"]}
+          rows={[["0", "77,5 cm", "76,5 cm"], ["2", "82,5 cm", "82 cm"], ["5", "90 cm", "88 cm"]]}
+        />
+        <p>
+          Yaş, doğum yılına göre hesaplanır; ay ve güne bakılmaz. U10, U12 ve U14 grupları her yıl 31 Temmuz’da yenilenir.
+          Çocuk isterse bir üst grupta da yarışabilir.
         </p>
       </Section>
 
@@ -87,6 +114,7 @@ export default function CocuklarPage() {
 
       <Section title="İlk yarışma günü">
         <ul>
+          <li><strong>Lisansı önceden çıkarın.</strong> Yarışmalara yalnız lisanslı ve vizeli sporcu girer; kulübünüz yardım eder.</li>
           <li><strong>Erken gidin.</strong> Kayıt, malzeme denetimi ve ısınma zaman alır.</li>
           <li><strong>Yedek götürün.</strong> Kablo ve kılıç en beklenmedik anda bozulur.</li>
           <li><strong>Bekleme uzundur.</strong> Su, hafif yiyecek ve kalın bir üst alın.</li>

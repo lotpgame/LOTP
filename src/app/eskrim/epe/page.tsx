@@ -40,7 +40,7 @@ export default function EpePage() {
           milisaniyeden çok varsa yalnız ilkini yakar.
         </p>
         <p>
-          Çift tuşun bir istisnası var. Havuz maçında skor 4–4 ise çift tuş sayılmaz ve maç, tek bir sporcu dokunana
+          Çift tuşun bir istisnası var. Pul maçında skor 4–4 ise çift tuş sayılmaz ve maç, tek bir sporcu dokunana
           kadar sürer.
         </p>
       </Section>
@@ -66,7 +66,10 @@ export default function EpePage() {
           <li><strong>Gerideysen</strong> çift tuş zarardır. Tek lamba yakacak temiz bir fırsat kurman gerekir.</li>
           <li><strong>Süre azaldıysa</strong> geride olan hücum etmek zorundadır; önde olan bunu bekler.</li>
         </ul>
-        <p>Bir dakika boyunca tuş olmazsa hakem pasiflik kuralını uygular ve iki sporcuyu da uyarabilir.</p>
+        <p>
+          Beklemenin de sınırı var: 1 dakika boyunca tuş olmazsa pasiflik kuralı işler. Bkz.{" "}
+          <Link href="/eskrim/hakem-kararlari">Hakem kararları</Link>.
+        </p>
       </Section>
 
       <Section title="Epe kime uyar?">

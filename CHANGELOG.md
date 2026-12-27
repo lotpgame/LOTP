@@ -11,7 +11,8 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
 
 ### Eklendi (27.12 — Eskrim rehberi ve Haberler)
 - **Eskrim rehberi** 8 sayfa oldu: genel anlatım, Flöre, Epe, Kılıç, Paratlar, Hakem kararları, Çocuklar için eskrim, Sözlük. Oyunun
-  kendi 2D çizimleriyle. Kurallar FIE teknik ve malzeme kitaplarından kontrol edildi.
+  kendi 2D çizimleriyle. Kurallar FIE'nin Aralık 2026 kitaplarından ve
+  Türkiye Eskrim Federasyonu'nun Ağustos 2026 teknik talimatından kontrol edildi (yaşa göre tuş, süre ve kılıç tablosu dahil).
 - **Haberler** (`/haberler`): oyuncuyu ilgilendiren yenilikler. Yeni haber `src/app/haberler/haberler.ts` dosyasına eklenir; oyuncu adı yazılmaz.
 - Site haritası yeni sayfaları kendiliğinden içerir; ana sayfanın altına Haberler bağlantısı eklendi.
 
