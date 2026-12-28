@@ -56,7 +56,7 @@ import {
   type SkillKey,
   type SkillValue,
 } from "@/engine/skill";
-import { applyTraining, TRAINING_TYPES, type TrainingType } from "@/engine/training";
+import { applyTraining, PLAN_DAYS, TRAINING_TYPES, weeklyPlan, type TrainingType } from "@/engine/training";
 import { parseSkillQuarterBase, rollSkillQuarterBase } from "@/engine/skill/quarterBase";
 import { START_AGE, createPlayerSchema, deriveIdentity, generateAiOpponents } from "@/engine/player";
 import { firstNamesFor, lastNamesFor } from "@/engine/player/names";
@@ -308,12 +308,6 @@ async function selectFieldAi(
     take,
   });
 }
-
-// Varsayılan haftalık plan: 4 antrenman günü (Pazartesi / Çarşamba / Cuma / Pazar).
-// 7 günlük plan (Pzt=0 … Paz=6). Turnuva günlerinin (Sal/Prş/Cmt) planı yalnız o turnuvaya
-// KATILMAZSAN uygulanır. Varsayılan dinlenmeli/dengeli — her gün antrenman şart değil.
-const DEFAULT_PLAN = "TECHNICAL,MENTAL,PHYSICAL,MENTAL,TACTICAL,REST,REST";
-const PLAN_DAYS = 7;
 
 // ---------- yardımcılar ----------
 
@@ -1011,7 +1005,7 @@ export async function getCareer(): Promise<CareerDTO | null> {
   const humanRank = ranking.find((r) => r.isHuman)?.position ?? null;
   const nationalTeam = humanRank != null && humanRank <= NATIONAL_TEAM_SIZE;
   const injured = human.injuryDaysRemaining > 0;
-  const planArr = (gs.trainingPlan || DEFAULT_PLAN).split(",").filter(Boolean);
+  const planArr = weeklyPlan(gs.trainingPlan);
 
   // Kulüp tesisi: CANLI hesapla (gerçek üye + başarılı mezun oranı; botlar sayılmaz) ve saklı değeri tazele.
   const clubStats = human.club
@@ -1190,7 +1184,7 @@ export async function getCareer(): Promise<CareerDTO | null> {
       human.equipmentLevel < MAX_EQUIPMENT_LEVEL &&
       human.balance >= equipmentUpgradeCost(human.equipmentLevel),
     welcomeSeen: gs.welcomeSeen,
-    trainingPlan: (gs.trainingPlan || DEFAULT_PLAN).split(","),
+    trainingPlan: weeklyPlan(gs.trainingPlan),
     physique: (() => {
       const p = computePhysique(geneticsOf(human), age);
       return {
@@ -1365,7 +1359,7 @@ export async function getCareerHeader(): Promise<CareerHeaderDTO | null> {
 
   let today: TodayDTO;
   if (act.kind === "TRAINING") {
-    const planArr = (gs.trainingPlan || DEFAULT_PLAN).split(",").filter(Boolean);
+    const planArr = weeklyPlan(gs.trainingPlan);
     today = {
       dayName: dayLabel,
       kind: "TRAINING",
@@ -2010,7 +2004,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   // Etkinliği (19:00) gerçekleşmiş EN SON güne kadar işle: gün 00:00'da döner ama o günün turnuvası/
   // antrenmanı 19:00'da olur → 19:00'dan önce o gün işlenmez (kullanıcı bekler, sıradaki turnuva sayaçta).
   const eventDay = serverEventDay();
-  const planArr = (gs.trainingPlan || DEFAULT_PLAN).split(",").filter(Boolean) as TrainingType[];
+  const planArr = weeklyPlan(gs.trainingPlan);
 
   // M11.2: bu ilerlemede geçilecek turnuvalara önceden kayıt (offline otomatik oynatma için).
   const regRows = await prisma.registration.findMany({

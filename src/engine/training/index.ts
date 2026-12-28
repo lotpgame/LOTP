@@ -18,6 +18,21 @@ export const TRAINING_TYPES: readonly TrainingType[] = [
   "REST",
 ] as const;
 
+export const PLAN_DAYS = 7; // Pzt=0 … Paz=6
+
+/** Hazır plan: hafta içi antrenman, hafta sonu dinlenme. */
+export const DEFAULT_WEEKLY_PLAN: readonly TrainingType[] = ["TECHNICAL", "MENTAL", "PHYSICAL", "MENTAL", "TACTICAL", "REST", "REST"];
+
+/**
+ * Kayıtlı haftalık plan. Oyuncu planını kaydedince hep 7 gün yazılır; daha kısası veritabanının eski 3 günlük
+ * varsayılanıdır (plana hiç dokunulmamış) → hazır plan geçerli olur, yoksa haftanın 5 günü boşa giderdi.
+ */
+export function weeklyPlan(saved: string | null | undefined): TrainingType[] {
+  const days = (saved ?? "").split(",").filter(Boolean);
+  if (days.length < PLAN_DAYS) return [...DEFAULT_WEEKLY_PLAN];
+  return days.map((d) => (TRAINING_TYPES.includes(d as TrainingType) ? (d as TrainingType) : "REST"));
+}
+
 /** Antrenman türüne göre temel yorgunluk üretimi (GDD 14.35). REST negatif (toparlanma). */
 const BASE_FATIGUE: Record<TrainingType, number> = {
   PHYSICAL: 16,

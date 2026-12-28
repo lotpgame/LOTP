@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (28.12 — Hazır antrenman planı)
+- Plana hiç dokunmayan sporcu haftada yalnız 2 gün çalışıyordu; artık hafta içi 5 gün antrenman, hafta sonu dinlenme. Kendi planını
+  kaydedenler değişmez, veritabanına dokunulmadı.
+
 ### Düzeltildi (28.12 — Kariyer Günlüğünde boş günler)
 - Dinlenme ve sakatlık günleri günlüğe yazılmıyordu; günlük eski bir günde takılmış gibi görünüyordu. Artık her günün satırı var.
 - Eskiden boş kalmış günler "Antrenman yok" diye görünür (sebebi kayıtlı değil). Oyuncu verisi değişmedi, 9 dil.
