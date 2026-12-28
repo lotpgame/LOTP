@@ -56,6 +56,9 @@ function diaryLine(locale: Locale, row: CareerDiaryRow): ReactNode {
     case "start":
       return <span className="font-medium text-sig-red">{t(locale, "diary.firstStep", { club: row.club })}</span>;
     case "train": {
+      if (row.session === "REST") return <span className="text-steel">{t(locale, "training.REST")}</span>;
+      if (row.session === "INJURED") return <span className="text-sig-red">{t(locale, "diary.injured")}</span>;
+      if (row.session === "NONE") return <span className="text-steel">{t(locale, "diary.noTraining")}</span>;
       // Gün-gün: o günün seansı (Teknik/Fizik/…) + GÖRÜNÜR kazanımlar (≥0.05; +0.0 çapraz-pay yazılmaz,
       // rapordaki eşikle aynı — kullanıcı 24.11). Kazanımlar "+0.1 Zamanlama" biçiminde, yeşil.
       const sessionLabel = row.session ? t(locale, `training.${row.session}`) : "";

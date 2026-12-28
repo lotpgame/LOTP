@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (28.12 — Kariyer Günlüğünde boş günler)
+- Dinlenme ve sakatlık günleri günlüğe yazılmıyordu; günlük eski bir günde takılmış gibi görünüyordu. Artık her günün satırı var.
+- Eskiden boş kalmış günler "Antrenman yok" diye görünür (sebebi kayıtlı değil). Oyuncu verisi değişmedi, 9 dil.
+
 ### Eklendi (27.12 — Eskrim rehberi ve Haberler)
 - **Eskrim rehberi** 8 sayfa oldu: genel anlatım, Flöre, Epe, Kılıç, Paratlar, Hakem kararları, Çocuklar için eskrim, Sözlük. Oyunun
   kendi 2D çizimleriyle. Kurallar FIE'nin Aralık 2026 kitaplarından ve

@@ -8,7 +8,7 @@
 export interface DiaryTrain {
   day: number; // antrenmanın işlendiği oyun-günü
   kind: "train";
-  session?: string; // o günün seans tipi (TECHNICAL/PHYSICAL/MENTAL/TACTICAL) — gün-gün log (yeni)
+  session?: string; // o günün seans tipi (TECHNICAL/PHYSICAL/MENTAL/TACTICAL), REST ya da INJURED
   gains?: { key: string; delta: number }[]; // ESKİ (per-advance özet) — geriye uyumluluk
   cond?: number;
 }
@@ -41,6 +41,19 @@ export function parseDiary(json: string | null | undefined): DiaryEntry[] {
 
 export function encodeDiary(entries: readonly DiaryEntry[]): string {
   return JSON.stringify(entries);
+}
+
+/**
+ * Antrenmansız geçen eski günler: dinlenme/sakatlık 28.12'ye kadar günlüğe yazılmıyordu, günlük takılmış gibi
+ * duruyordu. İlk gün-gün kayıttan `untilDay`e (hariç) kadar satırı olmayan günleri verir; sebebi bilinmez.
+ */
+export function daysWithoutTraining(entries: readonly DiaryEntry[], busyDays: readonly number[], untilDay: number): number[] {
+  const trained = entries.filter((e) => e.kind === "train" && e.session).map((e) => e.day);
+  if (trained.length === 0) return [];
+  const known = new Set([...trained, ...busyDays]);
+  const missing: number[] = [];
+  for (let day = Math.min(...trained); day < untilDay; day++) if (!known.has(day)) missing.push(day);
+  return missing;
 }
 
 /** Yeni kayıtları ekler; en fazla DIARY_MAX tutar (baştan budar). */

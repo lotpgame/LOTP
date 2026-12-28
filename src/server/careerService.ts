@@ -222,7 +222,7 @@ import { applyEventsToPsych, applyMaterialEvent, BIRTHDAY_DENAR, discountedPrice
 import { AD_REWARD, adReadyAtMs, canWatchAd, watchAd, type AdState } from "@/engine/ads";
 import { appendLedger, encodeLedger, entriesForWeek, parseLedger, totals as ledgerTotals, type LedgerEntry } from "@/engine/ledger";
 import { planWeaponChange, canChangeWeaponThisSeason, WEAPON_CHANGE_SHARPNESS } from "@/engine/weaponChange";
-import { appendDiary, encodeDiary, parseDiary, type DiaryEntry } from "@/engine/diary";
+import { appendDiary, daysWithoutTraining, encodeDiary, parseDiary, type DiaryEntry } from "@/engine/diary";
 
 /** Kumbaram: mevcut ledger JSON'una yeni kayıt(lar) ekleyip güncel JSON string döndürür (saf). */
 export function nextLedgerJson(currentJson: string | null | undefined, ...newEntries: LedgerEntry[]): string {
@@ -2069,8 +2069,8 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     skillBase = rollSkillQuarterBase(skillBase, quarterOf(d), Object.fromEntries(SKILLS.map((s) => [s.key, skills[s.key].current])));
   };
 
-  // Kariyer Günlüğü: gün-gün kayıt (kullanıcı 23.11 — "hiçbir şey kaçmasın"). Her antrenman seansı (REST
-  // hariç) o günün tarihiyle bir satır düşer; olaylar + harçlıklar aşağıda eklenir. Offline günler dahil.
+  // Kariyer Günlüğü: gün-gün kayıt (kullanıcı 23.11 — "hiçbir şey kaçmasın"). Her gün (antrenman,
+  // dinlenme, sakatlık) kendi tarihiyle bir satır düşer; olaylar + harçlıklar aşağıda eklenir. Offline günler dahil.
   const diaryDays: DiaryEntry[] = [];
 
   // Bir antrenman/dinlenme seansı uygular; sakatlanırsa true döner. (Sakatlık advance başına en çok
@@ -2082,6 +2082,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     fatigue = 1;
     if (type === "REST") {
       restSessions++;
+      diaryDays.push({ day: d, kind: "train", session: "REST" });
     } else {
       xpGained += TRAINING_XP; // #28: her antrenman seansı küçük tecrübe verir
       // İki antrenörün uzmanlıkları (her biri 2 tür) birlikte 4 türü kapsar → bu türde uzman
@@ -2133,6 +2134,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
     if (injuryDays > 0) {
       fatigue = clamp(fatigue - INJURY_REST_RECOVERY, 1, 100);
       injuryDays--;
+      diaryDays.push({ day: d, kind: "train", session: "INJURED" });
       d++;
       firstDay = false;
       continue;
@@ -2848,8 +2850,11 @@ export async function getCareerHistory(): Promise<CareerHistoryDTO | null> {
   // Kariyer Günlüğü: günlük (antrenman + psikoloji/kırılma) + ledger (para) + turnuvalar → güne göre, yeni→eski.
   // Kumbaradaki para satırları (ödül/aidat/kayıt/ekipman) GÜNLÜĞE GİRMEZ — zaten Kumbara'da (kullanıcı 23.11).
   // Yalnız harçlık/hediye günlükte görünür (olay olarak, kendi lezzetiyle — aşağıdaki event.denar).
+  const diary = parseDiary(gs.diary);
+  const tournamentDays = entries.flatMap((e) => e.tournament.worldDay ?? []);
   const diaryRows: CareerDiaryRow[] = [
-    ...parseDiary(gs.diary).map((e) =>
+    ...daysWithoutTraining(diary, tournamentDays, gs.dayIndex).map((day) => ({ kind: "train", dateMs: dayMs(day) ?? 0, session: "NONE" }) as CareerDiaryRow),
+    ...diary.map((e) =>
       e.kind === "train"
         ? ({ kind: "train", dateMs: dayMs(e.day) ?? 0, session: e.session, gains: e.gains } as CareerDiaryRow)
         : ({ kind: "event", dateMs: dayMs(e.day) ?? 0, key: e.key, denar: e.denar } as CareerDiaryRow),
