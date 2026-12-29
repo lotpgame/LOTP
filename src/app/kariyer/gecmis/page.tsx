@@ -59,8 +59,7 @@ function diaryLine(locale: Locale, row: CareerDiaryRow): ReactNode {
       if (row.session === "REST") return <span className="text-steel">{t(locale, "training.REST")}</span>;
       if (row.session === "INJURED") return <span className="text-sig-red">{t(locale, "diary.injured")}</span>;
       if (row.session === "NONE") return <span className="text-steel">{t(locale, "diary.noTraining")}</span>;
-      // Gün-gün: o günün seansı (Teknik/Fizik/…) + GÖRÜNÜR kazanımlar (≥0.05; +0.0 çapraz-pay yazılmaz,
-      // rapordaki eşikle aynı — kullanıcı 24.11). Kazanımlar "+0.1 Zamanlama" biçiminde, yeşil.
+      // Gün-gün: o günün seansı (Teknik/Fizik/…) + kazanımlar, "+0.07 Zamanlama" biçiminde (visibleGains).
       const sessionLabel = row.session ? t(locale, `training.${row.session}`) : "";
       // Eski kayıtlarda session olmayabilir → sadece gains; yenilerde ikisi birlikte.
       const gains = row.gains ?? [];
@@ -70,9 +69,10 @@ function diaryLine(locale: Locale, row: CareerDiaryRow): ReactNode {
           {sessionLabel ? <span className="text-steel">— {sessionLabel}</span> : null}
           {gains.map((g) => (
             <span key={g.key} className="num text-sig-green">
-              +{g.delta.toFixed(1)} <span className="text-ink/80">{t(locale, `skill.${g.key}`)}</span>
+              +{g.delta.toFixed(2)} <span className="text-ink/80">{t(locale, `skill.${g.key}`)}</span>
             </span>
           ))}
+          {row.gains?.length === 0 ? <span className="text-steel">· {t(locale, "diary.noGain")}</span> : null}
         </span>
       );
     }

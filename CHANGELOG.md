@@ -9,6 +9,11 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (29.12 — Antrenmanın katkısı görünmüyordu)
+- Kariyer Günlüğü ve "Sen yokken" raporu 0,05'ten küçük günlük artışları gizliyordu; zayıf tesisli kulüpte ve yaşı büyük sporcuda günlük artış sık sık bundan küçük
+  olduğu için satır boş kalıyordu. Artık çalışılan alandaki her artış iki basamakla yazılır ("+0.03 Atak").
+- Artış hep veriliyordu, yalnız görünmüyordu; sporcuların gücü değişmedi. Eski satırların artışı kayıtlı olmadığı için boş kalır.
+
 ### Düzeltildi (28.12 — Hazır antrenman planı)
 - Plana hiç dokunmayan sporcu haftada yalnız 2 gün çalışıyordu; artık hafta içi 5 gün antrenman, hafta sonu dinlenme. Kendi planını
   kaydedenler değişmez, veritabanına dokunulmadı.

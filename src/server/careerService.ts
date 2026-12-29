@@ -56,7 +56,7 @@ import {
   type SkillKey,
   type SkillValue,
 } from "@/engine/skill";
-import { applyTraining, PLAN_DAYS, TRAINING_TYPES, weeklyPlan, type TrainingType } from "@/engine/training";
+import { applyTraining, PLAN_DAYS, TRAINING_TYPES, visibleGains, weeklyPlan, type TrainingType } from "@/engine/training";
 import { parseSkillQuarterBase, rollSkillQuarterBase } from "@/engine/skill/quarterBase";
 import { START_AGE, createPlayerSchema, deriveIdentity, generateAiOpponents } from "@/engine/player";
 import { firstNamesFor, lastNamesFor } from "@/engine/player/names";
@@ -2066,6 +2066,7 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   // Kariyer Günlüğü: gün-gün kayıt (kullanıcı 23.11 — "hiçbir şey kaçmasın"). Her gün (antrenman,
   // dinlenme, sakatlık) kendi tarihiyle bir satır düşer; olaylar + harçlıklar aşağıda eklenir. Offline günler dahil.
   const diaryDays: DiaryEntry[] = [];
+  const trained = new Set<TrainingType>(); // bu ilerlemede çalışılan alanlar (rapor hangi kazanımları yazacak)
 
   // Bir antrenman/dinlenme seansı uygular; sakatlanırsa true döner. (Sakatlık advance başına en çok
   // bir kez.) Turnuvaya katılmadığın gün de PLANINDAKİ seans uygulanır (Dinlenme koyabilirsin).
@@ -2099,13 +2100,9 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
       });
       skills = res.skills;
       fatigue = clamp(fatigue + res.fatigueDelta, 0, 100);
-      // Gün-gün günlük: o günün seansı + GÖRÜNÜR kazanımlar. Rapordaki eşikle aynı: <0.05 (ekranda "+0.0")
-      // çapraz-pay'ler yazılmaz, sadece belirgin olanlar (çalışılan kategori) listelenir (kullanıcı 24.11).
-      const dayGains = Object.entries(res.gains)
-        .map(([key, delta]) => ({ key, delta: delta as number }))
-        .filter((g) => g.delta >= 0.05)
-        .sort((a, b) => b.delta - a.delta);
-      diaryDays.push({ day: d, kind: "train", session: type, ...(dayGains.length ? { gains: dayGains } : {}) });
+      trained.add(type);
+      // Boş liste de yazılır: "o gün artış olmadı" ile "eski kayıt, bilinmiyor" ayrılsın.
+      diaryDays.push({ day: d, kind: "train", session: type, gains: visibleGains(res.gains, new Set([type])) });
     }
     sharpness = applySharpness(sharpness, sessionSharpnessDelta(type));
     if (type !== "REST" && !injuredNow) {
@@ -2245,15 +2242,8 @@ export async function advanceDay(skipFirst = false): Promise<AdvanceResult> {
   // Antrenman haberi: skill kazanımları + kondisyon/keskinlik değişimi (kullanıcıya "+2 Atak, -20 kondisyon").
   // `key` yazılır, etiket dile göre `page.tsx`'te `t(locale, "skill." + key)` ile çevrilir.
   const days = d - startDay;
-  // Rapor eşiği: ekranda `toFixed(1)` ile "+0.0" görünecek küçük ÇAPRAZ-PAY kazanımlarını (spill, SPILL_FRACTION
-  // = 0.1 → ~0.01–0.04/gün) LİSTELEME — rapor temiz kalsın (kullanıcı 24.11). Oyuncu bu payı YİNE ALIR (mekanik
-  // değişmez, skill değeri 2 ondalık artar ve birikir); sadece görünmez. Biriktikçe 0.05'i aşan skill görünür.
-  const gains = SKILLS.map((def) => ({
-    key: def.key,
-    delta: Math.round((skills[def.key].current - beforeSkills[def.key]) * 100) / 100,
-  }))
-    .filter((g) => g.delta >= 0.05) // <0.05 → ekranda "+0.0" olurdu; gizle (ama kazanç gerçekleşmiş olarak kalır)
-    .sort((a, b) => b.delta - a.delta);
+  // Öbür alanlara sızan küçük pay yazılmaz, rapor temiz kalsın (kullanıcı 24.11); oyuncu onu yine alır.
+  const gains = visibleGains(Object.fromEntries(SKILLS.map((s) => [s.key, skills[s.key].current - beforeSkills[s.key]])), trained);
   const report =
     days > 0
       ? JSON.stringify({

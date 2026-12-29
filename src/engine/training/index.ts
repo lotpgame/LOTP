@@ -58,6 +58,20 @@ export interface TrainingResult {
   gains: Partial<Record<SkillKey, number>>;
 }
 
+/**
+ * Oyuncuya yazılacak kazanımlar: ÇALIŞILAN alanda en küçük artış bile (0.01) görünür; öbür alanlara sızan küçük pay
+ * ancak belirginse (0.05) yazılır. Günlük artış kulübe ve yaşa göre 0.01–0.12'dir → tek eşik emeği gizliyordu (29.12).
+ */
+export function visibleGains(
+  gains: Partial<Record<SkillKey, number>>,
+  trained: ReadonlySet<TrainingType>,
+): { key: SkillKey; delta: number }[] {
+  return SKILLS.map((s) => ({ key: s.key, delta: Math.round((gains[s.key] ?? 0) * 100) / 100, worked: trained.has(s.category) }))
+    .filter((g) => g.delta >= (g.worked ? 0.01 : 0.05))
+    .sort((a, b) => b.delta - a.delta)
+    .map(({ key, delta }) => ({ key, delta }));
+}
+
 /** Yaşa bağlı öğrenme çarpanı (GDD 14.39): gençler hızlı, yaş ilerledikçe yavaşlar. */
 function ageFactor(age: number): number {
   return clamp(1.3 - (age - 12) * 0.03, 0.6, 1.4);

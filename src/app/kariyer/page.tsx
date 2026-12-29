@@ -128,7 +128,7 @@ export default async function BugunPage({
                       <span key={g.key ?? g.label} className="rounded-md bg-arena-2 px-2 py-1 text-[13px]">
                         {/* kazanım rakamı sırayla yerine süzülür (GORSEL_ETKILESIM §6 "+X") */}
                         <span className="num anim-rise inline-block" style={{ animationDelay: `${i * 70}ms` }}>
-                          +{g.delta.toFixed(1)}
+                          +{g.delta.toFixed(2)}
                         </span>{" "}
                         {label}
                       </span>
