@@ -72,6 +72,8 @@ export default async function TurnuvaPage({ params }: PageProps<"/turnuva/[id]">
           scoreA: stageMatch.scoreA ?? 0,
           scoreB: stageMatch.scoreB ?? 0,
           log: stageMatch.log,
+          clock: stageMatch.clock,
+          aWon: stageMatch.aWon,
           youSide: stageMatch.aIsHuman ? "left" : stageMatch.bIsHuman ? "right" : undefined,
           floor: floorFor(stageMatch),
         }

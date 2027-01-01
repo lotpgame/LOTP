@@ -17,7 +17,7 @@ import { Salon, SesDugmesi } from "@/app/ui/Ses";
 import { ScoreBug } from "@/app/ui/ScoreBug";
 import { TacticBar } from "@/app/ui/TacticBar";
 import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
-import { LogLines, lastRevealedScore, scoringSide } from "@/app/turnuva/canli/matchParts";
+import { LogLines, Sayac, lastRevealedScore, scoringSide } from "@/app/turnuva/canli/matchParts";
 import { PistSahnesi } from "@/app/turnuva/canli/PistSahnesi";
 import type { FriendlyMatchViewDTO } from "@/server/friendlyService";
 
@@ -104,7 +104,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
   const score = !playing || settled ? { a: m.scoreA, b: m.scoreB } : (lastRevealedScore(m.log.slice(0, revealed)) ?? { a: 0, b: 0 });
   const period = m.log.slice(0, Math.max(1, revealed)).filter((l) => l.startsWith("▸")).length || 1; // ekrandaki periyot
   const current = playing ? period : (m.next?.periodNo ?? period);
-  const won = (m.youSide === "left") === m.scoreA > m.scoreB;
+  const won = (m.youSide === "left") === m.aWon;
 
   return (
     <main data-scope="console" data-arena="" className="fixed inset-0 z-30 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -142,6 +142,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
           white={playing && !settled ? whiteLampSide(m.log, revealed, m.aName, m.bName) : undefined}
           hitFx
           band={playing ? periodBand(locale, m.log, revealed) : undefined}
+          clock={playing && <Sayac clock={m.clock} shown={revealed} ms={lineMs(total - floor)} />}
         />
 
         <div className="relative min-h-0 flex-1">

@@ -33,7 +33,8 @@ describe("Dostluk maçı periyot periyot (25.12)", () => {
     expect(finish(JSON.parse(JSON.stringify(first)) as FriendlyBout, "DEFENSIVE").state).toEqual(finish(first, "DEFENSIVE").state);
   });
   it("seçilen taktik yalnız maçı başlatana uygulanır; ikinci periyotta değişebilir", () => {
-    let b = playFriendlyPeriod(start("taktik", 2), "OFFENSIVE");
+    // İlk periyotta bitmeyen bir maç seçilir (periyot süreyle biter; kısa maçta ikinci periyot olmaz).
+    let b = Array.from({ length: 20 }, (_, i) => playFriendlyPeriod(start(`taktik${i}`, 2), "OFFENSIVE")).find((x) => !x.state.decided)!;
     b = playFriendlyPeriod(b, "BALANCED");
     const heads = b.state.log.filter((l) => l.startsWith("▸"));
     expect(heads[0]).toContain("F1: Dengeli, F2: Atak");

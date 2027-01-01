@@ -62,6 +62,7 @@ import { START_AGE, createPlayerSchema, deriveIdentity, generateAiOpponents } fr
 import { firstNamesFor, lastNamesFor } from "@/engine/player/names";
 import {
   deFormat,
+  readLog,
   type Combatant,
   type Tactic,
 } from "@/engine/combat";
@@ -3071,7 +3072,7 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
     pools: showPools ? buildPoolsView(tourn.participants, nameById, humanId) : [],
     poolSheets: showPoolSheets
       ? buildPoolSheets(
-          resolvedPoolMatches.map((m) => ({ aId: m.playerAId!, bId: m.playerBId!, scoreA: m.scoreA!, scoreB: m.scoreB! })),
+          resolvedPoolMatches.map((m) => ({ aId: m.playerAId!, bId: m.playerBId!, scoreA: m.scoreA!, scoreB: m.scoreB!, winnerId: m.winnerId })),
           new Map(tourn.participants.filter((p) => p.poolNumber != null).map((p) => [p.playerId, p.poolNumber as number])),
           nameById,
           humanId,
@@ -3104,7 +3105,8 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
         bName: showNames ? nameOf(m.playerBId) : null,
         scoreA: revealScore ? m.scoreA : null,
         scoreB: revealScore ? m.scoreB : null,
-        log: revealScore && m.log != null ? m.log.split("\n") : null,
+        ...(revealScore && m.log != null ? readLog(m.log.split("\n")) : { log: null, clock: [] }),
+        aWon: !isPending && m.winnerId === m.playerAId,
         aIsHuman: showNames && m.playerAId === humanId,
         bIsHuman: showNames && m.playerBId === humanId,
       };
@@ -3305,6 +3307,8 @@ export interface TournamentResultDTO {
     scoreA: number | null;
     scoreB: number | null;
     log: string[] | null;
+    clock: (number | null)[]; // satır satır periyodun kalan süresi (sn); eski maçlarda null
+    aWon: boolean; // beraberlikte kura kazandırabilir → skordan çıkarılmaz
     aIsHuman: boolean;
     bIsHuman: boolean;
     inProgress: boolean; // canlı eleme maçı başladı ama bitmedi (periyotlar açılıyor; log/skor o ana kadarki)
@@ -3432,7 +3436,7 @@ export interface PoolSheetDTO {
 }
 
 function buildPoolSheets(
-  poolMatches: readonly { aId: number; bId: number; scoreA: number; scoreB: number }[],
+  poolMatches: readonly { aId: number; bId: number; scoreA: number; scoreB: number; winnerId: number | null }[],
   membership: ReadonlyMap<number, number>, // playerId -> poolNumber
   nameById: Map<number, string>,
   humanId: number,
@@ -3442,13 +3446,13 @@ function buildPoolSheets(
     if (!byPool.has(pool)) byPool.set(pool, []);
     byPool.get(pool)!.push(pid);
   }
-  const result = new Map<string, { sa: number; sb: number }>();
-  for (const m of poolMatches) result.set(`${m.aId}-${m.bId}`, { sa: m.scoreA, sb: m.scoreB });
+  const result = new Map<string, { sa: number; sb: number; winnerId: number | null }>();
+  for (const m of poolMatches) result.set(`${m.aId}-${m.bId}`, { sa: m.scoreA, sb: m.scoreB, winnerId: m.winnerId });
   const cell = (i: number, j: number): { scored: number; won: boolean } | null => {
     const dir = result.get(`${i}-${j}`);
-    if (dir) return { scored: dir.sa, won: dir.sa > dir.sb };
+    if (dir) return { scored: dir.sa, won: dir.winnerId === i };
     const rev = result.get(`${j}-${i}`);
-    if (rev) return { scored: rev.sb, won: rev.sb > rev.sa };
+    if (rev) return { scored: rev.sb, won: rev.winnerId === i };
     return null;
   };
 

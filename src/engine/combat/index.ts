@@ -21,6 +21,7 @@ import type { PlayerSkills } from "../skill";
 import { incomingGamesmanshipPenalty, traitSelfRisk, type TraitKey } from "../trait";
 import { physiqueCombatEdge, type PhysicalProfile } from "../physique";
 import { t, type Locale } from "@/i18n";
+import { stamp } from "./clock";
 import { tacticChaos, tacticStrengthMod, type Tactic } from "./tactics";
 import {
   pickIntent,
@@ -53,10 +54,12 @@ export interface Combatant {
   isHuman?: boolean; // beta handikabı: bot bir İNSANA karşı oynarken etkili gücü düşer (kullanıcı 30.11)
 }
 
+export { readLog } from "./clock";
+
 /** Maç formatları (GDD 18.8): havuz 5 tuş, eleme 15 tuş. */
 export const MATCH_FORMATS = { POOL: 5, DE: 15 } as const;
 
-/** Eleme maçı zamanlaması (GDD 18.8): 3 periyot × 3 dk (9 dk). Havuz tek 3 dk periyot. */
+/** Periyot süresi, kılıçların çarpıştığı net süredir (FIE t.37–t.40): eleme 3 × 3 dk, pul maçı tek 3 dk. */
 export const PERIOD_SECONDS = 180;
 
 /**
@@ -1079,7 +1082,7 @@ const TEMPO_MIX: Record<AgeCategory, Partial<Record<Tempo, number>>> = {
  * Silaha göre tuş-başı ortalama süre (sn) + yaş çarpanı. Küçük kategoriler daha hızlı bitirir
  * (maçlar erken 15'e ulaşır); büyük kategorilerde epe maçları 3. periyoda sarkabilir (GDD 18.12).
  */
-const TOUCH_SECONDS: Record<Weapon, number> = { SABRE: 9, FOIL: 12, EPEE: 16 };
+const TOUCH_SECONDS: Record<Weapon, number> = { SABRE: 9, FOIL: 11, EPEE: 16 };
 const CATEGORY_TIME_FACTOR: Record<AgeCategory, number> = {
   U10: 0.8,
   U12: 0.95,
@@ -1601,8 +1604,8 @@ function runExchange(m: Matchup, momentum: number, rng: SeededRng): ExchangeOutc
 }
 
 /**
- * Tam maçı simüle eder (havuz + AI-AI eleme maçları — periyot duraklaması yok).
- * İnsanın canlı eleme maçı `simulatePeriod` ile periyot periyot oynanır.
+ * Tam maçı simüle eder (pul maçları — periyot duraklaması yok). Eleme maçı `simulateBoutByPeriods` ile oynanır.
+ * `periodSeconds` verilirse maç süreyle de biter (FIE t.38): önde olan kazanır, eşitse altın tuş.
  */
 export function simulateMatch(
   a: Combatant,
@@ -1610,17 +1613,21 @@ export function simulateMatch(
   rng: SeededRng,
   targetTouches: number = MATCH_FORMATS.DE,
   locale: Locale = "tr",
+  periodSeconds?: number,
 ): MatchResult {
   const m = buildMatchup(a, b);
   const narr = createRng(`${rng.seed}:narr`);
   const cat = a.ageCategory ?? "SENIOR";
+  const clockRng = createRng(`${rng.seed}:clock:${a.id}-${b.id}`); // ayrı akış: saat, tuşların sonucunu değiştirmez
+  let left = periodSeconds ?? Infinity;
+  const timed = (line: string) => (periodSeconds == null ? line : stamp(line, left));
 
-  const log: string[] = [strengthLine(a, b, m, locale)];
+  const log: string[] = [timed(strengthLine(a, b, m, locale))];
   const tacticA = a.tactic ?? "BALANCED";
   const tacticB = b.tactic ?? "BALANCED";
   if (tacticA !== "BALANCED" || tacticB !== "BALANCED") {
     const prefix = pickLoc(locale, { tr: "Taktik", en: "Tactic", fr: "Tactique", de: "Taktik", es: "Táctica", it: "Tattica", ru: "Тактика", pt: "Tática", zh: "战术" });
-    log.push(`${prefix} — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}.`);
+    log.push(timed(`${prefix} — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}.`));
   }
 
   let scoreA = 0;
@@ -1634,6 +1641,8 @@ export function simulateMatch(
   const refRng = createRng(`${rng.seed}:ref`);
   const maxExchanges = targetTouches * 8;
   for (let i = 0; i < maxExchanges && scoreA < targetTouches && scoreB < targetTouches; i++) {
+    left -= touchSeconds(a.weapon, cat, clockRng);
+    if (left <= 0) break; // süre doldu: bu hamle sayılmaz
     let { a: aScored, b: bScored } = runExchange(m, momentum, rng);
     // Maç sonu çift-tuş koruması (epe DE): çift, iki tarafı da hedefe götürüyorsa tek tuşa iner.
     if (aScored && bScored && (scoreA + 1 >= targetTouches || scoreB + 1 >= targetTouches)) {
@@ -1642,12 +1651,12 @@ export function simulateMatch(
     }
     if (!aScored && !bScored) {
       const ev = refEventLine(m.weapon, refRng, locale); // iptal/tempo → ara ara hakem olayı (sayı yok), yoksa sessiz
-      if (ev) log.push(ev);
+      if (ev) log.push(timed(ev));
       continue;
     }
     // Flöre: hedef-dışı (beyaz lamba). Tek taraf tuş bulduysa küçük olasılıkla geçersiz → sayı yok, hamle durur.
     if (m.weapon === "FOIL" && aScored !== bScored && rng.bool(FOIL_OFF_TARGET_PROB)) {
-      log.push(whiteLampLine(aScored ? a : b, locale));
+      log.push(timed(whiteLampLine(aScored ? a : b, locale)));
       continue;
     }
     if (aScored) scoreA++;
@@ -1667,8 +1676,17 @@ export function simulateMatch(
     }
 
     if (scoreA >= targetTouches || scoreB >= targetTouches) break; // son tuşu kapanış anlatır
-    if (aScored && bScored) log.push(doubleTouchLine(a, b, scoreA, scoreB, locale));
-    else log.push(touchLine(aScored ? a : b, cat, narr, scoreA, scoreB, run, targetTouches, locale));
+    if (aScored && bScored) log.push(timed(doubleTouchLine(a, b, scoreA, scoreB, locale)));
+    else log.push(timed(touchLine(aScored ? a : b, cat, narr, scoreA, scoreB, run, targetTouches, locale)));
+  }
+
+  const analysis: MatchAnalysis = { effA: m.esA.total, effB: m.esB.total, winProbA: m.baseP, modsA: m.esA.modifiers, modsB: m.esB.modifiers };
+  const fatigueGain = Math.max(2, Math.round(targetTouches * 0.45));
+  if (left <= 0) {
+    const end = timeUp(a, b, `${rng.seed}:${a.id}-${b.id}`, scoreA, scoreB, locale);
+    log.push(...end.log, deBoutFinishLine(a, b, end, locale));
+    const { winnerId } = end;
+    return { aId: a.id, bId: b.id, scoreA: end.scoreA, scoreB: end.scoreB, winnerId, loserId: winnerId === a.id ? b.id : a.id, log, fatigueGain, analysis };
   }
 
   const winnerIsA = scoreA >= scoreB;
@@ -1676,7 +1694,7 @@ export function simulateMatch(
   const [wScore, lScore] = winnerIsA ? [scoreA, scoreB] : [scoreB, scoreA];
   const act = narr.pick(narrPool(ACTION_LINES, locale)[winner.weapon]);
   log.push(
-    pickLoc(locale, {
+    timed(pickLoc(locale, {
       tr: `🏁 ${winner.name} ${act} ve maçı ${wScore}-${lScore} kazandı.`,
       en: `🏁 ${winner.name} ${act} and won the match ${wScore}-${lScore}.`,
       fr: `🏁 ${winner.name} ${act} et a gagné le match ${wScore}-${lScore}.`,
@@ -1686,7 +1704,7 @@ export function simulateMatch(
       ru: `🏁 ${winner.name} ${act} и выиграл бой ${wScore}-${lScore}.`,
       pt: `🏁 ${winner.name} ${act} e venceu o combate ${wScore}-${lScore}.`,
       zh: `🏁 ${winner.name}${act}，以 ${wScore}-${lScore} 赢得比赛。`,
-    }),
+    })),
   );
 
   return {
@@ -1697,8 +1715,8 @@ export function simulateMatch(
     winnerId: winnerIsA ? a.id : b.id,
     loserId: winnerIsA ? b.id : a.id,
     log,
-    fatigueGain: Math.max(2, Math.round(targetTouches * 0.45)),
-    analysis: { effA: m.esA.total, effB: m.esB.total, winProbA: m.baseP, modsA: m.esA.modifiers, modsB: m.esB.modifiers },
+    fatigueGain,
+    analysis,
   };
 }
 
@@ -1712,8 +1730,8 @@ export interface PeriodResult {
 }
 
 /**
- * Tek bir periyodu (3 dk) simüle eder — insanın canlı eleme maçı için. Başlangıç skoru/saatinden
- * devam eder; periyot dolunca veya hedefe ulaşınca durur. Her periyot kendi taktiğiyle çağrılır.
+ * Tek bir periyodu simüle eder. Başlangıç skoru/saatinden devam eder; yalnız süre dolunca ya da biri maç
+ * hedefine ulaşınca durur (süreden sonraki hamle sayılmaz, FIE t.44). Her periyot kendi taktiğiyle çağrılır.
  */
 export function simulatePeriod(
   a: Combatant,
@@ -1726,7 +1744,6 @@ export function simulatePeriod(
     startClockSec: number;
     periodEndSec: number;
     includeHeader?: boolean;
-    periodCap?: number; // bu periyodun tuş tavanı (iki periyotluk maçın 1. periyodu = hedefin yarısı); ulaşınca periyot biter
     locale?: Locale;
   },
 ): PeriodResult {
@@ -1735,25 +1752,23 @@ export function simulatePeriod(
   const cat = a.ageCategory ?? "SENIOR";
   const locale = opts.locale ?? "tr";
 
-  const log: string[] = [];
-  if (opts.includeHeader) log.push(strengthLine(a, b, m, locale));
-
   let scoreA = opts.startA;
   let scoreB = opts.startB;
   let clock = opts.startClockSec;
+  const log: string[] = [];
+  const add = (line: string) => log.push(stamp(line, opts.periodEndSec - clock));
+  if (opts.includeHeader) add(strengthLine(a, b, m, locale));
   let lastScorer: 0 | 1 | 2 = 0;
   let run = 0;
   let momentum = 0;
   const refRng = createRng(`${rng.seed}:ref`);
-  const cap = opts.periodCap ?? opts.target; // periyot tuş tavanı (yoksa maç hedefi)
 
-  while (
-    scoreA < opts.target &&
-    scoreB < opts.target &&
-    Math.max(scoreA, scoreB) < cap &&
-    clock < opts.periodEndSec
-  ) {
+  while (scoreA < opts.target && scoreB < opts.target) {
     clock += touchSeconds(a.weapon, cat, narr); // her mübadele süre yer (skor olsun olmasın)
+    if (clock >= opts.periodEndSec) {
+      clock = opts.periodEndSec;
+      break;
+    }
     // Öncelik motoru (#5): niyet + silaha göre çöz. İptal/tempo turu = tuşsuz (süre yine akar → la belle mümkün).
     let { a: aScored, b: bScored } = runExchange(m, momentum, rng);
     if (aScored && bScored && (scoreA + 1 >= opts.target || scoreB + 1 >= opts.target)) {
@@ -1762,12 +1777,12 @@ export function simulatePeriod(
     }
     if (!aScored && !bScored) {
       const ev = refEventLine(m.weapon, refRng, locale); // tuşsuz tur → ara ara hakem olayı (süre yine aktı)
-      if (ev) log.push(ev);
+      if (ev) add(ev);
       continue;
     }
     // Flöre: hedef-dışı (beyaz lamba). Sayı yok, hamle durur; süre yine akmış olur (yukarıda clock işledi).
     if (m.weapon === "FOIL" && aScored !== bScored && rng.bool(FOIL_OFF_TARGET_PROB)) {
-      log.push(whiteLampLine(aScored ? a : b, locale));
+      add(whiteLampLine(aScored ? a : b, locale));
       continue;
     }
     if (aScored) scoreA++;
@@ -1785,8 +1800,8 @@ export function simulatePeriod(
       lastScorer = 2;
       momentum = -Math.min(run, MOMENTUM_CAP) * MOMENTUM_STEP;
     }
-    if (aScored && bScored) log.push(doubleTouchLine(a, b, scoreA, scoreB, locale));
-    else log.push(touchLine(aScored ? a : b, cat, narr, scoreA, scoreB, run, opts.target, locale));
+    if (aScored && bScored) add(doubleTouchLine(a, b, scoreA, scoreB, locale));
+    else add(touchLine(aScored ? a : b, cat, narr, scoreA, scoreB, run, opts.target, locale));
   }
 
   const decided = scoreA >= opts.target || scoreB >= opts.target;
@@ -1798,6 +1813,32 @@ export function simulatePeriod(
     decided,
     winnerId: decided ? (scoreA >= opts.target ? a.id : b.id) : undefined,
   };
+}
+
+/** Beraberlikte oynanan ek dakika (FIE t.38–t.40). */
+const GOLDEN_SECONDS = 60;
+
+/** Süre bitti, biri önde. Skor diğer satırlardaki gibi A–B sırasındadır (ekran skoru satırdan okur). */
+function timeUpLine(winner: string, scoreA: number, scoreB: number, locale: Locale): string {
+  const score = `${scoreA}–${scoreB}`;
+  return pickLoc(locale, {
+    tr: `⏱ Süre doldu: ${score} — ${winner} önde bitirdi.`,
+    en: `⏱ Time up: ${score} — ${winner} finished ahead.`,
+    fr: `⏱ Temps écoulé : ${score} — ${winner} a terminé en tête.`,
+    de: `⏱ Zeit abgelaufen: ${score} — ${winner} beendete in Führung.`,
+    es: `⏱ Tiempo agotado: ${score} — ${winner} terminó por delante.`,
+    it: `⏱ Tempo scaduto: ${score} — ${winner} ha chiuso in vantaggio.`,
+    ru: `⏱ Время вышло: ${score} — ${winner} завершил впереди.`,
+    pt: `⏱ Tempo esgotado: ${score} — ${winner} terminou à frente.`,
+    zh: `⏱ 时间到：${score} — ${winner} 领先结束。`,
+  });
+}
+
+/** Normal süre bitti: önde olan kazanır, eşitse altın tuş. */
+function timeUp(a: Combatant, b: Combatant, seed: string, scoreA: number, scoreB: number, locale: Locale): LaBelleResult {
+  if (scoreA === scoreB) return simulateLaBelle(a, b, createRng(`${seed}:belle`), { startA: scoreA, startB: scoreB, locale });
+  const winner = scoreA > scoreB ? a : b;
+  return { log: [stamp(timeUpLine(winner.name, scoreA, scoreB, locale), 0)], scoreA, scoreB, winnerId: winner.id };
 }
 
 export interface LaBelleResult {
@@ -1823,7 +1864,7 @@ export function simulateLaBelle(
   const priorityA = rng.bool(0.5);
   const prioName = (priorityA ? a : b).name;
   const log: string[] = [
-    pickLoc(locale, {
+    stamp(pickLoc(locale, {
       tr: `Skor ${opts.startA}-${opts.startB} berabere → öncelik kurası: ${prioName}.`,
       en: `Score ${opts.startA}-${opts.startB} tied → priority draw: ${prioName}.`,
       fr: `Score ${opts.startA}-${opts.startB} à égalité → tirage de la priorité : ${prioName}.`,
@@ -1833,7 +1874,7 @@ export function simulateLaBelle(
       ru: `Счёт ${opts.startA}-${opts.startB} равный → жребий приоритета: ${prioName}.`,
       pt: `Placar ${opts.startA}-${opts.startB} empatado → sorteio de prioridade: ${prioName}.`,
       zh: `比分 ${opts.startA}-${opts.startB} 平 → 抽签决定优先权：${prioName}。`,
-    }),
+    }), GOLDEN_SECONDS),
   ];
 
   let scoreA = opts.startA;
@@ -1844,7 +1885,7 @@ export function simulateLaBelle(
     // Altın dakika tuşsuz geçti → öncelik sahibi kazanır.
     winnerIsA = priorityA;
     log.push(
-      pickLoc(locale, {
+      stamp(pickLoc(locale, {
         tr: `Altın dakika tuşsuz geçti — öncelik ${prioName}'de, ${prioName} kazandı.`,
         en: `The golden minute passed with no touch — priority holder ${prioName} wins.`,
         fr: `La minute en or s'est écoulée sans touche — ${prioName}, détenteur de la priorité, l'emporte.`,
@@ -1854,7 +1895,7 @@ export function simulateLaBelle(
         ru: `Золотая минута прошла без укола — побеждает ${prioName}, у кого был приоритет.`,
         pt: `O minuto de ouro passou sem tocado — vence ${prioName}, que tinha a prioridade.`,
         zh: `决胜一分钟无得分 — 拥有优先权的 ${prioName} 获胜。`,
-      }),
+      }), 0),
     );
   } else {
     winnerIsA = rng.bool(clamp(m.baseP, 0.05, 0.95));
@@ -1863,7 +1904,7 @@ export function simulateLaBelle(
     const w = winnerIsA ? a : b;
     const phrase = touchPhrase(w, a.ageCategory ?? "SENIOR", narr, locale);
     log.push(
-      pickLoc(locale, {
+      stamp(pickLoc(locale, {
         tr: `🏅 Altın tuş! ${w.name} ${phrase} — ${scoreA}–${scoreB}.`,
         en: `🏅 Golden touch! ${w.name} ${phrase} — ${scoreA}–${scoreB}.`,
         fr: `🏅 Touche en or ! ${w.name} ${phrase} — ${scoreA}–${scoreB}.`,
@@ -1873,7 +1914,7 @@ export function simulateLaBelle(
         ru: `🏅 Золотой укол! ${w.name} ${phrase} — ${scoreA}–${scoreB}.`,
         pt: `🏅 Tocado de ouro! ${w.name} ${phrase} — ${scoreA}–${scoreB}.`,
         zh: `🏅 决胜一剑！${w.name}${phrase} — ${scoreA}–${scoreB}。`,
-      }),
+      }), GOLDEN_SECONDS * (0.1 + 0.75 * narr.next())),
     );
   }
 
@@ -1937,21 +1978,18 @@ export function advanceDeBoutPeriod(
   const log = [...state.log];
   const pa: Combatant = { ...a, tactic: tacticA };
   const pb: Combatant = { ...b, tactic: tacticB };
-  // İki periyotluk maçta (U10, U12) ilk periyot hedefin yarısında da biter: taktik arası her maçta yaşansın.
-  const periodCap = periods === 2 && periodNo === 1 ? Math.ceil(touches / 2) : touches;
   const pr = simulatePeriod(pa, pb, createRng(`${matchSeed}:p${periodNo}`), {
     target: touches,
     startA: state.scoreA,
     startB: state.scoreB,
-    startClockSec: state.clockSec,
+    startClockSec: (periodNo - 1) * periodSeconds,
     periodEndSec: periodNo * periodSeconds,
     includeHeader: periodNo === 1,
-    periodCap,
     locale,
   });
   if (periodNo === 1 && pr.log.length > 0) log.push(pr.log[0]); // "Maç gücü …" satırı
   log.push(
-    pickLoc(locale, {
+    stamp(pickLoc(locale, {
       tr: `▸ ${periodNo}. Periyot başladı — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}`,
       en: `▸ Period ${periodNo} started — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}`,
       fr: `▸ Période ${periodNo} commencée — ${a.name} : ${t(locale, `tactic.${tacticA}`)}, ${b.name} : ${t(locale, `tactic.${tacticB}`)}`,
@@ -1961,7 +1999,7 @@ export function advanceDeBoutPeriod(
       ru: `▸ Период ${periodNo} начался — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}`,
       pt: `▸ Período ${periodNo} começou — ${a.name}: ${t(locale, `tactic.${tacticA}`)}, ${b.name}: ${t(locale, `tactic.${tacticB}`)}`,
       zh: `▸ 第 ${periodNo} 局开始 — ${a.name}：${t(locale, `tactic.${tacticA}`)}，${b.name}：${t(locale, `tactic.${tacticB}`)}`,
-    }),
+    }), periodSeconds),
   );
   log.push(...pr.log.slice(periodNo === 1 ? 1 : 0));
 
@@ -1971,37 +2009,16 @@ export function advanceDeBoutPeriod(
   let winnerId = pr.winnerId;
 
   if (!decided && periodNo >= periods) {
-    // Süre bitti: skor farklıysa yüksek kazanır, eşitse altın tuş (öncelikli, FIE).
-    if (scoreA !== scoreB) {
-      winnerId = scoreA > scoreB ? a.id : b.id;
-      const wname = winnerId === a.id ? a.name : b.name;
-      log.push(
-        pickLoc(locale, {
-          tr: `⏱ Süre doldu — ${wname} ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)} önde bitirdi.`,
-          en: `⏱ Time up — ${wname} finished ahead ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          fr: `⏱ Temps écoulé — ${wname} a terminé en tête ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          de: `⏱ Zeit abgelaufen — ${wname} beendete in Führung ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          es: `⏱ Tiempo agotado — ${wname} terminó por delante ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          it: `⏱ Tempo scaduto — ${wname} ha chiuso in vantaggio ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          ru: `⏱ Время вышло — ${wname} завершил впереди ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          pt: `⏱ Tempo esgotado — ${wname} terminou à frente ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)}.`,
-          zh: `⏱ 时间到 — ${wname} 以 ${Math.max(scoreA, scoreB)}-${Math.min(scoreA, scoreB)} 领先结束。`,
-        }),
-      );
-    } else {
-      const lb = simulateLaBelle(a, b, createRng(`${matchSeed}:belle`), { startA: scoreA, startB: scoreB, locale });
-      log.push(...lb.log);
-      scoreA = lb.scoreA;
-      scoreB = lb.scoreB;
-      winnerId = lb.winnerId;
-    }
+    const end = timeUp(a, b, matchSeed, scoreA, scoreB, locale);
+    log.push(...end.log);
+    ({ scoreA, scoreB, winnerId } = end);
     decided = true;
   }
 
   // #52: periyot BİTTİ işareti — maç kapanmadıysa ve daha periyot varsa (başladı = yukarıdaki "▸ … Periyot" başlığı).
   if (!decided && periodNo < periods) {
     log.push(
-      pickLoc(locale, {
+      stamp(pickLoc(locale, {
         tr: `⏸ ${periodNo}. periyot bitti — ${scoreA}–${scoreB}`,
         en: `⏸ End of period ${periodNo} — ${scoreA}-${scoreB}`,
         fr: `⏸ Fin de la période ${periodNo} — ${scoreA}–${scoreB}`,
@@ -2011,7 +2028,7 @@ export function advanceDeBoutPeriod(
         ru: `⏸ Конец периода ${periodNo} — ${scoreA}–${scoreB}`,
         pt: `⏸ Fim do período ${periodNo} — ${scoreA}–${scoreB}`,
         zh: `⏸ 第 ${periodNo} 局结束 — ${scoreA}–${scoreB}`,
-      }),
+      }), 0),
     );
   }
 
@@ -2019,7 +2036,7 @@ export function advanceDeBoutPeriod(
 }
 
 /** Eleme maçının final "🏁 … maçı kazandı" satırı (maç tamamlanınca eklenir — canlıda son periyotta). */
-export function deBoutFinishLine(a: Combatant, b: Combatant, state: DeBoutState, locale: Locale = "tr"): string {
+export function deBoutFinishLine(a: Combatant, b: Combatant, state: Pick<DeBoutState, "scoreA" | "scoreB" | "winnerId">, locale: Locale = "tr"): string {
   const winIsA = state.winnerId === a.id;
   const wname = winIsA ? a.name : b.name;
   return pickLoc(locale, {

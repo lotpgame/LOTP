@@ -9,11 +9,23 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (01.01 — Maçta süre sayacı; periyot yalnız süreyle biter)
+- Turnuva ve dostluk maçında skorun altında **periyodun kalan süresi** geri sayar (U10 2:00, U12 ve üstü 3:00; altın tuşta 1:00). Saat hızlandırılmış akar,
+  tuşların geldiği andaki süreyi gösterir. Süre, anlatım satırının içinde saklanır (veritabanı değişmedi); eski maçlarda sayaç görünmez.
+- **Periyot artık yalnız süre dolunca ya da maç hedefine ulaşılınca biter** (FIE t.39). Önceki "hedefin yarısında da biter" kuralı kaldırıldı. Süre
+  dolduktan sonraki hamle sayılmaz; her periyot tam süreyle başlar (eskiden erken biten periyodun süresi sonrakine ekleniyordu).
+- **Pul maçına 3 dakika sınırı** geldi (FIE t.38): süre dolunca önde olan, eşitlikte altın tuş ya da kura kazanır.
+- Flörede hamle temposu 12 → 11 sn: süreye kalan maç oranı eski dengede kaldı. Güçlü sporcunun kazanma oranı değişmedi.
+
+### Düzeltildi (01.01 — Maç sonu gösterimi)
+- Berabere biten ve kurayla kazanılan maçta ekran kazananı skordan çıkarıyor, yanlış tarafı gösterebiliyordu. Artık kayıttaki kazanan okunur.
+- "Süre doldu" satırı skoru kazanan-önce yazıyordu; sağdaki sporcu kazanınca skor bir an ters görünüyordu.
+- Periyot etiketi Türkçe ve İngilizce dışındaki 7 dilde hiç görünmüyordu.
+
 ### Değişti (01.01 — Tuş sayıları federasyonun ölçüsünde)
 - Maçlar artık Türkiye Eskrim Federasyonu'nun Ağustos 2026 talimatındaki ölçülerle oynanır (FIE'nin U10/U12 yarışması yok; U14 ve üstü FIE ile aynı):
   **U10** pul 4, eleme 8 tuş, 2×2 dk (önceden 5 ve 10, 2×3 dk) · **U12** pul 5, eleme 10 tuş, 2×3 dk (önceden 15, 3×3 dk) · **U14 ve üstü** değişmedi.
 - Turnuva, bot şampiyonası ve dostluk maçında aynı kural geçer. Yarıda olan dostluk maçı başladığı ölçüyle biter.
-- İki periyotluk maçta ilk periyot hedefin yarısında da biter (U10'da 4, U12'de 5); böylece her maçta taktik arası olur.
 
 ### Değişti (01.01 — "Bugün son kayıt günü!" bildirimi)
 - Ulusal şampiyonadan bir gün önce kaydolmamış oyuncuya giden bildirimin başlığı artık son kayıt günü olduğunu söylüyor (9 dilde).

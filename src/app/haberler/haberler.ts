@@ -10,6 +10,24 @@ export interface Haber {
 /** Oyun haberleri — en yenisi üstte. Yalnız oyuncuyu ilgilendiren şeyler; oyuncu adı yazılmaz (çoğu çocuk). */
 export const HABERLER: Haber[] = [
   {
+    slug: "macta-sure-sayaci",
+    date: "2027-01-01",
+    title: "Maçta artık süre işliyor",
+    summary: "Skorun altında periyodun kalan süresi geri sayıyor. Süre biterse önde olan kazanır.",
+    body: [
+      { text: "Gerçek pistte herkesin gözü iki yerdedir: skor ve saat. Artık bizim maçlarda da saat var. Saat hızlandırılmış akar; maçı izlerken sıkılmazsın." },
+      {
+        heading: "Süreler",
+        list: [
+          "Pul maçı: en çok 3 dakika.",
+          "Eleme ve dostluk maçı: U10’da 2 dakikalık 2 periyot, U12’de 3 dakikalık 2 periyot, daha büyüklerde 3 dakikalık 3 periyot.",
+          "Periyot süre dolunca biter. Biri maçın tuş sayısına ulaşırsa maç o anda biter.",
+        ],
+      },
+      { heading: "Süre bitti, skor eşit", text: "Bir dakika daha oynanır ve ilk tuş kazandırır. O dakikada tuş olmazsa, başta çekilen kurada öncelik kimdeyse o kazanır." },
+    ],
+  },
+  {
     slug: "telefona-bildirim",
     date: "2026-12-26",
     title: "Oyun kapalıyken de haberin olsun",

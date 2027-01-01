@@ -4,7 +4,7 @@
  */
 import { prisma } from "@/db/client";
 import { pisteSides } from "@/engine/physique";
-import type { Combatant, Tactic } from "@/engine/combat";
+import { readLog, type Combatant, type Tactic } from "@/engine/combat";
 import { ageToCategory } from "@/engine/domain";
 import {
   canPlayFriendly,
@@ -384,7 +384,9 @@ export interface FriendlyMatchViewDTO {
   bName: string;
   scoreA: number;
   scoreB: number;
+  aWon: boolean; // beraberlikte kura kazandırabilir → skordan çıkarılmaz
   log: string[];
+  clock: (number | null)[]; // satır satır periyodun kalan süresi (sn); eski maçlarda null
   youSide: "left" | "right";
   next: { periodNo: number; tactic: Tactic } | null; // sıradaki periyot + kayıtlı taktik; null → maç bitti
   periods: number; // maçın en çok periyot sayısı
@@ -419,7 +421,8 @@ export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO
     bName: nameOf(right.p),
     scoreA: bout ? bout.state.scoreA : left.score,
     scoreB: bout ? bout.state.scoreB : right.score,
-    log: bout ? bout.state.log : (m.log ?? "").split("\n").filter(Boolean),
+    aWon: m.winnerId === left.id,
+    ...readLog(bout ? bout.state.log : (m.log ?? "").split("\n").filter(Boolean)),
     next: bout ? { periodNo: bout.state.periodsPlayed + 1, tactic: savedTactic(bout) } : null,
     periods: bout ? bout.periods : (m.log ?? "").split("\n").filter((l) => l.startsWith("▸")).length,
     firstWatch,

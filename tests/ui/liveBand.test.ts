@@ -28,6 +28,10 @@ describe("currentPeriodNo", () => {
     expect(currentPeriodNo(EN_LOG, 2)).toBe(1);
   });
 
+  it("öbür dillerde de tanır", () => {
+    for (const line of ["▸ Période 2 commencée — A : X", "▸ 第 2 局开始 — A：X", "▸ Период 2 начался — A: X"]) expect(currentPeriodNo([line], 1)).toBe(2);
+  });
+
   it("henüz hiçbir başlık açılmadıysa null döner", () => {
     expect(currentPeriodNo(TR_LOG, 0)).toBeNull();
   });

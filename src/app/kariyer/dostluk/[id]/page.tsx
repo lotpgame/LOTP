@@ -20,7 +20,7 @@ export default async function DostlukMaciPage({ params, searchParams }: { params
   return (
     <ArenaPage bg="/img/bg-kulup.webp" className="flex flex-col gap-3">
       <h1 className="display text-[28px] [@media(max-height:480px)]:sr-only">{t(locale, "friendly.title")}</h1>
-      <CanliMac aName={m.aName} bName={m.bName} scoreA={m.scoreA} scoreB={m.scoreB} log={m.log} youSide={m.youSide} locale={locale} past />
+      <CanliMac aName={m.aName} bName={m.bName} scoreA={m.scoreA} scoreB={m.scoreB} aWon={m.aWon} log={m.log} youSide={m.youSide} locale={locale} past />
       <Link href={`/dostluk/${id}`} className="btn-ink press flex h-12 items-center justify-center text-[15px]">
         {t(locale, "friendly.watch")}
       </Link>

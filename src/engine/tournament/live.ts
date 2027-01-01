@@ -13,6 +13,7 @@ import { createRng } from "../probability";
 import {
   MATCH_FORMATS,
   type DeFormat,
+  PERIOD_SECONDS,
   advanceDeBoutPeriod,
   deBoutFinishLine,
   newDeBout,
@@ -210,7 +211,7 @@ export function resolveLiveMatch(
   const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB, isHuman: b.isHuman };
   const r =
     m.phase === "POOL"
-      ? simulateMatch(ca, cb, createRng(m.seed), ctx.poolTouches ?? MATCH_FORMATS.POOL, ctx.locale)
+      ? simulateMatch(ca, cb, createRng(m.seed), ctx.poolTouches ?? MATCH_FORMATS.POOL, ctx.locale, PERIOD_SECONDS)
       : simulateBoutByPeriods(ca, cb, createRng(m.seed), {
           ...ctx.deFormat,
           locale: ctx.locale,

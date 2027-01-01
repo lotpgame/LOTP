@@ -109,7 +109,7 @@ function BracketMatch({
       </div>
     );
   }
-  const aWon = (m.scoreA ?? 0) >= (m.scoreB ?? 0);
+  const { aWon } = m;
   return (
     <div className={`overflow-hidden rounded-lg border bg-arena-1 text-[12px] ${mine ? "border-me" : "border-line"}`}>
       <Row name={m.aName} score={m.scoreA} won={aWon} human={m.aIsHuman} champ={isFinal && aWon} />

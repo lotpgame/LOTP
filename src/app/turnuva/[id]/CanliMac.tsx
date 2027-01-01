@@ -22,6 +22,7 @@ export interface CanliMacProps {
   bName: string;
   scoreA: number;
   scoreB: number;
+  aWon: boolean;
   log: string[];
   autoPlay?: boolean; // canlı ekranda o an oynanan maç kendiliğinden akar
   past?: boolean; // geçmiş/bitmiş maç → canlı izleme yerine skor + açılır detay
@@ -37,6 +38,7 @@ export function CanliMac({
   bName,
   scoreA,
   scoreB,
+  aWon,
   log,
   autoPlay = false,
   past = false,
@@ -65,7 +67,6 @@ export function CanliMac({
   const revealed = scene ? Math.max(floor, Math.min(step, landed)) : step;
   const started = revealed > 0 || autoPlay;
   const done = revealed >= log.length && started;
-  const aWon = scoreA >= scoreB;
 
   // Geçmiş maç: skor açık; "Skor detayı" tuş-tuş dökümü açar (canlı tekrar yok — NOTLAR #47).
   if (!live) {

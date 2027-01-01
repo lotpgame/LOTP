@@ -9,6 +9,8 @@ import {
   deFormat,
   newDeBout,
   poolTouches,
+  readLog,
+  simulateBoutByPeriods,
   simulateLaBelle,
   simulateMatch,
   simulatePeriod,
@@ -168,34 +170,61 @@ describe("Combat Engine", () => {
     expect(["U10", "U12", "U14", "SENIOR"].map(poolTouches)).toEqual([4, 5, 5, 5]);
   });
 
-  it("U10 ve U12 maçı: ilk periyot en geç hedefin yarısında biter, hedef aşılmaz", () => {
-    for (const cat of ["U10", "U12"] as const) {
+  it("periyot yalnız süreyle ya da maç hedefiyle biter; sonraki periyot tam süreyle başlar (FIE t.39)", () => {
+    for (const cat of ["U10", "U12", "U14"] as const) {
       const f = deFormat(cat);
+      const opts = { ...f, tacticA: "BALANCED", tacticB: "BALANCED" } as const;
+      let second = 0;
       for (let i = 0; i < 60; i++) {
         const [a, b] = [catCombatant(1, "A", cat), catCombatant(2, "B", cat)];
-        const p1 = advanceDeBoutPeriod(a, b, `f${i}`, newDeBout(), { ...f, tacticA: "BALANCED", tacticB: "BALANCED" });
-        expect(Math.max(p1.scoreA, p1.scoreB)).toBeLessThanOrEqual(f.touches / 2);
-        expect(p1.clockSec).toBeLessThan(f.periodSeconds + 30);
-        const end = advanceDeBoutPeriod(a, b, `f${i}`, p1, { ...f, tacticA: "BALANCED", tacticB: "BALANCED" });
-        expect(end.decided).toBe(true);
-        expect(Math.max(end.scoreA, end.scoreB)).toBeLessThanOrEqual(f.touches);
+        const p1 = advanceDeBoutPeriod(a, b, `f${i}`, newDeBout(), opts);
+        const top = Math.max(p1.scoreA, p1.scoreB);
+        expect(top).toBeLessThanOrEqual(f.touches);
+        expect(p1.decided).toBe(top === f.touches);
+        if (p1.decided) continue;
+        second++;
+        expect(p1.clockSec).toBe(f.periodSeconds); // erken bitmedi
+        const { clock } = readLog(advanceDeBoutPeriod(a, b, `f${i}`, p1, opts).log);
+        expect(clock[p1.log.length - 1]).toBe(0);
+        expect(clock[p1.log.length]).toBe(f.periodSeconds);
       }
+      expect(second).toBeGreaterThan(30); // maçların çoğunda taktik arası yaşanır
     }
   });
 
-  it("simulatePeriod: periodCap ulaşınca periyot biter (U10 1. periyot = 5 tuş)", () => {
-    const a = catCombatant(1, "A", "U10");
-    const b = catCombatant(2, "B", "U10");
-    const pr = simulatePeriod(a, b, createRng("cap"), {
-      target: 10,
-      startA: 0,
-      startB: 0,
-      startClockSec: 0,
-      periodEndSec: 100000, // süre bitmez → yalnız tavan durdurur
-      periodCap: 5,
-    });
-    expect(Math.max(pr.scoreA, pr.scoreB)).toBe(5); // 5'te durdu
-    expect(pr.decided).toBe(false); // maç hedefi 10 → henüz bitmedi
+  it("sayaç: süre periyot içinde hep azalır, eksiye düşmez; satırda süre yazısı kalmaz", () => {
+    for (const weapon of ["FOIL", "EPEE", "SABRE"] as const)
+      for (let i = 0; i < 40; i++) {
+        const [a, b] = [catCombatant(1, "A", "U14", weapon), catCombatant(2, "B", "U14", weapon)];
+        const { log, clock } = readLog(simulateBoutByPeriods(a, b, createRng(`c${i}`), deFormat("U14")).log);
+        log.forEach((line, k) => {
+          expect(line).not.toContain("\t");
+          expect(clock[k]).toBeGreaterThanOrEqual(0);
+          if (k > 0 && !line.startsWith("▸") && !/kurası/.test(line)) expect(clock[k]!).toBeLessThanOrEqual(clock[k - 1]!);
+        });
+      }
+  });
+
+  it("eski maçların satırlarında süre yok → sayaç boş", () => {
+    expect(readLog(["Maç gücü", "A tuşu buldu — 1–0."])).toEqual({ log: ["Maç gücü", "A tuşu buldu — 1–0."], clock: [null, null] });
+  });
+
+  it("pul maçı 3 dakikada biter: önde olan, eşitse altın tuş ya da kura kazanır (FIE t.38)", () => {
+    let onTime = 0;
+    for (let i = 0; i < 300; i++) {
+      const [a, b] = [catCombatant(1, "A", "SENIOR", "FOIL"), catCombatant(2, "B", "SENIOR", "FOIL")];
+      const r = simulateMatch(a, b, createRng(`pul${i}`), 5, "tr", PERIOD_SECONDS);
+      const { log, clock } = readLog(r.log);
+      expect(clock[0]).toBe(PERIOD_SECONDS);
+      if (r.scoreA !== r.scoreB) expect(r.winnerId).toBe(r.scoreA > r.scoreB ? 1 : 2);
+      if (Math.max(r.scoreA, r.scoreB) === 5) continue;
+      onTime++;
+      const end = log.find((l) => l.startsWith("⏱"));
+      if (end) expect(end).toContain(`${r.scoreA}–${r.scoreB}`); // A–B sırası: ekran skoru satırdan okur
+      else expect(log.some((l) => /kurası/.test(l))).toBe(true);
+    }
+    expect(onTime).toBeGreaterThan(0);
+    expect(onTime).toBeLessThan(100);
   });
 
   it("simulateLaBelle: tek tuş farkıyla (veya öncelikle) kazanan belirler, deterministik", () => {

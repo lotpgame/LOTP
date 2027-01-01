@@ -4,6 +4,8 @@
  * Canlı maç gösterimlerinin ortak parçaları (turnuva + dostluk maçı).
  * Log satırlarındaki skor "A–B" sırasındadır; A = sol (kırmızı), B = sağ (yeşil).
  */
+import { useEffect, useState } from "react";
+
 export { periodBand } from "@/app/ui/liveBand";
 
 /** Açıklanan son tuş satırından güncel skoru sayı çifti olarak çıkarır ("… 3–2" → {a:3,b:2}). */
@@ -62,6 +64,35 @@ export function LogLines({ log, shown, live }: { log: string[]; shown: number; l
       })}
     </ul>
   );
+}
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
+/** `from`dan `to`ya `ms` içinde geri sayar, orada bekler. Oyun saati gerçek saatten hızlı akar (periyot ~1 dk izlenir). */
+function GeriSay({ from, to, ms }: { from: number; to: number; ms: number }) {
+  const [sec, setSec] = useState(from);
+  useEffect(() => {
+    if (to >= from) return;
+    const start = performance.now();
+    const id = setInterval(() => {
+      const done = Math.min(1, (performance.now() - start) / ms);
+      setSec(Math.round(from + (to - from) * done));
+      if (done === 1) clearInterval(id);
+    }, 100);
+    return () => clearInterval(id);
+  }, [from, to, ms]);
+  return <span role="timer" className="num text-[13px] leading-none text-ink">{mmss(sec)}</span>;
+}
+
+/**
+ * Periyodun kalan süresi, pistteki cihaz gibi: son açılan satırın süresinden sıradakinin süresine iner.
+ * `shown` = açılan satır sayısı, `ms` = iki satır arası. Süresi olmayan eski maçta çizilmez.
+ */
+export function Sayac({ clock, shown, ms }: { clock: (number | null)[]; shown: number; ms: number }) {
+  const from = clock[Math.max(0, shown - 1)];
+  const to = clock[shown] ?? from;
+  if (from == null || to == null) return null;
+  return <GeriSay key={shown} from={from} to={Math.min(from, to)} ms={ms} />; // periyot bitince 0:00'da bekler
 }
 
 /** Bitmiş maç skoru (satır içi): sol kırmızı, sağ yeşil; kazananı kalınlık söyler. */

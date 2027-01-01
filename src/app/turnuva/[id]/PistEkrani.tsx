@@ -18,7 +18,7 @@ import { ScoreBug } from "@/app/ui/ScoreBug";
 import { TacticBar } from "@/app/ui/TacticBar";
 import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
 import type { SceneLook, TournamentLiveDTO } from "@/server/careerService";
-import { LogLines, lastRevealedScore, scoringSide } from "../canli/matchParts";
+import { LogLines, Sayac, lastRevealedScore, scoringSide } from "../canli/matchParts";
 import { PistSahnesi } from "../canli/PistSahnesi";
 
 const NO_LOG: string[] = [];
@@ -29,7 +29,9 @@ export interface PistMaci {
   bName: string;
   scoreA: number;
   scoreB: number;
+  aWon: boolean;
   log: string[];
+  clock: (number | null)[]; // satır satır periyodun kalan süresi (sn)
   youSide?: "left" | "right"; // başkasının maçıysa yok
   floor: number; // elemede önceki periyotların satır sayısı (anında açık)
 }
@@ -128,7 +130,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
   const windowOpen = !!you?.windowOpen && !resolving;
   const counting = !!next?.isNextStep && !!next.opponentName && windowOpen; // kendi maçına geri sayım
   const periods = match ? match.log.filter((l) => l.startsWith("▸")).length : 0;
-  const aWon = match != null && match.scoreA > match.scoreB;
+  const aWon = !!match?.aWon;
   const verdict = !match || !p
     ? ""
     : !p.over
@@ -164,6 +166,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
           white={onStage ? whiteLampSide(match.log, revealed, match.aName, match.bName) : undefined}
           hitFx
           band={onStage || between ? periodBand(locale, match!.log, onStage ? revealed : match!.log.length) : undefined}
+          clock={onStage && <Sayac clock={match.clock} shown={revealed} ms={p!.animMs / Math.max(1, match.log.length - match.floor)} />}
         />
       )}
 

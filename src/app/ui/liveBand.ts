@@ -5,14 +5,15 @@
  */
 import { t, type Locale } from "@/i18n";
 
-const PERIOD_HEADER_RE = /^▸\s*(?:(\d+)\.\s*Periyot|Period\s*(\d+))\b/;
-const PRIORITY_RE = /öncelik kurası|priority draw/i;
+const PERIOD_HEADER_RE = /^▸\D*(\d+)/; // her dilde satırdaki ilk sayı periyot numarasıdır
+const PRIORITY_RE =
+  /öncelik kurası|priority draw|tirage de la priorité|vorrechts-los|sorteo de prioridad|sorteggio della priorità|жребий приоритета|sorteio de prioridade|抽签决定优先权/iu;
 
-/** Açılmış satırlar arasında en son periyot başlığının numarası (TR/EN) — yoksa null. */
+/** Açılmış satırlar arasında en son periyot başlığının numarası — yoksa null. */
 export function currentPeriodNo(log: string[], shown: number): number | null {
   for (let i = Math.min(shown, log.length) - 1; i >= 0; i--) {
     const m = PERIOD_HEADER_RE.exec(log[i]);
-    if (m) return Number(m[1] ?? m[2]);
+    if (m) return Number(m[1]);
   }
   return null;
 }

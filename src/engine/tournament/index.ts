@@ -10,7 +10,7 @@
  * büyük/eşit en küçük 2'nin kuvveti; fazlalık üst seed'lere bye olur (GDD 17.62).
  */
 import { createRng, type SeededRng } from "../probability";
-import { MATCH_FORMATS, simulateBoutByPeriods, simulateMatch, type Combatant, type MatchResult } from "../combat";
+import { MATCH_FORMATS, PERIOD_SECONDS, simulateBoutByPeriods, simulateMatch, type Combatant, type MatchResult } from "../combat";
 import type { Locale } from "@/i18n";
 
 const DEFAULT_POOL_SIZE = 6;
@@ -159,7 +159,7 @@ export function simulateTournament(
       for (let j = i + 1; j < pool.length; j++) {
         const a = { ...pool[i], fatigue: fatigue[pool[i].id] };
         const b = { ...pool[j], fatigue: fatigue[pool[j].id] };
-        const r = simulateMatch(a, b, rng, poolTouches);
+        const r = simulateMatch(a, b, rng, poolTouches, undefined, PERIOD_SECONDS);
         matches.push({ ...r, phase: "POOL", round: `Pul ${pi + 1}`, aName: a.name, bName: b.name });
         fatigue[a.id] += r.fatigueGain;
         fatigue[b.id] += r.fatigueGain;

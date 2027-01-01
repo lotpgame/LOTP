@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Skor bandı — eskrim cihazı dili (düz bir bant; gerçek bir cihaz markasının görünümü değil).
  * Kural: KIRMIZI = SOL, YEŞİL = SAĞ; renk iyi/kötü demek değildir. "Sen" renkle değil SEN etiketiyle
@@ -8,6 +10,7 @@
  * `white`: beyaz lamba (flöre hedef dışı) — o tarafın beyaz lambası, pistin ortasına bakan uçta yanar; skor değişmez.
  * `band`: bant sabitken (sticky) kaybolan periyot bilgisini üstte tutan durum etiketi ("2. Periyot" /
  * altın tuşta `prio` ile --prio altın rengi) — gerçek eskrim cihazlarındaki periyot/öncelik göstergesi gibi.
+ * `clock`: periyodun kalan süresi; ince bantta periyot etiketinin yanında durur.
  * `compact`: tek satırlık ince bant (turnuva pisti) — lamba adın yanında, periyot etiketi skorun altında.
  */
 export function ScoreBug({
@@ -20,6 +23,7 @@ export function ScoreBug({
   hitFx = false,
   white,
   band,
+  clock,
   compact = false,
   className = "",
 }: {
@@ -32,6 +36,7 @@ export function ScoreBug({
   hitFx?: boolean;
   white?: { side: "left" | "right"; key: number };
   band?: { label: string; prio?: boolean };
+  clock?: ReactNode;
   compact?: boolean;
   className?: string;
 }) {
@@ -124,9 +129,14 @@ export function ScoreBug({
             <span className="mx-1 text-console-steel">–</span>
             {digit(scoreR, "right")}
           </span>
-          {band && compact && (
-            <span role="status" className={`text-[10px] font-semibold uppercase leading-none tracking-wider ${band.prio ? "text-prio" : "text-console-steel"}`}>
-              {band.label}
+          {(band || clock) && compact && (
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              {band && (
+                <span role="status" className={`text-[10px] font-semibold uppercase leading-none tracking-wider ${band.prio ? "text-prio" : "text-console-steel"}`}>
+                  {band.label}
+                </span>
+              )}
+              {clock}
             </span>
           )}
         </div>
