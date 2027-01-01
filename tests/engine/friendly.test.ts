@@ -8,13 +8,14 @@ describe("Dostluk maçı kuralları (24.12)", () => {
   it("oyun sahibinin sayıları: 1 Đ, günde 3 maç, antrenman kadar tecrübe", () => {
     expect([FRIENDLY_FEE, FRIENDLY_DAILY_LIMIT, FRIENDLY_XP]).toEqual([1, 3, TRAINING_XP]);
   });
-  it("eleme maçı gibi: U10 varsa 10 tuş, iki taraf da U12+ ise 15 tuş; sıra fark etmez (25.12)", () => {
-    expect(friendlyFormat("U10", "U10")).toEqual({ touches: 10, periods: 2 });
-    expect(friendlyFormat("U12", "U10")).toEqual({ touches: 10, periods: 2 });
-    expect(friendlyFormat("U10", "U12")).toEqual({ touches: 10, periods: 2 });
-    expect(friendlyFormat("SENIOR", "U10")).toEqual({ touches: 10, periods: 2 });
-    expect(friendlyFormat("U12", "U14")).toEqual({ touches: 15, periods: 3 });
-    expect(friendlyFormat("SENIOR", "U21")).toEqual({ touches: 15, periods: 3 });
+  it("eleme maçı gibi: küçüğün ölçüsü geçer (U10 8, U12 10, üstü 15 tuş); sıra fark etmez", () => {
+    const u10 = { touches: 8, periods: 2, periodSeconds: 120 };
+    expect(friendlyFormat("U10", "U10")).toEqual(u10);
+    expect(friendlyFormat("U12", "U10")).toEqual(u10);
+    expect(friendlyFormat("U10", "U12")).toEqual(u10);
+    expect(friendlyFormat("SENIOR", "U10")).toEqual(u10);
+    expect(friendlyFormat("U12", "U14")).toEqual({ touches: 10, periods: 2, periodSeconds: 180 });
+    expect(friendlyFormat("SENIOR", "U21")).toEqual({ touches: 15, periods: 3, periodSeconds: 180 });
   });
   it("yalnız aynı il + aynı silah; yaş fark etmez (25.12)", () => {
     const me = side();

@@ -19,6 +19,7 @@ export interface FriendlyBout {
   seed: string;
   touches: number;
   periods: number;
+  periodSeconds?: number; // 01.01.2027 öncesi başlamış maçlarda yok → 3 dk
   locale: Locale;
   state: DeBoutState;
 }
@@ -35,8 +36,8 @@ export function savedTactic(b: FriendlyBout): Tactic {
 /** Sıradaki periyodu `by` sporcusunun taktiğiyle oynatır. */
 export function playFriendlyPeriod(b: FriendlyBout, tactic: Tactic): FriendlyBout {
   const of = (c: Combatant): Tactic => (c.id === b.by ? tactic : (c.tactic ?? "BALANCED"));
-  const { touches, periods, locale } = b;
-  const state = advanceDeBoutPeriod(b.left, b.right, b.seed, b.state, { touches, periods, locale, tacticA: of(b.left), tacticB: of(b.right) });
+  const { touches, periods, periodSeconds, locale } = b;
+  const state = advanceDeBoutPeriod(b.left, b.right, b.seed, b.state, { touches, periods, periodSeconds, locale, tacticA: of(b.left), tacticB: of(b.right) });
   if (state.decided && !b.state.decided) state.log = [...state.log, deBoutFinishLine(b.left, b.right, state, locale)];
   return { ...b, state };
 }

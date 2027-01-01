@@ -10,7 +10,7 @@
  * bir adım bir kez çözülür (GDD 23.57, şartname Faz 4). Taktik gönderimi aynı kilidi alır → çözümle yarışmaz.
  */
 import { prisma } from "@/db";
-import { TACTICS, deFormat, type Combatant, type DeBoutState, type Tactic } from "@/engine/combat";
+import { TACTICS, deFormat, poolTouches, type Combatant, type DeBoutState, type Tactic } from "@/engine/combat";
 import { clamp, type TournamentLevel } from "@/engine/domain";
 import { createRng } from "@/engine/probability";
 import { LIVE_RESULTS_STEP, liveStep, liveStepAtMs, liveStepWindowCloseMs } from "@/engine/schedule";
@@ -72,7 +72,7 @@ function msPerDay(): number {
   return worldClockConfig().msPerDay ?? MS_PER_GAME_DAY;
 }
 
-/** Turnuvanın eleme periyot sayısı (kategoriye göre: U10 → 2, diğer → 3). Adım↔zaman eşlemesi buna bağlı. */
+/** Turnuvanın eleme periyot sayısı (kategoriye göre: U10 ve U12 → 2, diğer → 3). Adım↔zaman eşlemesi buna bağlı. */
 function dePeriodsOf(categoryId: string): number {
   return deFormat(categoryId.split("-")[0]).periods;
 }
@@ -327,6 +327,7 @@ async function resolveNextStepTx(tx: Tx, tournamentId: number, expectedStep: num
   const out = applyLiveStep(step, players, matches, {
     seedKey,
     deFormat: deFormat(t.categoryId.split("-")[0]),
+    poolTouches: poolTouches(t.categoryId.split("-")[0]),
     locale,
   });
 

@@ -137,7 +137,7 @@ kondisyonu düşürür ve sakatlık riskini artırır (dinlenme gerçek kaldıra
 **tuş-tuş maç anlatımı** — her sayı silaha uygun eskrim terimiyle ayrı satırda; **zamanlı atak
 eventleri** yaşa göre (U10 tek zamanlı → üst kategoride çift/3-4 zamanlı feint dizileri);
 **periyot sistemi** — eleme maçları 3×3 dk, her devre arası taktik değişir, epe 3. periyoda sarkar,
-beraberlikte altın tuş (la belle, FIE); **U10 eleme 10 tuş/2 periyot**, U12+ 15 tuş/3 periyot (FIE gençler);
+beraberlikte altın tuş (la belle, FIE); **tuş sayısı yaşa göre, federasyonun ölçüsüyle**: U10 pul 4, eleme 8 (2×2 dk) · U12 pul 5, eleme 10 (2×3 dk) · U14+ 5 ve 15 (3×3 dk);
 **tek ekran turnuva** (24.12: üstte Kura → Pul → Klasman → Eleme → Sonuç yolu ve "Çık", solda Pist · Pul ·
 Klasman · Çatal; Pist'te maç 2D sahnede sesli akar (sağ üstten aç/kapa), solak hakemin solunda durur) — sekmeler
 turnuva ilerledikçe **kilitli açılır**, geçmiş bölümler serbest gezilir, gelecek bölümler kilitli olduğu
@@ -155,7 +155,7 @@ ekranı döndüremeyen — kullanıcıya bunun yerine "Oyunu tarayıcıda aç" +
 **Ayarlar sayfası** (dil/ses/kariyer) + **tam 9 dil desteği** (TR/EN/DE/FR/ES/IT/RU/PT/ZH;
 arayüz + maç anlatımları + hata mesajları; cookie tabanlı, oluşturma ekranından seçilebilir);
 **ekipman yaşam döngüsü** (bedava başlangıç takımı, beden/büyüme, dayanıklılık + yavaş yıpranma/kırılma, dolap + market,
-yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, yaş ve cinsiyet fark etmez, eleme formatı 10/15 tuş, yalnız antrenman tecrübesi; tam ekran **2D pistte periyot periyot** oynanır, her periyottan önce taktik seçilir, bitmeden çıkılmaz; sporcular kendi boyu ve kategorisinin kılıç numarasıyla çizilir; uç, anlatımda geçen hedefe değer, tuş aralarında ayak oyunu vardır);
+yedekler, çöp at); **dostluk maçı** (aynı il + aynı silahtan sporcuya teklif: 1 Đ, günde 3, yaş ve cinsiyet fark etmez, eleme formatı 8/10/15 tuş, yalnız antrenman tecrübesi; tam ekran **2D pistte periyot periyot** oynanır, her periyottan önce taktik seçilir, bitmeden çıkılmaz; sporcular kendi boyu ve kategorisinin kılıç numarasıyla çizilir; uç, anlatımda geçen hedefe değer, tuş aralarında ayak oyunu vardır);
 **hayat & malzeme olayları** (haftada dengeli 1 olumlu + 1 olumsuz; harçlık/kırılma; süreli
 fırsatlar); **monetization** — Market'teki "Denar Kazan & Al" köşesinde **ödüllü reklam** (+2 Denar, günde 3) +
 **Denar paketleri** (lansmanta Stripe'a bağlanır). İlke: ödeyen daha güçlü olmaz, yalnız kesintisiz oynar (pay-to-win yok);

@@ -12,6 +12,7 @@ import { pisteSides } from "../physique";
 import { createRng } from "../probability";
 import {
   MATCH_FORMATS,
+  type DeFormat,
   advanceDeBoutPeriod,
   deBoutFinishLine,
   newDeBout,
@@ -187,7 +188,8 @@ export interface LiveMatchState extends LiveMatchRow {
 
 export interface LiveContext {
   seedKey: string;
-  deFormat: { touches: number; periods: number };
+  deFormat: DeFormat;
+  poolTouches?: number; // pul maçının tuş sayısı (yoksa 5)
   locale?: Locale;
 }
 
@@ -208,10 +210,9 @@ export function resolveLiveMatch(
   const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB, isHuman: b.isHuman };
   const r =
     m.phase === "POOL"
-      ? simulateMatch(ca, cb, createRng(m.seed), MATCH_FORMATS.POOL, ctx.locale)
+      ? simulateMatch(ca, cb, createRng(m.seed), ctx.poolTouches ?? MATCH_FORMATS.POOL, ctx.locale)
       : simulateBoutByPeriods(ca, cb, createRng(m.seed), {
-          touches: ctx.deFormat.touches,
-          periods: ctx.deFormat.periods,
+          ...ctx.deFormat,
           locale: ctx.locale,
         });
   return {
@@ -240,8 +241,7 @@ export function resolveLiveDePeriod(
   const ca: Combatant = { ...a.combatant, fatigue: a.fatigue, tactic: tacticA, isHuman: a.isHuman };
   const cb: Combatant = { ...b.combatant, fatigue: b.fatigue, tactic: tacticB, isHuman: b.isHuman };
   const state = advanceDeBoutPeriod(ca, cb, m.seed, prev ?? newDeBout(), {
-    touches: ctx.deFormat.touches,
-    periods: ctx.deFormat.periods,
+    ...ctx.deFormat,
     tacticA,
     tacticB,
     locale: ctx.locale,
@@ -458,7 +458,7 @@ export function applyLiveStep(
   }
 
   if (s.kind === "POOL") {
-    // Havuz maçı tek periyot (5 tuş) → atomik çözülür. Bir oyuncu turda en çok bir maç yapar.
+    // Havuz maçı tek periyot (U10 4, diğerleri 5 tuş) → atomik çözülür. Bir oyuncu turda en çok bir maç yapar.
     const due = matches.filter(
       (m) => m.phase === "POOL" && m.roundNo === s.roundNo && m.status === "PENDING" && m.aId != null && m.bId != null,
     );

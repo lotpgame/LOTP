@@ -9,7 +9,7 @@
  * replay/taktik penceresinde hem başsız denge simülasyonunda çalışsın diye.
  *
  * FIE denetimi (oyun sahibi onayı 2026-09-20): periyot = 3 dk, periyot arası = 1 dk
- * (taktik değişim penceresi). Pul 5 tuş / tek periyot; eleme 15 tuş / 3 periyot (U10 10/2).
+ * (taktik değişim penceresi). Tuş sayıları: combat.deFormat / poolTouches.
  */
 
 /** Zaman sabitleri — gün-içi "oyun-saati" (dünya saati gerçek zamana çevirir). */
@@ -55,7 +55,7 @@ export type LiveStep =
 export const LIVE_POOL_STEPS = LIVE_SCHEDULE.poolRoundMinutes.length;
 export const LIVE_RESULTS_STEP = LIVE_POOL_STEPS + 1;
 
-/** Adım → aşama. Eleme adımları için `dePeriods` (turnuva kategorisine göre 3 / U10 2) gerekir. */
+/** Adım → aşama. Eleme adımları için `dePeriods` (turnuva kategorisine göre 3 / U10 ve U12 2) gerekir. */
 export function liveStep(step: number, dePeriods: number): LiveStep {
   if (!Number.isInteger(step) || step < 1) throw new RangeError("Adım 1'den başlar");
   if (step <= LIVE_POOL_STEPS) return { kind: "POOL", roundNo: step };

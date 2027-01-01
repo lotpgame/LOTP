@@ -9,6 +9,12 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (01.01 — Tuş sayıları federasyonun ölçüsünde)
+- Maçlar artık Türkiye Eskrim Federasyonu'nun Ağustos 2026 talimatındaki ölçülerle oynanır (FIE'nin U10/U12 yarışması yok; U14 ve üstü FIE ile aynı):
+  **U10** pul 4, eleme 8 tuş, 2×2 dk (önceden 5 ve 10, 2×3 dk) · **U12** pul 5, eleme 10 tuş, 2×3 dk (önceden 15, 3×3 dk) · **U14 ve üstü** değişmedi.
+- Turnuva, bot şampiyonası ve dostluk maçında aynı kural geçer. Yarıda olan dostluk maçı başladığı ölçüyle biter.
+- İki periyotluk maçta ilk periyot hedefin yarısında da biter (U10'da 4, U12'de 5); böylece her maçta taktik arası olur.
+
 ### Değişti (01.01 — "Bugün son kayıt günü!" bildirimi)
 - Ulusal şampiyonadan bir gün önce kaydolmamış oyuncuya giden bildirimin başlığı artık son kayıt günü olduğunu söylüyor (9 dilde).
   Malzemesi eksik olana da aynı başlık gider, metni önce malzemeyi tamamlamasını ister. Gönderim günü ve kuralı değişmedi.

@@ -90,7 +90,7 @@ export const HABERLER: Haber[] = [
         list: [
           "Rakibin seninle aynı ilde ve aynı silahta olmalı.",
           "Yaş ve cinsiyet fark etmez. Kız ve erkek sporcular birbirine teklif atabilir.",
-          "U10’da 10 tuş ve 2 periyot, daha büyüklerde 15 tuş ve 3 periyot oynanır. Yaşlar farklıysa küçüğün kuralı geçerlidir.",
+          "U10’da 8 tuş ve 2 periyot, U12’de 10 tuş ve 2 periyot, daha büyüklerde 15 tuş ve 3 periyot oynanır. Yaşlar farklıysa küçüğün kuralı geçerlidir.",
           "Teklif 1 Denar’dır; kabul edilmezse geri gelir. Günde en çok 3 dostluk maçı.",
         ],
       },

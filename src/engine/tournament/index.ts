@@ -116,7 +116,7 @@ export function simulateTournament(
     poolTouches?: number;
     deTouches?: number;
     /** M11.3a: verilirse eleme maçları PERİYOT-BAZLI çözülür (periyot kırılımlı log). Offline yol kullanır. */
-    byPeriods?: { periods: number; locale?: Locale };
+    byPeriods?: { periods: number; periodSeconds?: number; locale?: Locale };
   } = {},
 ): TournamentOutcome {
   const poolSize = opts.poolSize ?? DEFAULT_POOL_SIZE;
@@ -237,7 +237,7 @@ export function simulateTournament(
             a,
             b,
             createRng(`${rng.seed}:de:${label}:${Math.min(x, y)}-${Math.max(x, y)}`),
-            { touches: deTouches, periods: byPeriods.periods, locale: byPeriods.locale },
+            { touches: deTouches, ...byPeriods },
           )
         : simulateMatch(a, b, rng, deTouches);
       matches.push({ ...r, phase: "DE", round: label, aName: a.name, bName: b.name });

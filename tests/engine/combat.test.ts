@@ -5,7 +5,10 @@ import type { AgeCategory } from "@/engine/domain";
 import {
   MATCH_FORMATS,
   PERIOD_SECONDS,
+  advanceDeBoutPeriod,
   deFormat,
+  newDeBout,
+  poolTouches,
   simulateLaBelle,
   simulateMatch,
   simulatePeriod,
@@ -158,11 +161,26 @@ describe("Combat Engine", () => {
     expect(epeeP3).toBeGreaterThan(sabreP3); // epe daha çok 3. periyoda gider
   });
 
-  it("deFormat: U10 eleme 10 tuş/2 periyot, U12+ 15 tuş/3 periyot (USA Fencing gençler SYC)", () => {
-    expect(deFormat("U10")).toEqual({ touches: 10, periods: 2 });
-    expect(deFormat("U12")).toEqual({ touches: 15, periods: 3 });
-    expect(deFormat("SENIOR")).toEqual({ touches: 15, periods: 3 });
-    expect(deFormat(undefined)).toEqual({ touches: 15, periods: 3 });
+  it("tuş ve süre yaşa göre federasyonun ölçüsünde (talimat 21.08.2026)", () => {
+    expect(deFormat("U10")).toEqual({ touches: 8, periods: 2, periodSeconds: 120 });
+    expect(deFormat("U12")).toEqual({ touches: 10, periods: 2, periodSeconds: 180 });
+    for (const c of ["U14", "U17", "U21", "SENIOR", undefined]) expect(deFormat(c)).toEqual({ touches: 15, periods: 3, periodSeconds: 180 });
+    expect(["U10", "U12", "U14", "SENIOR"].map(poolTouches)).toEqual([4, 5, 5, 5]);
+  });
+
+  it("U10 ve U12 maçı: ilk periyot en geç hedefin yarısında biter, hedef aşılmaz", () => {
+    for (const cat of ["U10", "U12"] as const) {
+      const f = deFormat(cat);
+      for (let i = 0; i < 60; i++) {
+        const [a, b] = [catCombatant(1, "A", cat), catCombatant(2, "B", cat)];
+        const p1 = advanceDeBoutPeriod(a, b, `f${i}`, newDeBout(), { ...f, tacticA: "BALANCED", tacticB: "BALANCED" });
+        expect(Math.max(p1.scoreA, p1.scoreB)).toBeLessThanOrEqual(f.touches / 2);
+        expect(p1.clockSec).toBeLessThan(f.periodSeconds + 30);
+        const end = advanceDeBoutPeriod(a, b, `f${i}`, p1, { ...f, tacticA: "BALANCED", tacticB: "BALANCED" });
+        expect(end.decided).toBe(true);
+        expect(Math.max(end.scoreA, end.scoreB)).toBeLessThanOrEqual(f.touches);
+      }
+    }
   });
 
   it("simulatePeriod: periodCap ulaşınca periyot biter (U10 1. periyot = 5 tuş)", () => {

@@ -66,13 +66,27 @@ export const PERIOD_SECONDS = 180;
  */
 export const BOT_VS_HUMAN_HANDICAP: number = 0.9;
 
+/** Eleme maçının ölçüsü: tuş hedefi, en çok periyot, periyot süresi (verilmezse 3 dk). */
+export interface DeFormat {
+  touches: number;
+  periods: number;
+  periodSeconds?: number;
+}
+
 /**
- * Yaş kategorisine göre eleme maç formatı (USA Fencing gençler SYC — doğrulandı 12.10):
- * U10 (Y10) → 10 tuş / 2 periyot (1. periyot 3 dk veya 5 tuşta biter, sonra 10'a); U12 (Y12) ve üstü → 15 tuş / 3 periyot.
- * `periods` = üst sınır: maç tuş barajına (10/15) ulaşınca erken biter. Havuz = 5 tuş / tek periyot.
+ * Yaş kategorisine göre eleme ölçüsü — Türkiye Eskrim Federasyonu teknik talimatı, 21.08.2026 (kullanıcı kararı 01.01.2027;
+ * FIE'nin U10/U12 yarışması yok, U14 ve üstü FIE ile aynı): U10 8 tuş 2×2 dk · U12 10 tuş 2×3 dk · üstü 15 tuş 3×3 dk.
+ * `periods` üst sınırdır: biri hedefe ulaşınca maç erken biter.
  */
-export function deFormat(ageCategory?: string): { touches: number; periods: number } {
-  return ageCategory === "U10" ? { touches: 10, periods: 2 } : { touches: 15, periods: 3 };
+export function deFormat(ageCategory?: string): Required<DeFormat> {
+  if (ageCategory === "U10") return { touches: 8, periods: 2, periodSeconds: 120 };
+  if (ageCategory === "U12") return { touches: 10, periods: 2, periodSeconds: PERIOD_SECONDS };
+  return { touches: MATCH_FORMATS.DE, periods: 3, periodSeconds: PERIOD_SECONDS };
+}
+
+/** Pul maçının tuş sayısı (aynı talimat): U10 4, diğerleri 5. */
+export function poolTouches(ageCategory?: string): number {
+  return ageCategory === "U10" ? 4 : MATCH_FORMATS.POOL;
 }
 
 export interface MatchAnalysis {
@@ -1712,7 +1726,7 @@ export function simulatePeriod(
     startClockSec: number;
     periodEndSec: number;
     includeHeader?: boolean;
-    periodCap?: number; // bu periyodun tuş tavanı (U10 1. periyot = 5); ulaşınca periyot biter
+    periodCap?: number; // bu periyodun tuş tavanı (iki periyotluk maçın 1. periyodu = hedefin yarısı); ulaşınca periyot biter
     locale?: Locale;
   },
 ): PeriodResult {
@@ -1870,8 +1884,9 @@ export function simulateLaBelle(
 export type PeriodTactic = (periodNo: number) => Tactic;
 
 export interface BoutByPeriodsOpts {
-  touches: number; // maç hedefi (15 / 10)
+  touches: number; // maç hedefi (15 / 10 / 8)
   periods: number; // periyot sayısı (3 / 2)
+  periodSeconds?: number; // periyot süresi (yoksa 3 dk)
   tacticA?: PeriodTactic; // periyot başına A taktiği (yoksa a.tactic / BALANCED sabit)
   tacticB?: PeriodTactic;
   locale?: Locale;
@@ -1894,8 +1909,9 @@ export function newDeBout(): DeBoutState {
 }
 
 export interface DeBoutPeriodOpts {
-  touches: number; // maç hedefi (15 / 10)
+  touches: number; // maç hedefi (15 / 10 / 8)
   periods: number; // toplam periyot (3 / 2)
+  periodSeconds?: number; // periyot süresi (yoksa 3 dk)
   tacticA: Tactic; // bu periyodun A taktiği
   tacticB: Tactic; // bu periyodun B taktiği
   locale?: Locale;
@@ -1915,20 +1931,20 @@ export function advanceDeBoutPeriod(
   state: DeBoutState,
   opts: DeBoutPeriodOpts,
 ): DeBoutState {
-  const { touches, periods, tacticA, tacticB, locale = "tr" } = opts;
+  const { touches, periods, periodSeconds = PERIOD_SECONDS, tacticA, tacticB, locale = "tr" } = opts;
   if (state.decided) return state;
   const periodNo = state.periodsPlayed + 1;
   const log = [...state.log];
   const pa: Combatant = { ...a, tactic: tacticA };
   const pb: Combatant = { ...b, tactic: tacticB };
-  // U10: 1. periyot 5 tuşta biter (FIE gençler); diğerlerinde tavan = maç hedefi.
-  const periodCap = touches === 10 && periodNo === 1 ? 5 : touches;
+  // İki periyotluk maçta (U10, U12) ilk periyot hedefin yarısında da biter: taktik arası her maçta yaşansın.
+  const periodCap = periods === 2 && periodNo === 1 ? Math.ceil(touches / 2) : touches;
   const pr = simulatePeriod(pa, pb, createRng(`${matchSeed}:p${periodNo}`), {
     target: touches,
     startA: state.scoreA,
     startB: state.scoreB,
     startClockSec: state.clockSec,
-    periodEndSec: periodNo * PERIOD_SECONDS,
+    periodEndSec: periodNo * periodSeconds,
     includeHeader: periodNo === 1,
     periodCap,
     locale,
@@ -2040,6 +2056,7 @@ export function simulateBoutByPeriods(
     state = advanceDeBoutPeriod(a, b, rng.seed, state, {
       touches,
       periods,
+      periodSeconds: opts.periodSeconds,
       tacticA: tacticA(periodNo),
       tacticB: tacticB(periodNo),
       locale,

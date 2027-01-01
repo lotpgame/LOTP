@@ -10,7 +10,7 @@
  * kurulur; oyuncu sonradan girdiğinde sonucunu hazır bulur.
  */
 import { prisma } from "@/db";
-import { deFormat } from "@/engine/combat";
+import { deFormat, poolTouches } from "@/engine/combat";
 import { GENDERS, WEAPONS, makeCategoryId } from "@/engine/domain";
 import { COUNTRIES } from "@/engine/geo";
 import { createRng } from "@/engine/probability";
@@ -153,7 +153,7 @@ async function playBots(s: BotScope): Promise<void> {
   const ids = createRng(`${s.key}:field`).shuffle(pool).slice(0, BOT_FIELD_MAX).map((b) => b.id);
   const field = await prisma.player.findMany({ where: { id: { in: ids } }, include: { skills: true }, orderBy: { id: "asc" } });
 
-  const { touches, periods } = deFormat(ageCategory);
+  const { touches, periods, periodSeconds } = deFormat(ageCategory);
   const groups =
     field.length < 2
       ? []
@@ -161,7 +161,7 @@ async function playBots(s: BotScope): Promise<void> {
           simulateTournament(
             field.map((p) => snapshotCombatant(p, false, quarter, ageCategory, s.key)),
             createRng(liveSeedKey(s.key)),
-            { deTouches: touches, byPeriods: { periods } },
+            { poolTouches: poolTouches(ageCategory), deTouches: touches, byPeriods: { periods, periodSeconds } },
           ).standings,
         );
   const where = { categoryId: s.categoryId, quarter, scope: SCOPE };

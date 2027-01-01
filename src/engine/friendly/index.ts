@@ -2,7 +2,7 @@
  * Dostluk maçı kuralları (kullanıcı kararı 24.12). Aynı ildeki iki sporcu birbirine maç teklif eder. SAF modül: I/O yok.
  * Klasman puanı, ödül, yorgunluk ve malzeme aşınması YOK — kazanç yalnız bir antrenman seansının tecrübesi.
  */
-import { deFormat } from "../combat";
+import { deFormat, type DeFormat } from "../combat";
 import type { AgeCategory } from "../domain";
 import { TRAINING_XP } from "../ranking";
 
@@ -31,8 +31,8 @@ export function canPlayFriendly(a: FriendlySide, b: FriendlySide): boolean {
   return a.id !== b.id && a.clubId != null && a.clubId === b.clubId && a.weapon === b.weapon;
 }
 
-/** Eleme maçı formatı (kullanıcı 25.12): U10 10 tuş, üstü 15 tuş; kategoriler farklıysa KÜÇÜĞÜN formatı. */
-export function friendlyFormat(a: AgeCategory, b: AgeCategory): { touches: number; periods: number } {
+/** Eleme maçı formatı (kullanıcı 25.12): U10 8, U12 10, üstü 15 tuş; kategoriler farklıysa KÜÇÜĞÜN formatı. */
+export function friendlyFormat(a: AgeCategory, b: AgeCategory): Required<DeFormat> {
   return deFormat(AGE_ORDER[Math.min(AGE_ORDER.indexOf(a), AGE_ORDER.indexOf(b))]);
 }
 
