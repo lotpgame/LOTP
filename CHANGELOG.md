@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (01.01 — Botların 2. sezon puanları sıfırlandı)
+- Kullanıcı kararı: botlar 3 Ocak şampiyonasına sıfırdan başlar. Botların 17 ve 24 Aralık şampiyonalarından gelen yurt içi klasman puanları
+  canlıda silindi (Neon'da kullanıcı çalıştırdı). Gerçek oyuncuların puanları, yaşlar ve takvim değişmedi; 2. sezon 14 Aralık'ta başlamış sayılır.
+
 ### Düzeltildi (01.01 — Klasmanda geçen sezonun listesi kalabiliyordu)
 - Uzun süre girmemiş bir karakterle Klasman açılınca, kariyer yeni sezona ilerledikten sonra da eski sezonun listesi ekranda kalıyordu.
   Liste artık sezon değişince yenilenir; kategori filtresi her zaman bugünkü sezonu okur. Milli Takım sayfası da aynı. Puan kayıtlarına dokunulmadı.
