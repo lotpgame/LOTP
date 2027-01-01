@@ -1778,8 +1778,8 @@ export async function getCategoryRanking(
 ): Promise<RankingRowDTO[]> {
   const state = await loadState();
   if (!state) return [];
-  const { gs, human } = state;
-  return buildRankingView(categoryId, quarterOf(gs.dayIndex), human.id, scope);
+  // Sezon bütün dünyada ortaktır: karakter günlerdir girmemiş olsa da bugünkü sezonun klasmanı okunur.
+  return buildRankingView(categoryId, quarterOf(serverWorldDay()), state.human.id, scope);
 }
 
 export interface NationalTeamMemberDTO {
@@ -1798,12 +1798,12 @@ export interface NationalTeamMemberDTO {
 export async function getNationalTeam(categoryId: string, country?: string): Promise<NationalTeamMemberDTO[]> {
   const state = await loadState();
   if (!state) return [];
-  const { gs, human } = state;
+  const { human } = state;
   // Milli takım = seçilen ülkenin (varsayılan: oyuncunun KENDİ ÜLKESİ) o kategorideki YURT-İÇİ (DOMESTIC) klasman ilk 4'ü
   // (uluslararası puanlar KARIŞMAZ → milli takım saf yurt-içi performans; Alman'ın milli takımı Almanlar).
   const code = country ?? human.nationality?.code ?? "TR";
   const rows = await prisma.ranking.findMany({
-    where: { categoryId, quarter: quarterOf(gs.dayIndex), scope: "DOMESTIC", player: { nationality: { code } } },
+    where: { categoryId, quarter: quarterOf(serverWorldDay()), scope: "DOMESTIC", player: { nationality: { code } } },
     orderBy: [{ points: "desc" }, { playerId: "asc" }],
     take: NATIONAL_TEAM_SIZE,
   });

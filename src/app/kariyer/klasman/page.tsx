@@ -48,7 +48,9 @@ export default async function KlasmanPage() {
 
       <section>
         <h2 className="kicker mb-2">{t(locale, "klasman.rankings")}</h2>
+        {/* key: kariyer sayfa açıkken yeni sezona/kategoriye ilerlerse eski sezonun listesi ekranda kalmasın */}
         <KlasmanFilter
+          key={`${c.quarter}-${c.categoryId}`}
           initialCategoryId={c.categoryId}
           initialRows={c.ranking}
           countryCode={c.countryCode}

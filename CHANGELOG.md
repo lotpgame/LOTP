@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (01.01 — Klasmanda geçen sezonun listesi kalabiliyordu)
+- Uzun süre girmemiş bir karakterle Klasman açılınca, kariyer yeni sezona ilerledikten sonra da eski sezonun listesi ekranda kalıyordu.
+  Liste artık sezon değişince yenilenir; kategori filtresi her zaman bugünkü sezonu okur. Milli Takım sayfası da aynı. Puan kayıtlarına dokunulmadı.
+
 ### Düzeltildi (01.01 — Yaş bazı sayfalarda farklı görünüyordu)
 - Klasman, milli takım, rakipler ve turnuva katılımcıları yaşı takvim tarihinden hesaplıyordu; aynı sporcu profilde 9, klasmanda 8
   görünebiliyordu. Artık her ekran aynı kuralı kullanır (`ageQuarters`): yaş sezonla (Quarter) artar, kariyerin açıldığı sezondan sayılır.
