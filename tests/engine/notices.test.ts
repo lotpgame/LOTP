@@ -57,6 +57,15 @@ describe("telefon bildirimleri", () => {
     expect(at(false)).toMatchObject({ text: "registerKit", url: "/kariyer/ekipman", key: at(true).key });
   });
 
+  it("son kayıt günü: her dilde turnuvanın adı, kayıt metninde kapanış saati yazar", () => {
+    for (const l of LOCALES) {
+      expect(t(l, "push.registerKit.t")).toBe(t(l, "push.register.t"));
+      expect(t(l, "push.register.b", { tour: "U10 X" })).toMatch(/U10 X.*00:00 GMT/);
+      expect(t(l, "push.registerKit.b", { tour: "U10 X" })).toContain("U10 X");
+    }
+    expect(t("tr", "push.register.t")).toBe("Bugün son kayıt günü!");
+  });
+
   it("reklam: bekleme bitince, izlenen her reklam için bir kez; günler sonra gitmez", () => {
     const at = (ago: number) => keys({ lastAdMs: base.nowMs - ago });
     expect(at(AD_COOLDOWN_MS - MIN)).toEqual([]);

@@ -9,6 +9,10 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Değişti (01.01 — "Bugün son kayıt günü!" bildirimi)
+- Ulusal şampiyonadan bir gün önce kaydolmamış oyuncuya giden bildirimin başlığı artık son kayıt günü olduğunu söylüyor (9 dilde).
+  Malzemesi eksik olana da aynı başlık gider, metni önce malzemeyi tamamlamasını ister. Gönderim günü ve kuralı değişmedi.
+
 ### Değişti (01.01 — Botların 2. sezon puanları sıfırlandı)
 - Kullanıcı kararı: botlar 3 Ocak şampiyonasına sıfırdan başlar. Botların 17 ve 24 Aralık şampiyonalarından gelen yurt içi klasman puanları
   canlıda silindi (Neon'da kullanıcı çalıştırdı). Gerçek oyuncuların puanları, yaşlar ve takvim değişmedi; 2. sezon 14 Aralık'ta başlamış sayılır.
