@@ -137,7 +137,7 @@ kondisyonu düşürür ve sakatlık riskini artırır (dinlenme gerçek kaldıra
 **tuş-tuş maç anlatımı** — her sayı silaha uygun eskrim terimiyle ayrı satırda; **zamanlı atak
 eventleri** yaşa göre (U10 tek zamanlı → üst kategoride çift/3-4 zamanlı feint dizileri);
 **periyot sistemi** — eleme maçları 3×3 dk, her devre arası taktik değişir, epe 3. periyoda sarkar,
-beraberlikte altın tuş (la belle, FIE); **tuş sayısı yaşa göre, federasyonun ölçüsüyle**: U10 pul 4, eleme 8 (2×2 dk) · U12 pul 5, eleme 10 (2×3 dk) · U14+ 5 ve 15 (3×3 dk); periyot yalnız süreyle biter, kalan süre skorun altında geri sayar, pul maçı en çok 3 dk;
+beraberlikte altın tuş (la belle, FIE); **tuş sayısı yaşa göre, federasyonun ölçüsüyle**: U10 pul 4, eleme 8 (2×2 dk) · U12 pul 5, eleme 10 (2×3 dk) · U14+ 5 ve 15 (3×3 dk); periyot süreyle biter (kılıçta ilk periyot hedefin yarısında da biter, FIE), kalan süre skorun altında geri sayar, pul maçı en çok 3 dk;
 **tek ekran turnuva** (24.12: üstte Kura → Pul → Klasman → Eleme → Sonuç yolu ve "Çık", solda Pist · Pul ·
 Klasman · Çatal; Pist'te maç 2D sahnede sesli akar (sağ üstten aç/kapa), solak hakemin solunda durur) — sekmeler
 turnuva ilerledikçe **kilitli açılır**, geçmiş bölümler serbest gezilir, gelecek bölümler kilitli olduğu

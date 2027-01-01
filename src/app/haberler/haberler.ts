@@ -22,6 +22,7 @@ export const HABERLER: Haber[] = [
           "Pul maçı: en çok 3 dakika.",
           "Eleme ve dostluk maçı: U10’da 2 dakikalık 2 periyot, U12’de 3 dakikalık 2 periyot, daha büyüklerde 3 dakikalık 3 periyot.",
           "Periyot süre dolunca biter. Biri maçın tuş sayısına ulaşırsa maç o anda biter.",
+          "Kılıç çok hızlı olduğu için ilk periyot, biri yarıya ulaşınca da biter: U10’da 4, U12’de 5, daha büyüklerde 8 tuş.",
         ],
       },
       { heading: "Süre bitti, skor eşit", text: "Bir dakika daha oynanır ve ilk tuş kazandırır. O dakikada tuş olmazsa, başta çekilen kurada öncelik kimdeyse o kazanır." },

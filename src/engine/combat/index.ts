@@ -1730,8 +1730,8 @@ export interface PeriodResult {
 }
 
 /**
- * Tek bir periyodu simüle eder. Başlangıç skoru/saatinden devam eder; yalnız süre dolunca ya da biri maç
- * hedefine ulaşınca durur (süreden sonraki hamle sayılmaz, FIE t.44). Her periyot kendi taktiğiyle çağrılır.
+ * Tek bir periyodu simüle eder. Başlangıç skoru/saatinden devam eder; süre dolunca, biri maç hedefine
+ * ya da (verilirse) periyodun tuş tavanına ulaşınca durur (süreden sonraki hamle sayılmaz, FIE t.44). Her periyot kendi taktiğiyle çağrılır.
  */
 export function simulatePeriod(
   a: Combatant,
@@ -1744,6 +1744,7 @@ export function simulatePeriod(
     startClockSec: number;
     periodEndSec: number;
     includeHeader?: boolean;
+    periodCap?: number; // periyodun tuş tavanı (yalnız kılıcın ilk periyodu)
     locale?: Locale;
   },
 ): PeriodResult {
@@ -1762,8 +1763,9 @@ export function simulatePeriod(
   let run = 0;
   let momentum = 0;
   const refRng = createRng(`${rng.seed}:ref`);
+  const cap = Math.min(opts.target, opts.periodCap ?? opts.target);
 
-  while (scoreA < opts.target && scoreB < opts.target) {
+  while (scoreA < cap && scoreB < cap) {
     clock += touchSeconds(a.weapon, cat, narr); // her mübadele süre yer (skor olsun olmasın)
     if (clock >= opts.periodEndSec) {
       clock = opts.periodEndSec;
@@ -1978,6 +1980,8 @@ export function advanceDeBoutPeriod(
   const log = [...state.log];
   const pa: Combatant = { ...a, tactic: tacticA };
   const pb: Combatant = { ...b, tactic: tacticB };
+  // Kılıç hızlı bittiği için ilk periyodu, biri hedefin yarısına ulaşınca da biter: 15'te 8, 10'da 5 (FIE t.39, t.42), 8'de 4.
+  const periodCap = a.weapon === "SABRE" && periodNo === 1 ? Math.ceil(touches / 2) : undefined;
   const pr = simulatePeriod(pa, pb, createRng(`${matchSeed}:p${periodNo}`), {
     target: touches,
     startA: state.scoreA,
@@ -1985,6 +1989,7 @@ export function advanceDeBoutPeriod(
     startClockSec: (periodNo - 1) * periodSeconds,
     periodEndSec: periodNo * periodSeconds,
     includeHeader: periodNo === 1,
+    periodCap,
     locale,
   });
   if (periodNo === 1 && pr.log.length > 0) log.push(pr.log[0]); // "Maç gücü …" satırı
@@ -2028,7 +2033,7 @@ export function advanceDeBoutPeriod(
         ru: `⏸ Конец периода ${periodNo} — ${scoreA}–${scoreB}`,
         pt: `⏸ Fim do período ${periodNo} — ${scoreA}–${scoreB}`,
         zh: `⏸ 第 ${periodNo} 局结束 — ${scoreA}–${scoreB}`,
-      }), 0),
+      }), periodNo * periodSeconds - pr.clockSec),
     );
   }
 

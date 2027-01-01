@@ -192,6 +192,27 @@ describe("Combat Engine", () => {
     }
   });
 
+  it("kılıçta ilk periyot hedefin yarısında da biter: 4 / 5 / 8 tuş; ikinci periyot tam süreyle başlar (FIE t.39)", () => {
+    for (const [cat, half] of [["U10", 4], ["U12", 5], ["U14", 8]] as const) {
+      const f = deFormat(cat);
+      const opts = { ...f, tacticA: "BALANCED", tacticB: "BALANCED" } as const;
+      let early = 0;
+      for (let i = 0; i < 60; i++) {
+        const [a, b] = [catCombatant(1, "A", cat, "SABRE"), catCombatant(2, "B", cat, "SABRE")];
+        const p1 = advanceDeBoutPeriod(a, b, `k${i}`, newDeBout(), opts);
+        expect(p1.decided).toBe(false); // her maçta taktik arası yaşanır
+        expect(Math.max(p1.scoreA, p1.scoreB)).toBeLessThanOrEqual(half);
+        if (p1.clockSec < f.periodSeconds) {
+          early++;
+          expect(Math.max(p1.scoreA, p1.scoreB)).toBe(half);
+        }
+        const p2 = advanceDeBoutPeriod(a, b, `k${i}`, p1, opts);
+        expect(readLog(p2.log).clock[p1.log.length]).toBe(f.periodSeconds);
+      }
+      expect(early).toBeGreaterThan(30);
+    }
+  });
+
   it("sayaç: süre periyot içinde hep azalır, eksiye düşmez; satırda süre yazısı kalmaz", () => {
     for (const weapon of ["FOIL", "EPEE", "SABRE"] as const)
       for (let i = 0; i < 40; i++) {
