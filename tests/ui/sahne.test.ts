@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { actionOf, choreograph, footwork, posesFor, sceneOf, STAGE_W, targetOf, type FencerLook, type SceneEvent, type SceneWeapon, type Target } from "@/app/turnuva/canli/sahne";
+import { BLADES } from "@/app/turnuva/canli/kilic";
+import { actionOf, armShape, bladeStretch, choreograph, footwork, posesFor, sceneOf, SHOULDER, sizesOf, spriteKey, STAGE_W, targetOf, type FencerLook, type Looks, type ReachPose, type SceneEvent, type SceneWeapon, type Target } from "@/app/turnuva/canli/sahne";
 import { MATCH_FORMATS, simulateMatch, TOUCH_LINES_BY_TEMPO, type Combatant } from "@/engine/combat";
 import { createRng } from "@/engine/probability";
 import { SKILL_KEYS, type PlayerSkills } from "@/engine/skill";
@@ -96,16 +97,23 @@ describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
     for (const l of LOCALES) for (const p of Object.values(TOUCH_LINES_BY_TEMPO[l]!["SABRE"]).flat()) expect(p).not.toMatch(/fleş|flèche|flecha|frecci|флеш|飞刺/i);
   });
 
-  const LOOKS = (weapon: SceneWeapon): { left: FencerLook; right: FencerLook }[] =>
+  const LOOKS = (weapon: SceneWeapon, [l, r]: readonly [Body, Body] = [GROWN, GROWN]): Looks[] =>
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => ({
-      left: { weapon, female: !!(n & 1), leftHanded: !!(n & 2) },
-      right: { weapon, female: !!(n & 4), leftHanded: !!(n & 8) },
+      left: { weapon, female: !!(n & 1), leftHanded: !!(n & 2), ...l },
+      right: { weapon, female: !!(n & 4), leftHanded: !!(n & 8), ...r },
     }));
+  // Oyunda olabilecek uçlar: 8 yaşın en kısası, 10 yaş, yetişkinin en uzunu.
+  type Body = Pick<FencerLook, "heightCm" | "bladeSize">;
+  const GROWN: Body = { heightCm: 175, bladeSize: 5 };
+  const TINY: Body = { heightCm: 113, bladeSize: 0 };
+  const TEN: Body = { heightCm: 140, bladeSize: 2 };
+  const TALL: Body = { heightCm: 193, bladeSize: 5 };
+  const PAIRS = [[GROWN, GROWN], [TINY, TINY], [TINY, TALL], [TALL, TINY], [TEN, TALL], [TALL, TALL], [TINY, TEN]] as const;
 
   it("koreografi: pistten taşmaz, tek temas, zamanında biter, gardda kapanır (her hareket × hedef × sporcu)", () => {
     const targets: Target[] = ["HEAD", "BODY", "FLANK", "ARM", "HAND", "LEG"];
     for (const weapon of WEAPONS)
-      for (const looks of LOOKS(weapon))
+      for (const looks of PAIRS.flatMap((p) => LOOKS(weapon, p)))
         for (const kind of ["ATTACK", "EXTEND", "FLECHE", "PARRY", "COUNTER"] as const)
           for (const target of targets)
             for (const side of ["left", "right"] as const) {
@@ -118,15 +126,70 @@ describe("pist sahnesi — yazı ile çizim aynı hareketi gösterir", () => {
               for (const b of beats) expect(b.left.x >= 120 && b.right.x <= STAGE_W - 120 && b.right.x > b.left.x, `${id} ${b.left.x} ${b.right.x}`).toBe(true);
               const hit = beats.find((b) => b.hit)!;
               expect(hit.at, id).toBeLessThanOrEqual(1600); // satır aralığından (1,8 sn) kısa
-              expect(Math.abs(hit[side].aim!), id).toBeLessThan(45); // kol doğal sınırda döner
+              expect(Math.abs(hit[side].aim!), id).toBeLessThan(65); // kol doğal sınırda döner
+              expect(tipMiss(looks, side, hit[side] as Reaching, hit.hit![0]), id).toBeLessThan(6); // uç, kıvılcımın çaktığı yerde
             }
+  });
+
+  type Reaching = { pose: ReachPose; x: number; aim?: number };
+  /** Çizilen kılıcın ucu ile temas noktası arasındaki uzaklık (px) — ekrandaki katmanların yaptığı hesabın aynısı. */
+  const tipMiss = (looks: Looks, side: "left" | "right", f: Reaching, hit: { x: number; y: number }) => {
+    const size = sizesOf(looks)[side];
+    const b = BLADES[spriteKey(looks[side], side)][f.pose];
+    const k = bladeStretch(b, size);
+    const [px, py] = SHOULDER[armShape(looks[side], side, f.pose)];
+    const [dx, dy] = [b[0] + (b[2] - b[0]) * k - px, b[1] + (b[3] - b[1]) * k - py];
+    const a = ((f.aim ?? 0) * Math.PI) / 180;
+    const ahead = (px - 100 + dx * Math.cos(a) - dy * Math.sin(a)) * size.body;
+    const tipY = 700 - (700 - (py + dx * Math.sin(a) + dy * Math.cos(a))) * size.body;
+    return Math.hypot(f.x + (side === "left" ? ahead : -ahead) - hit.x, tipY - hit.y);
+  };
+
+  it("çift temas: boy farkında da iki uç hedefine yetişir", () => {
+    for (const weapon of ["EPEE"] as const) // çift tuş yalnız epede sayılır
+      for (const looks of PAIRS.flatMap((p) => LOOKS(weapon, p)))
+        for (const variant of [0, 1, 2]) {
+          const hit = choreograph({ type: "double", variant }, looks).find((b) => b.hit)!;
+          const id = `${weapon} ${variant} ${JSON.stringify(looks)}`;
+          expect(tipMiss(looks, "left", hit.left as Reaching, hit.hit![0]), id).toBeLessThan(100); // en uç: 8 yaş – 193 cm
+          expect(tipMiss(looks, "right", hit.right as Reaching, hit.hit![1]), id).toBeLessThan(100); // en uç: 8 yaş – 193 cm
+        }
+  });
+
+  it("namlu boyu yalnız numaraya bağlıdır: sporcunun boyu ve poz değiştirmez", () => {
+    for (const weapon of WEAPONS)
+      for (const looks of LOOKS(weapon, [{ heightCm: 130, bladeSize: 2 }, { heightCm: 165, bladeSize: 2 }])) {
+        const size = sizesOf(looks);
+        const lengths = (["left", "right"] as const).flatMap((s) =>
+          [...posesFor(weapon), "dinlen-kol"].map((p) => {
+            const b = BLADES[spriteKey(looks[s], s)][p];
+            const strip = Math.hypot(b[2] - b[0], b[3] - b[1]);
+            expect(bladeStretch(b, size[s]), p).toBeGreaterThan(0.3);
+            return (b[5] - strip + strip * bladeStretch(b, size[s])) * size[s].body;
+          }),
+        );
+        expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(0.01);
+      }
+    const blade = (bladeSize: 0 | 2 | 5) => sizesOf({ left: { ...LOOKS("FOIL")[0].left, bladeSize }, right: LOOKS("FOIL")[0].right }).left.blade;
+    expect(blade(0) / blade(5)).toBeCloseTo(77.5 / 90, 2);
+    expect(blade(2) / blade(5)).toBeCloseTo(82.5 / 90, 2);
   });
 
   it("ayak oyunu: pistte kalır, uçlar rakibe değmez", () => {
     for (const w of WEAPONS)
       for (let seed = 0; seed < 12; seed++)
         for (let n = 0; n < 60; n++) {
-          const b = footwork(seed, n, w);
+          for (const p of PAIRS) for (const looks of LOOKS(w, p).slice(0, 4)) {
+            const s = footwork(seed, n, looks);
+            expect(s.left.x > 200 && s.right.x < STAGE_W - 200).toBe(true);
+            for (const side of ["left", "right"] as const) {
+              if (s[side].pose !== "goster") continue;
+              const other = side === "left" ? "right" : "left";
+              const hand = s[other].x + (other === "left" ? 1 : -1) * 390 * sizesOf(looks)[other].body;
+              expect(tipMiss(looks, side, s[side] as Reaching, { x: hand, y: 0 })).toBeGreaterThan(10);
+            }
+          }
+          const b = footwork(seed, n, LOOKS(w)[0]);
           expect(b.hit).toBeUndefined();
           expect(b.at).toBeGreaterThanOrEqual(b.ms - 1);
           expect(b.left.x > 200 && b.right.x < STAGE_W - 200).toBe(true);

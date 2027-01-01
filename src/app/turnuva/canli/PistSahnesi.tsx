@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hallLevel, play } from "@/app/ui/sesCalar";
 import { lastRevealedScore } from "./matchParts";
 import { cuesOf, reactionOf } from "./sesler";
-import { armShape, choreograph, footwork, posesFor, sceneOf, SHOULDER, STAGE_W, type ArmShape, type Beat, type FencerFrame, type FencerLook, type Pose, type ReachPose } from "./sahne";
+import { BLADES } from "./kilic";
+import { armShape, bladeStretch, choreograph, footwork, posesFor, sceneOf, SHOULDER, sizesOf, spriteKey, STAGE_W, type ArmShape, type Beat, type FencerFrame, type FencerLook, type Pose, type ReachPose, type Size } from "./sahne";
 
 const SPRITE_W = 1200;
 const SPRITE_H = 720;
@@ -37,10 +38,28 @@ const ARM: Record<ArmShape, { arm: Points; hole: Points }> = {
     hole: [[562, 213], [592, 210], [720, 150], [1200, 60], [1200, 330], [590, 312], [562, 302]],
   },
 };
-const clip = (pts: Points, flip: boolean, cutOut: boolean) => {
-  const p = [...pts, pts[0]].map(([x, y]) => `${((flip ? SPRITE_W - x : x) / SPRITE_W) * 100}% ${(y / SPRITE_H) * 100}%`);
-  return cutOut ? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${p.join(", ")}, 0 0)` : `polygon(${p.join(", ")})`;
-};
+const at = (x: number, y: number, flip: boolean) => `${((flip ? SPRITE_W - x : x) / SPRITE_W) * 100}% ${(y / SPRITE_H) * 100}%`;
+const ring = (pts: Points, flip: boolean) => [...pts, pts[0]].map(([x, y]) => at(x, y, flip)).join(", ");
+const WHOLE: Points = [[0, 0], [SPRITE_W, 0], [SPRITE_W, SPRITE_H], [0, SPRITE_H]];
+/** `keep` bölgesi kalır, içindeki `hole` kesilir. */
+const clip = (keep: Points, flip: boolean, hole?: Points) =>
+  hole ? `polygon(evenodd, ${ring(keep, flip)}, ${ring(hole, flip)}, ${at(keep[0][0], keep[0][1], flip)})` : `polygon(${ring(keep, flip)})`;
+
+/** Namlu: bedenden kesilen şerit ve kendi boyuna getirilmiş ayrı katmanın biçimi. */
+function bladeLayer(sprite: string, pose: string, size: Size, flip: boolean) {
+  const blade = BLADES[sprite][pose];
+  const [x0, y0, x1, y1, w] = blade;
+  const n = Math.hypot(x1 - x0, y1 - y0);
+  const [ux, uy] = [(x1 - x0) / n, (y1 - y0) / n];
+  // Şerit uçtan biraz taşar; `back`: namlu katmanı birkaç piksel geriden başlar → ek yerinde çizgi görünmez.
+  const strip = (back: number): Points => [
+    [x0 - ux * back - uy * w, y0 - uy * back + ux * w],
+    [x1 + ux * 12 - uy * w, y1 + uy * 12 + ux * w],
+    [x1 + ux * 12 + uy * w, y1 + uy * 12 - ux * w],
+    [x0 - ux * back + uy * w, y0 - uy * back - ux * w],
+  ];
+  return { hole: strip(0), style: { clipPath: clip(strip(3), flip), transform: `scale(${bladeStretch(blade, size).toFixed(3)})`, transformOrigin: at(x0, y0, flip) } };
+}
 const reaches = (p: Pose): p is ReachPose => p === "goster" || p === "hamle" || p === "fles";
 
 // Hamle birden fırlar ve yumuşak durur; ayak oyunu ise durmadan akar (her adım bir öncekinin bittiği yerde başlar).
@@ -52,9 +71,10 @@ const REST_FILES = ["dinlen", "dinlen-kol"];
 const WAIST = 50.7; // % — bacaklar bunun altında sabit durur
 const REST_BACK = 60; // dinlenirken yarım adım geride; garda geçerken öne yürür
 
-function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; side: "left" | "right"; frame: FencerFrame; ms: number; glide?: boolean; resting: boolean }) {
+function Fencer({ look, size, side, frame, ms, glide, resting }: { look: FencerLook; size: Size; side: "left" | "right"; frame: FencerFrame; ms: number; glide?: boolean; resting: boolean }) {
   const poses = useMemo(() => posesFor(look.weapon), [look.weapon]);
-  const dir = `/img/pist/${look.female ? "f" : "m"}-${look.leftHanded ? "l" : "r"}/${look.weapon}-${side === "left" ? "L" : "R"}`;
+  const sprite = spriteKey(look, side);
+  const dir = `/img/pist/${sprite}`;
   // translateX yüzdesi öğenin kendi genişliğine göredir → sahne genişliğinden bağımsız ölçeklenir.
   const px = side === "left" ? frame.x - FOOT - (resting ? REST_BACK : 0) : frame.x - (SPRITE_W - FOOT) + (resting ? REST_BACK : 0);
   // Pozlar maç başlamadan açılır; ilk hamlede resim açma beklemesi olmaz.
@@ -69,13 +89,22 @@ function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; s
   const { pose, aim = 0 } = frame;
   const turned = aim !== 0 && reaches(pose) ? pose : null;
   const shape = turned && armShape(look, side, turned);
+  const blades = useMemo(
+    () => Object.fromEntries([...poses, "dinlen-kol"].map((p) => [p, bladeLayer(sprite, p, size, flip)])),
+    [poses, sprite, size, flip],
+  );
+  const turn = shape
+    ? { transform: `rotate(${flip ? -aim : aim}deg)`, transformOrigin: at(SHOULDER[shape][0], SHOULDER[shape][1], flip) }
+    : undefined;
   return (
     <div
       className="absolute bottom-[6%] left-0"
       style={{
         width: `${(SPRITE_W / STAGE_W) * 100}%`,
         aspectRatio: "5 / 3",
-        transform: `translateX(${(px / SPRITE_W) * 100}%)`,
+        // Boy: sporcu arka ayağının bastığı yerden büyür/küçülür.
+        transform: `translateX(${(px / SPRITE_W) * 100}%) scale(${size.body.toFixed(3)})`,
+        transformOrigin: at(FOOT, 700, flip),
         transition: `transform ${ms}ms ${glide ? GLIDE : DART}`,
         willChange: "transform", // hazır katman: telefon eskrimciyi her harekette baştan boyamaz
       }}
@@ -99,7 +128,7 @@ function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; s
               draggable={false}
               // Yeni poz hemen görünür, eskisi kısa bir iz bırakarak söner → geçiş kopuk durmaz.
               className={`absolute inset-0 h-full w-full ${p === pose && !resting ? "" : "opacity-0 transition-opacity duration-100"}`}
-              style={p === turned && shape ? { clipPath: clip(ARM[shape].hole, flip, true) } : undefined}
+              style={{ clipPath: clip(WHOLE, flip, p === turned && shape ? ARM[shape].hole : blades[p].hole) }}
             />
           ))}
           <div className={`absolute inset-0 ${resting ? "" : "opacity-0 transition-opacity duration-200"}`}>
@@ -113,7 +142,9 @@ function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; s
                 style={{ transformOrigin: `${flip ? 71 : 29}% 30.5%`, animationDelay: flip ? "-1100ms" : undefined, ["--breath" as string]: flip ? "2.6deg" : "-2.6deg" }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${dir}/dinlen-kol.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+                <img src={`${dir}/dinlen-kol.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={{ clipPath: clip(WHOLE, flip, blades["dinlen-kol"].hole) }} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`${dir}/dinlen-kol.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={blades["dinlen-kol"].style} />
               </div>
             </div>
           </div>
@@ -124,12 +155,14 @@ function Fencer({ look, side, frame, ms, glide, resting }: { look: FencerLook; s
               alt=""
               draggable={false}
               className="absolute inset-0 h-full w-full"
-              style={{
-                clipPath: clip(ARM[shape].arm, flip, false),
-                transform: `rotate(${flip ? -aim : aim}deg)`,
-                transformOrigin: `${((flip ? SPRITE_W - SHOULDER[shape][0] : SHOULDER[shape][0]) / SPRITE_W) * 100}% ${(SHOULDER[shape][1] / SPRITE_H) * 100}%`,
-              }}
+              style={{ ...turn, clipPath: clip(ARM[shape].arm, flip, blades[pose].hole) }}
             />
+          )}
+          {!resting && (
+            <div className="absolute inset-0" style={turn}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${dir}/${pose}.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" style={blades[pose].style} />
+            </div>
           )}
         </div>
       </div>
@@ -167,6 +200,7 @@ export function PistSahnesi({
   onLand: (step: number) => void;
 }) {
   const { weapon } = left;
+  const size = useMemo(() => sizesOf({ left, right }), [left, right]);
   const [beat, setBeat] = useState<Beat>(() => choreograph({ type: "idle" }, { left, right })[0]);
   const shown = useRef(beat); // ekrandaki son kare: sesler bir önceki kareden farka göre çalar
   const land = useRef(onLand);
@@ -196,7 +230,7 @@ export function PistSahnesi({
     if (!calm && step < log.length) {
       let n = 0;
       const move = () => {
-        const b = footwork(step, n++, weapon);
+        const b = footwork(step, n++, { left, right });
         show(b);
         idle = setTimeout(move, b.at);
       };
@@ -231,8 +265,8 @@ export function PistSahnesi({
         <polygon points="1930,690 2030,690 2100,815 1990,815" fill="#8f3a42" />
         <path d="M70 690H2030M0 815H2100M1050 690V815M760 690L735 815M1340 690L1365 815" stroke="#e8ecf2" strokeWidth="5" fill="none" />
       </svg>
-      {alone !== "right" && <Fencer look={left} side="left" frame={beat.left} ms={beat.ms} glide={beat.glide} resting={resting} />}
-      {alone !== "left" && <Fencer look={right} side="right" frame={beat.right} ms={beat.ms} glide={beat.glide} resting={resting} />}
+      {alone !== "right" && <Fencer look={left} size={size.left} side="left" frame={beat.left} ms={beat.ms} glide={beat.glide} resting={resting} />}
+      {alone !== "left" && <Fencer look={right} size={size.right} side="right" frame={beat.right} ms={beat.ms} glide={beat.glide} resting={resting} />}
       {beat.hit?.map((h) => (
         <span
           key={`${step}-${h.color}`}

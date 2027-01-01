@@ -5,6 +5,7 @@
  */
 import { lastRevealedScore, scoringSide } from "./matchParts";
 import { whiteLampSide } from "@/app/ui/liveBand";
+import { BLADES, type Blade } from "./kilic";
 
 export type SceneWeapon = "FOIL" | "EPEE" | "SABRE";
 export type Side = "left" | "right";
@@ -16,6 +17,8 @@ export interface FencerLook {
   weapon: SceneWeapon;
   female: boolean;
   leftHanded: boolean;
+  heightCm: number;
+  bladeSize: 0 | 2 | 5; // kategorinin kılıç numarası (U10 · U12 · U14 ve üstü)
 }
 
 export interface TouchAction {
@@ -132,8 +135,7 @@ export function sceneOf(
 
 export const STAGE_W = 2100;
 const FOOT = 100;
-const NEUTRAL = 1340; // iki arka ayak arası: uçlar birbirine yeni değiyor
-const L0 = (STAGE_W - NEUTRAL) / 2;
+const FLOOR = 700;
 
 type Pt = readonly [number, number];
 /** Kolun uzadığı pozlar. `flesOn`: önü dönük kadın fleş çizimi — gövde daha öne yatık, omuz ileride. */
@@ -145,32 +147,52 @@ export const armShape = (look: FencerLook, side: Side, pose: ReachPose): ArmShap
   pose === "fles" && look.female && !turnsBack(look, side) ? "flesOn" : pose;
 /** Kolun döndüğü omuz noktası. Uç, kol buradan döndürülerek hedefin yüksekliğine indirilir. */
 export const SHOULDER: Record<ArmShape, Pt> = { goster: [325, 220], hamle: [495, 235], fles: [480, 235], flesOn: [555, 248] };
-// Silah ucunun çizimdeki yeri [sırtı dönük, önü dönük] — çizimden çizime 100 piksele kadar oynadığı için tek tek ölçüldü.
-const TIPS: Record<"m" | "f", Record<SceneWeapon, Record<ReachPose, readonly [Pt, Pt]>>> = {
-  m: {
-    EPEE: { goster: [[842, 166], [856, 192]], hamle: [[1030, 120], [968, 182]], fles: [[1010, 142], [986, 198]] },
-    FOIL: { goster: [[930, 212], [848, 180]], hamle: [[1054, 172], [974, 172]], fles: [[1056, 170], [986, 196]] },
-    SABRE: { goster: [[838, 154], [918, 146]], hamle: [[1006, 124], [1014, 142]], fles: [[1006, 124], [1014, 142]] },
-  },
-  f: {
-    EPEE: { goster: [[874, 208], [850, 152]], hamle: [[1034, 140], [1014, 156]], fles: [[1018, 170], [1162, 198]] },
-    FOIL: { goster: [[928, 202], [854, 150]], hamle: [[1054, 174], [1044, 114]], fles: [[1086, 162], [1172, 192]] },
-    SABRE: { goster: [[966, 118], [842, 148]], hamle: [[1076, 174], [1002, 118]], fles: [[1076, 174], [1002, 118]] },
-  },
-};
 /** Rakibin vücudunda hedefin yeri (gardda / hamlede). */
 const SPOT: Record<"gard" | "hamle", Record<Target, Pt>> = {
   gard: { HEAD: [325, 115], BODY: [325, 240], FLANK: [308, 320], ARM: [425, 292], HAND: [490, 262], LEG: [390, 465] },
   hamle: { HEAD: [495, 135], BODY: [476, 270], FLANK: [452, 345], ARM: [640, 215], HAND: [698, 202], LEG: [570, 470] },
 };
-/** Ucu `at` hedefine değdirmek için kolun açısı (°, + aşağı) ve iki arka ayak arası mesafe. */
-function reachTo(look: FencerLook, side: Side, pose: ReachPose, at: Pt): { aim: number; dist: number } {
-  const [tx, ty] = TIPS[look.female ? "f" : "m"][look.weapon][pose][turnsBack(look, side) ? 0 : 1];
+/* ——— Boy ve kılıç numarası ——— Çizimler 175 cm'lik sporcu sayılır; namlu bedenle büyüyüp küçülmez, numarası neyse odur. */
+const DRAWN_CM = 175;
+/** Namlunun 175 cm'lik sporcunun yanındaki boyu (çizim pikseli): 0 numara 77,5 cm · 2 numara 82,5 cm · 5 numara 90 cm. */
+const BLADE_PX = { 0: 250, 2: 266, 5: 290 } as const;
+export type Looks = { left: FencerLook; right: FencerLook };
+export interface Size {
+  body: number; // bedenin sahnedeki ölçeği (1 = çizimdeki boy)
+  blade: number; // namlunun sahnedeki boyu (px)
+}
+/** İkisi de küçükse sahne biraz yaklaşır (telefonda seçilsin); aralarındaki fark aynen kalır. */
+export function sizesOf(looks: Looks): Record<Side, Size> {
+  const zoom = Math.max(1, (DRAWN_CM / Math.max(looks.left.heightCm, looks.right.heightCm)) ** 0.6);
+  const of = (l: FencerLook): Size => ({ body: (l.heightCm / DRAWN_CM) * zoom, blade: BLADE_PX[l.bladeSize] * zoom });
+  return { left: of(looks.left), right: of(looks.right) };
+}
+export const spriteKey = (look: FencerLook, side: Side) => `${look.female ? "f" : "m"}-${look.leftHanded ? "l" : "r"}/${look.weapon}-${side === "left" ? "L" : "R"}`;
+/** Çizimdeki namlunun (şerit kısmının) kaç kat uzatılacağı: siperden uca tam boy hep `size.blade` olur. */
+export function bladeStretch([x0, y0, x1, y1, , full]: Blade, size: Size): number {
+  const strip = Math.hypot(x1 - x0, y1 - y0);
+  return (size.blade / size.body - (full - strip)) / strip;
+}
+/** Gardda iki arka ayak arası: uçlar birbirine yeni değer. */
+const halfGap = (z: Size) => 440 * z.body + (230 * z.blade) / BLADE_PX[5];
+function stand(z: Record<Side, Size>) {
+  const gap = halfGap(z.left) + halfGap(z.right);
+  return { gap, l0: (STAGE_W - gap) / 2 };
+}
+
+/** Ucu rakibin `at` noktasına değdirmek için kolun açısı (°, + aşağı) ve iki arka ayak arası mesafe. */
+export function reachTo(look: FencerLook, side: Side, pose: ReachPose, at: Pt, own: Size, opp: Size): { aim: number; dist: number } {
+  const blade = BLADES[spriteKey(look, side)][pose];
+  const k = bladeStretch(blade, own);
+  const [x0, y0, x1, y1] = blade;
   const [px, py] = SHOULDER[armShape(look, side, pose)];
-  const r = Math.hypot(tx - px, ty - py);
-  const angle = Math.asin((at[1] - py) / r);
-  const aim = ((angle - Math.atan2(ty - py, tx - px)) * 180) / Math.PI;
-  return { aim: Math.round(aim * 10) / 10, dist: Math.round(px + r * Math.cos(angle) + at[0] - 2 * FOOT) };
+  const dx = x0 + (x1 - x0) * k - px;
+  const dy = y0 + (y1 - y0) * k - py;
+  const r = Math.hypot(dx, dy) * own.body;
+  const drop = (FLOOR - py) * own.body - (FLOOR - at[1]) * opp.body; // hedef omuzdan ne kadar aşağıda
+  const angle = Math.asin(Math.max(-0.95, Math.min(0.95, drop / r)));
+  const aim = ((angle - Math.atan2(dy, dx)) * 180) / Math.PI;
+  return { aim: Math.round(aim * 10) / 10, dist: Math.round((px - FOOT) * own.body + r * Math.cos(angle) + (at[0] - FOOT) * opp.body) };
 }
 
 export interface FencerFrame {
@@ -191,23 +213,32 @@ export interface Beat {
 const mirror = (x: number) => STAGE_W - x;
 
 /** Olayı kare kare harekete döker. Hareket soldan yazılır; sağdaki yapıyorsa aynalanır. */
-export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: FencerLook }): Beat[] {
-  const rest: Beat = { at: 0, ms: 360, glide: true, left: { pose: "gard", x: L0 }, right: { pose: "gard", x: L0 + NEUTRAL } };
+export function choreograph(ev: SceneEvent, looks: Looks): Beat[] {
+  const size = sizesOf(looks);
+  const { gap, l0 } = stand(size);
+  const reach = (side: Side, pose: ReachPose, at: Pt) => reachTo(looks[side], side, pose, at, size[side], size[side === "left" ? "right" : "left"]);
+  const rest: Beat = { at: 0, ms: 360, glide: true, left: { pose: "gard", x: l0 }, right: { pose: "gard", x: l0 + gap } };
   if (ev.type === "idle") return [rest];
   const back = (at: number): Beat => ({ ...rest, at, ms: 460 });
 
   if (ev.type === "halt") {
     const f = (d: number) => ({ left: { pose: "gard" as Pose, x: (STAGE_W - d) / 2 }, right: { pose: "gard" as Pose, x: (STAGE_W + d) / 2 } });
-    return [rest, { at: 380, ms: 300, ...f(1080) }, { at: 760, ms: 0, ...f(1080), hit: [] }, back(1150)];
+    const d = gap - 260;
+    return [rest, { at: 380, ms: 300, ...f(d) }, { at: 760, ms: 0, ...f(d), hit: [] }, back(1150)];
   }
   if (ev.type === "double") {
     // 0: ikisi de hamle · 1/2: biri hamle yapar, öteki aynı anda kolunu uzatır.
-    const pl: ReachPose = ev.variant === 2 ? "goster" : "hamle";
-    const pr: ReachPose = ev.variant === 1 ? "goster" : "hamle";
-    const spotL = SPOT[pl === "hamle" ? "hamle" : "gard"].BODY;
-    const spotR = SPOT[pr === "hamle" ? "hamle" : "gard"].BODY;
-    const l = reachTo(looks.left, "left", pl, spotR);
-    const r = reachTo(looks.right, "right", pr, spotL);
+    // Erişimler çok farklıysa (boy farkı) uzun olan yalnız kolunu uzatır → iki uç da hedefe aynı anda yetişir.
+    const plan = (pl: ReachPose, pr: ReachPose) => {
+      const spotL = SPOT[pl === "hamle" ? "hamle" : "gard"].BODY;
+      const spotR = SPOT[pr === "hamle" ? "hamle" : "gard"].BODY;
+      const l = reach("left", pl, spotR);
+      const r = reach("right", pr, spotL);
+      return { pl, pr, spotL, spotR, l, r, miss: Math.abs(l.dist - r.dist) };
+    };
+    const all = [plan("hamle", "hamle"), plan("hamle", "goster"), plan("goster", "hamle")];
+    const asked = all[ev.variant];
+    const { pl, pr, spotL, spotR, l, r } = asked.miss <= 90 ? asked : all.reduce((b, p) => (p.miss < b.miss ? p : b));
     const d = Math.round((l.dist + r.dist) / 2);
     const x = Math.round((STAGE_W - d) / 2);
     const both = { left: { pose: pl, x, aim: l.aim }, right: { pose: pr, x: x + d, aim: r.aim } };
@@ -220,8 +251,8 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
         ms: 0,
         ...both,
         hit: [
-          { x: x + d + FOOT - spotR[0], y: spotR[1], color: "red" },
-          { x: x - FOOT + spotL[0], y: spotL[1], color: "green" },
+          { x: x + d - (spotR[0] - FOOT) * size.right.body, y: FLOOR - (FLOOR - spotR[1]) * size.right.body, color: "red" },
+          { x: x + (spotL[0] - FOOT) * size.left.body, y: FLOOR - (FLOOR - spotL[1]) * size.left.body, color: "green" },
         ],
       },
       back(1500),
@@ -232,24 +263,26 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
   const { action, side } = ev;
   const { weapon } = looks[side];
   const color = ev.type === "white" ? "white" : side === "left" ? "red" : "green";
-  const oppX = L0 + NEUTRAL;
+  const oppX = l0 + gap;
   const other: Side = side === "left" ? "right" : "left";
   const guards = PARRIES[weapon];
   type Raw = { at: number; ms: number; s: FencerFrame; o: FencerFrame; hit?: Pt };
   const beats: Raw[] = [];
-  const strike = (pose: ReachPose, opp: "gard" | "hamle") => reachTo(looks[side], side, pose, SPOT[opp][action.target]);
+  const strike = (pose: ReachPose, opp: "gard" | "hamle") => reach(side, pose, SPOT[opp][action.target]);
   const land = (at: number, s: FencerFrame, o: FencerFrame, opp: "gard" | "hamle") => {
     const [hx, hy] = SPOT[opp][action.target];
-    beats.push({ at, ms: 0, s, o, hit: [o.x + FOOT - hx, hy] });
+    beats.push({ at, ms: 0, s, o, hit: [o.x - (hx - FOOT) * size[other].body, FLOOR - (FLOOR - hy) * size[other].body] });
   };
 
   if (action.kind === "PARRY") {
     const parry = action.parry ?? "parat4";
     const { aim, dist } = strike("goster", "hamle");
-    const range = reachTo(looks[other], other, "hamle", SPOT.gard.BODY).dist + 90; // rakip hamle yapar, ucu parata takılır
-    const x0 = Math.max(L0, 190 + dist - range); // ele/kola ripostta savunan geri çekilir → pistin ucuna taşmasın
+    const lunge = reach(other, "hamle", SPOT.gard.BODY);
+    const range = lunge.dist + 90; // rakip hamle yapar, ucu parata takılır
+    const even = reachTo(looks[other], other, "hamle", SPOT.gard.BODY, size[other], { ...size[side], body: size[other].body });
+    const x0 = Math.max(l0, 190 + dist - range); // ele/kola ripostta savunan geri çekilir → pistin ucuna taşmasın
     const attackX = x0 + range;
-    const o: FencerFrame = { pose: "hamle", x: attackX };
+    const o: FencerFrame = { pose: "hamle", x: attackX, aim: Math.round((lunge.aim - even.aim) * 10) / 10 }; // kol yalnız boy farkı kadar iner/kalkar
     beats.push({ at: 360, ms: 240, s: { pose: "gard", x: x0 }, o: { pose: "gard", x: attackX + 40 } });
     beats.push({ at: 540, ms: 90, s: { pose: "gard", x: x0 }, o: { pose: "goster", x: attackX + 45 } }); // önce kol, sonra bacak
     beats.push({ at: 620, ms: 190, s: { pose: parry, x: x0 }, o });
@@ -265,13 +298,13 @@ export function choreograph(ev: SceneEvent, looks: { left: FencerLook; right: Fe
   } else if (action.kind === "COUNTER") {
     const opp = action.target === "HAND" || action.target === "ARM" ? "hamle" : "gard";
     const { aim, dist } = strike("goster", opp); // hamlede uzanan el/kol, gövdeye ulaşamadan karşı ucun üstüne gelir
-    const s: FencerFrame = { pose: "goster", x: L0, aim };
-    const o: FencerFrame = { pose: opp, x: L0 + dist };
-    beats.push({ at: 360, ms: 300, s: { pose: "gard", x: L0 }, o: { pose: "gard", x: o.x + 70 } });
+    const s: FencerFrame = { pose: "goster", x: l0, aim };
+    const o: FencerFrame = { pose: opp, x: l0 + dist };
+    beats.push({ at: 360, ms: 300, s: { pose: "gard", x: l0 }, o: { pose: "gard", x: o.x + 70 } });
     beats.push({ at: 700, ms: 180, s, o });
     land(850, s, o, opp);
   } else {
-    const pose: ReachPose = action.kind === "FLECHE" ? "fles" : action.kind === "EXTEND" ? "goster" : "hamle";
+    const pose: ReachPose = action.kind === "FLECHE" && weapon !== "SABRE" ? "fles" : action.kind === "EXTEND" ? "goster" : "hamle";
     const { aim, dist } = strike(pose, "gard");
     const s: FencerFrame = { pose, x: oppX - dist, aim };
     const o: FencerFrame = { pose: "gard", x: oppX };
@@ -309,17 +342,18 @@ const FOOTWORK: readonly (readonly [number, number, ("threatL" | "threatR" | "pl
   [75, 20], [130, 0], [85, 50, "play"], [10, 30], [-65, 60, "threatR"], [-125, 10], [-55, 40], [15, 0, "play"], [90, 60, "threatL"], [30, 20],
 ];
 /** Tuşlar arasında n. yarım adım: önce açılan ayak, sonra toplanan ayak. `at` = bu karede kalınacak süre (ms). */
-export function footwork(seed: number, n: number, weapon: SceneWeapon): Beat {
+export function footwork(seed: number, n: number, looks: Looks): Beat {
+  const { gap, l0 } = stand(sizesOf(looks));
   const place = (k: number) => {
     const [c, g, play] = FOOTWORK[(seed * 3 + k) % FOOTWORK.length];
     const dir = seed % 2 ? -1 : 1; // satırdan satıra baskı kuran taraf değişir
-    const d = NEUTRAL + g;
+    const d = gap + g;
     return { left: Math.round((STAGE_W - d) / 2 + c * dir), right: Math.round((STAGE_W + d) / 2 + c * dir), play };
   };
   const k = n >> 1;
   const to = place(k);
-  const from = k ? place(k - 1) : { left: L0, right: L0 + NEUTRAL };
-  const guards = PARRIES[weapon];
+  const from = k ? place(k - 1) : { left: l0, right: l0 + gap };
+  const guards = PARRIES[looks.left.weapon];
   const frame = (side: Side): FencerFrame => {
     if (n % 2 === 0) {
       // İleri adımda önce ön ayak açılır (arka ayak az gelir), geri adımda önce arka ayak gider; gövde hiç durmaz.

@@ -2382,7 +2382,7 @@ export async function getStats(recentLimit = 25) {
       where: { isAI: false },
       orderBy: { careerStartDate: "desc" },
       take: recentLimit,
-      select: { firstName: true, lastName: true, weapon: true, careerStartDate: true, nationality: { select: { code: true } }, club: { select: { city: true } }, user: { select: { email: true } } },
+      select: { id: true, firstName: true, lastName: true, weapon: true, careerStartDate: true, nationality: { select: { code: true } }, club: { select: { city: true } }, user: { select: { email: true } } },
     }),
     prisma.player.groupBy({ by: ["weapon"], where: { isAI: false }, _count: { _all: true } }),
     prisma.player.groupBy({ by: ["nationalityId"], where: { isAI: false }, _count: { _all: true } }),
@@ -2397,7 +2397,24 @@ export async function getStats(recentLimit = 25) {
   const countryCounts = byCountry
     .map((c) => ({ code: c.nationalityId != null ? (codeById.get(c.nationalityId) ?? "?") : "?", count: c._count._all }))
     .sort((a, b) => b.count - a.count);
-  return { realCount, accountCount, recent, weaponCounts, countryCounts };
+  // Son giriş: kariyer yalnız oyuncu oyunu açınca ilerler → `dayIndex` son girdiği dünya günüdür. Saat yalnız o gün bir kayıt yazıldıysa bilinir.
+  const cfg = worldClockConfig();
+  const states = await prisma.gameState.findMany({ select: { humanPlayerId: true, dayIndex: true, updatedAt: true } });
+  const today = serverWorldDay();
+  const seen = new Map(
+    states.map((s) => {
+      const exact = serverWorldDay(s.updatedAt.getTime()) === s.dayIndex;
+      return [s.humanPlayerId, { daysAgo: Math.max(0, today - s.dayIndex), ms: exact ? s.updatedAt.getTime() : worldDayStartMs(s.dayIndex, cfg), exact }];
+    }),
+  );
+  const active = (days: number) => [...seen.values()].filter((s) => s.daysAgo < days).length;
+  return {
+    realCount, accountCount, weaponCounts, countryCounts,
+    active: { today: active(1), week: active(7), month: active(30) },
+    recent: recent
+      .map((p) => ({ ...p, seen: seen.get(p.id) ?? null }))
+      .sort((a, b) => (b.seen?.ms ?? 0) - (a.seen?.ms ?? 0)),
+  };
 }
 
 /** M11.4: offline oynanan bir turnuvayı "yokken neler oldu" özetine ekler (birikimli JSON dizi). */
@@ -2975,7 +2992,10 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
   // 2D sahnede kimin nasıl çizileceği (silah turnuvanın silahıdır; oyuncu sonradan branş değiştirse de).
   const weapon = SCENE_WEAPON[tourn.categoryId.split("-")[2]] ?? "EPEE";
   const lookOf = new Map(
-    tourn.participants.map((p) => [p.playerId, { weapon, female: p.player.gender === "FEMALE", leftHanded: p.player.leftHanded }]),
+    tourn.participants.map((p) => [
+      p.playerId,
+      sceneLook(p.player, weapon, avatarById.get(p.playerId)!.age, tourn.categoryId.split("-")[0] as AgeCategory),
+    ]),
   );
   const live = liveModel ? await tournamentLiveDto(id, humanId, nameById, lookOf, fieldSize, locale) : null;
   if (live) {
@@ -3292,6 +3312,24 @@ export interface SceneLook {
   weapon: "FOIL" | "EPEE" | "SABRE";
   female: boolean;
   leftHanded: boolean;
+  heightCm: number; // o günkü yaşındaki boyu
+  bladeSize: 0 | 2 | 5; // kategorinin kılıç numarası
+}
+
+/** Sporcunun 2D sahnedeki görünüşü: boy yaştan (büyüme), kılıç numarası kategoriden gelir. */
+export function sceneLook(
+  p: { gender: string } & Parameters<typeof geneticsOf>[0],
+  weapon: SceneLook["weapon"],
+  age: number,
+  ageCategory: AgeCategory = ageToCategory(age),
+): SceneLook {
+  return {
+    weapon,
+    female: p.gender === "FEMALE",
+    leftHanded: p.leftHanded,
+    heightCm: computePhysique(geneticsOf(p), age).heightCm,
+    bladeSize: requiredSize("WEAPON", age, ageCategory) as SceneLook["bladeSize"],
+  };
 }
 
 /** Canlı turnuva paneli (B Faz 3): sıradaki adım + geri sayım + kendi sıradaki maçın ve taktik penceresi. */

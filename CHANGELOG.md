@@ -9,6 +9,13 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Eklendi (01.01 — 2D maçta boy farkı ve kılıç numarası)
+- Sporcular 2D pistte **kendi boylarıyla** görünür (boy yaşla uzar). Kol rakibin boyuna göre yukarı ya da aşağı uzanır, mesafe de değişir;
+  uç her boyda hedefe değer. Turnuva ve dostluk maçında geçerli. Maç sonucuna etkisi yoktur, yalnız görüntüdür.
+- **Kılıç sporcuyla büyüyüp küçülmez**, kategorinin numarasıyla çizilir: U10 → 0, U12 → 2, U14 ve üstü → 5. Çizimden çizime değişen namlu
+  boyu da eşitlendi. Namlunun yeri `scripts/pist-kilic.mjs` ile ölçülür (`src/app/turnuva/canli/kilic.ts`).
+- Yönetici istatistik sayfası: her oyuncunun **son girişi**, bugün / son 7 gün / son 30 gün oyuna giren sayısı. Veritabanına dokunulmadı.
+
 ### Düzeltildi (29.12 — Antrenmanın katkısı görünmüyordu)
 - Kariyer Günlüğü ve "Sen yokken" raporu 0,05'ten küçük günlük artışları gizliyordu; zayıf tesisli kulüpte ve yaşı büyük sporcuda günlük artış sık sık bundan küçük
   olduğu için satır boş kalıyordu. Artık çalışılan alandaki her artış iki basamakla yazılır ("+0.03 Atak").

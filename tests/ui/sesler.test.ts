@@ -6,7 +6,7 @@ import { SOUNDS } from "@/app/ui/sesCalar";
 
 const WEAPONS: SceneWeapon[] = ["FOIL", "EPEE", "SABRE"];
 const heard = (ev: SceneEvent, weapon: SceneWeapon) => {
-  const look: FencerLook = { weapon, female: false, leftHanded: false };
+  const look: FencerLook = { weapon, female: false, leftHanded: false, heightCm: 175, bladeSize: 5 };
   const beats = choreograph(ev, { left: look, right: look });
   return beats.slice(1).flatMap((b, i) => cuesOf(beats[i], b, weapon));
 };
@@ -44,7 +44,7 @@ describe("maç sesleri — hareketle aynı şeyi söyler", () => {
 
   it("ayak oyununda adımlar duyulur, kılıç yalnız hafifçe değer", () => {
     for (const w of WEAPONS) {
-      const beats = Array.from({ length: 40 }, (_, n) => footwork(1, n, w));
+      const beats = Array.from({ length: 40 }, (_, n) => footwork(1, n, { left: { weapon: w, female: false, leftHanded: false, heightCm: 175, bladeSize: 5 }, right: { weapon: w, female: false, leftHanded: false, heightCm: 175, bladeSize: 5 } }));
       const cues = beats.slice(1).flatMap((b, i) => cuesOf(beats[i], b, w));
       expect(count(cues, "ayak")).toBeGreaterThan(10);
       expect(count(cues, "kilic", 0.5)).toBe(0);

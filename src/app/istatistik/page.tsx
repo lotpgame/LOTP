@@ -1,7 +1,7 @@
 /**
  * Yönetici canlı istatistik panosu (sadece sen). Gizli anahtarla korunur (geri bildirim panosuyla aynı):
  * https://.../istatistik?key=SENIN_ANAHTARIN   (anahtar Vercel env: FEEDBACK_ADMIN_KEY)
- * Beta gecesi kayıt takibi için — anlık gerçek oyuncu sayısı, son katılanlar, silah/ülke dağılımı.
+ * Beta gecesi kayıt takibi için — anlık gerçek oyuncu sayısı, oyuncular ve son girişleri, silah/ülke dağılımı.
  * AI rakipler (dünya botları) sayılmaz; yalnız GERÇEK oyuncular.
  */
 import { getStats } from "@/server/careerService";
@@ -10,6 +10,8 @@ import { Flag } from "@/app/kariyer/Flag";
 
 export const dynamic = "force-dynamic";
 
+const when = (ms: number, withTime: boolean) =>
+  new Date(ms).toLocaleString("tr-TR", { timeZone: "UTC", day: "2-digit", month: "2-digit", ...(withTime && { hour: "2-digit", minute: "2-digit" }) });
 const WEAPON_TR: Record<string, string> = { FOIL: "Flöre", EPEE: "Epe", SABRE: "Kılıç" };
 
 export default async function IstatistikPage({
@@ -28,7 +30,7 @@ export default async function IstatistikPage({
     );
   }
 
-  const { realCount, accountCount, recent, weaponCounts, countryCounts } = await getStats(25);
+  const { realCount, accountCount, recent, weaponCounts, countryCounts, active } = await getStats(200);
   const maxWeapon = Math.max(1, ...weaponCounts.map((w) => w.count));
 
   return (
@@ -38,7 +40,10 @@ export default async function IstatistikPage({
         <div className="text-[13px] uppercase tracking-wide opacity-60">Gerçek oyuncu</div>
         <div className="num mt-1 text-6xl font-bold leading-none">{realCount}</div>
         <div className="mt-2 text-[13px] opacity-60">
-          {accountCount} hesap · {new Date().toLocaleString("tr-TR")}
+          {accountCount} hesap · {new Date().toLocaleString("tr-TR", { timeZone: "UTC" })} GMT
+        </div>
+        <div className="num mt-3 text-[14px]">
+          Oyuna giren: bugün {active.today} · son 7 gün {active.week} · son 30 gün {active.month}
         </div>
       </div>
 
@@ -74,9 +79,9 @@ export default async function IstatistikPage({
         </section>
       )}
 
-      {/* Son katılanlar */}
+      {/* Oyuncular: en son giren en üstte */}
       <section className="mt-5">
-        <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide opacity-70">Son katılanlar</h2>
+        <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide opacity-70">Oyuncular (en son giren üstte)</h2>
         {recent.length === 0 ? (
           <p className="text-sm opacity-60">Henüz oyuncu yok. İlk karakteri oluştur! 🤺</p>
         ) : (
@@ -90,7 +95,10 @@ export default async function IstatistikPage({
                   </span>
                   {p.club?.city && <span className="shrink-0 text-[12px] opacity-60">{p.club.city}</span>}
                   <span className="shrink-0 rounded bg-white/10 px-1.5 text-[12px]">{WEAPON_TR[p.weapon] ?? p.weapon}</span>
-                  <span className="shrink-0 text-[11px] opacity-50">{new Date(p.careerStartDate).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                </div>
+                <div className="num pl-[26px] text-[12px]">
+                  Son giriş: {p.seen ? `${p.seen.daysAgo === 0 ? "bugün" : p.seen.daysAgo === 1 ? "dün" : `${p.seen.daysAgo} gün önce`}, ${when(p.seen.ms, p.seen.exact)}` : "bilinmiyor"}
+                  <span className="opacity-60"> · Katıldı: {when(p.careerStartDate.getTime(), true)}</span>
                 </div>
                 {/* E-posta: Google ile giriş yapan oyuncunun hesabı (kimin olduğunu eşlemek için — yalnız admin görür). */}
                 <div className="truncate pl-[26px] text-[12px] text-sky-300/80">{p.user?.email ?? <span className="opacity-40">— (e-posta yok)</span>}</div>

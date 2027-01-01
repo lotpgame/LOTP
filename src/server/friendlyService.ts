@@ -22,7 +22,7 @@ import { createRng } from "@/engine/probability";
 import { quarterOf } from "@/engine/season";
 import type { Locale } from "@/i18n";
 import { getLocale } from "@/i18n/server";
-import { careerQuarter, currentAge, GameError, loadState, nextLedgerJson, snapshotCombatant } from "./careerService";
+import { careerQuarter, currentAge, GameError, loadState, nextLedgerJson, sceneLook, snapshotCombatant, type SceneLook } from "./careerService";
 import { notifySoon } from "./pushService";
 import { serverWorldDay } from "./world";
 
@@ -394,12 +394,6 @@ export async function getFriendlyBoard(): Promise<FriendlyBoardDTO | null> {
   };
 }
 
-export interface FriendlyLook {
-  weapon: "FOIL" | "EPEE" | "SABRE";
-  female: boolean;
-  leftHanded: boolean;
-}
-
 export interface FriendlyMatchViewDTO {
   aName: string;
   bName: string;
@@ -410,7 +404,7 @@ export interface FriendlyMatchViewDTO {
   next: { periodNo: number; tactic: Tactic } | null; // sıradaki periyot + kayıtlı taktik; null → maç bitti
   periods: number; // maçın en çok periyot sayısı
   firstWatch: boolean; // teklif eden sonucu ilk kez izliyor
-  looks: { left: FriendlyLook; right: FriendlyLook }; // 2D sahnede kimin nasıl çizileceği
+  looks: { left: SceneLook; right: SceneLook }; // 2D sahnede kimin nasıl çizileceği
   xp: number;
 }
 
@@ -419,18 +413,18 @@ export async function getFriendlyMatch(id: number): Promise<FriendlyMatchViewDTO
   const state = await loadState();
   if (!state) return null;
   const me = state.human.id;
-  const person = { select: { firstName: true, lastName: true, gender: true, leftHanded: true } } as const;
+  const person = {
+    select: { id: true, isAI: true, firstName: true, lastName: true, gender: true, birthDate: true, leftHanded: true, adultHeightCm: true, reachBiasCm: true, buildFactor: true },
+  } as const;
   const m = await prisma.friendlyMatch.findUnique({ where: { id }, include: { challenger: person, opponent: person } });
   if (!m || (m.challengerId !== me && m.opponentId !== me)) return null;
   const bout = m.status === "PLAYING" ? boutOf(m) : null;
   if (bout ? bout.by !== me : m.status !== "PLAYED") return null;
   const firstWatch = !bout && m.challengerId === me && !m.challengerSeen;
   if (firstWatch) await prisma.friendlyMatch.update({ where: { id }, data: { challengerSeen: true } });
-  const look = (p: { gender: string; leftHanded: boolean }): FriendlyLook => ({
-    weapon: m.weapon as FriendlyLook["weapon"],
-    female: p.gender === "FEMALE",
-    leftHanded: p.leftHanded,
-  });
+  // Boy maçın oynandığı günkü yaşa göre: eski maç sonradan izlenince sporcu büyümüş görünmez.
+  const quarters = await ageQuarters([m.challenger, m.opponent], m.worldDay ?? serverWorldDay());
+  const look = (p: typeof m.challenger) => sceneLook(p, m.weapon as SceneLook["weapon"], currentAge(p.birthDate, quarters.get(p.id)!));
   const challenger = { p: m.challenger, id: m.challengerId, score: m.scoreA ?? 0 };
   const opponent = { p: m.opponent, id: m.opponentId, score: m.scoreB ?? 0 };
   const [left, right] = Number(m.seed?.split(":")[1]) === m.opponentId ? [opponent, challenger] : [challenger, opponent];
