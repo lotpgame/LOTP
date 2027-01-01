@@ -10,8 +10,8 @@ Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayr
 `docs/NOTLAR.md`.
 
 ### Eklendi (01.01 — Maçta süre sayacı; periyot yalnız süreyle biter)
-- Turnuva ve dostluk maçında skorun altında **periyodun kalan süresi** geri sayar (U10 2:00, U12 ve üstü 3:00; altın tuşta 1:00). Saat hızlandırılmış akar,
-  tuşların geldiği andaki süreyi gösterir. Süre, anlatım satırının içinde saklanır (veritabanı değişmedi); eski maçlarda sayaç görünmez.
+- Turnuva ve dostluk maçında skorun altında **periyodun kalan süresi** geri sayar (U10 2:00, U12 ve üstü 3:00; altın tuşta 1:00). Saat hızlandırılmış akar;
+  **tuşta ve hakem durdurunca durur**, eskrimciler garda dönünce yeniden işler. Süre, anlatım satırının içinde saklanır (veritabanı değişmedi); eski maçlarda sayaç görünmez.
 - **Periyot artık yalnız süre dolunca ya da maç hedefine ulaşılınca biter** (FIE t.39). Önceki "hedefin yarısında da biter" kuralı kaldırıldı. Süre
   dolduktan sonraki hamle sayılmaz. **Kılıç istisnası** (FIE): ilk periyot, biri hedefin yarısına ulaşınca da biter (U10 4, U12 5, U14 ve üstü 8 tuş). Her periyot tam süreyle başlar (eskiden erken biten periyodun süresi sonrakine ekleniyordu).
 - **Pul maçına 3 dakika sınırı** geldi (FIE t.38): süre dolunca önde olan, eşitlikte altın tuş ya da kura kazanır.

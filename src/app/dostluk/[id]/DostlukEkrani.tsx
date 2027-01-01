@@ -19,6 +19,7 @@ import { TacticBar } from "@/app/ui/TacticBar";
 import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
 import { LogLines, Sayac, lastRevealedScore, scoringSide } from "@/app/turnuva/canli/matchParts";
 import { PistSahnesi } from "@/app/turnuva/canli/PistSahnesi";
+import { landGap } from "@/app/turnuva/canli/sahne";
 import type { FriendlyMatchViewDTO } from "@/server/friendlyService";
 
 const NO_LOG: string[] = [];
@@ -142,7 +143,7 @@ export function DostlukEkrani({ id, initial, locale }: { id: number; initial: Fr
           white={playing && !settled ? whiteLampSide(m.log, revealed, m.aName, m.bName) : undefined}
           hitFx
           band={playing ? periodBand(locale, m.log, revealed) : undefined}
-          clock={playing && <Sayac clock={m.clock} shown={revealed} ms={lineMs(total - floor)} />}
+          clock={playing && <Sayac clock={m.clock} shown={revealed} ms={landGap(m.log, revealed, lineMs(total - floor), m, m.looks)} />}
         />
 
         <div className="relative min-h-0 flex-1">

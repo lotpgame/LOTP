@@ -337,6 +337,15 @@ export function choreograph(ev: SceneEvent, looks: Looks): Beat[] {
   return [rest, ...out, back(last.at + 560)];
 }
 
+/** Satır açıldıktan kaç ms sonra uç değer (ya da hakem durdurur). */
+export const hitDelay = (ev: SceneEvent, looks: Looks): number => choreograph(ev, looks).find((b) => b.hit)?.at ?? 0;
+
+/** Ekrandaki son "dur"dan sıradakine kadar geçecek süre: satır aralığı + iki hareketin değme gecikmesi farkı. */
+export function landGap(log: string[], shown: number, lineMs: number, m: { aName: string; bName: string; scoreA: number; scoreB: number }, looks: Looks): number {
+  const delay = (i: number) => hitDelay(sceneOf(log, i, { ...m, weapon: looks.left.weapon }), looks);
+  return Math.max(200, lineMs + delay(shown) - delay(shown - 1));
+}
+
 /* ——— Tuş arası ayak oyunu ——— [orta noktanın kayması, mesafe farkı, silah oyunu]. Uçlar değmez: sonuç sezdirmez. */
 const FOOTWORK: readonly (readonly [number, number, ("threatL" | "threatR" | "play")?])[] = [
   [75, 20], [130, 0], [85, 50, "play"], [10, 30], [-65, 60, "threatR"], [-125, 10], [-55, 40], [15, 0, "play"], [90, 60, "threatL"], [30, 20],

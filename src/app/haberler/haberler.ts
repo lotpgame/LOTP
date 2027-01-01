@@ -15,7 +15,7 @@ export const HABERLER: Haber[] = [
     title: "Maçta artık süre işliyor",
     summary: "Skorun altında periyodun kalan süresi geri sayıyor. Süre biterse önde olan kazanır.",
     body: [
-      { text: "Gerçek pistte herkesin gözü iki yerdedir: skor ve saat. Artık bizim maçlarda da saat var. Saat hızlandırılmış akar; maçı izlerken sıkılmazsın." },
+      { text: "Gerçek pistte herkesin gözü iki yerdedir: skor ve saat. Artık bizim maçlarda da saat var. Saat hızlandırılmış akar. Tuş olunca durur, eskrimciler garda dönünce yeniden işler." },
       {
         heading: "Süreler",
         list: [

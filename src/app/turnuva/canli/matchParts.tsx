@@ -68,25 +68,33 @@ export function LogLines({ log, shown, live }: { log: string[]; shown: number; l
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
-/** `from`dan `to`ya `ms` içinde geri sayar, orada bekler. Oyun saati gerçek saatten hızlı akar (periyot ~1 dk izlenir). */
+/** Hakem "dur" dedikten sonra saatin durduğu süre: eskrimciler garda dönene kadar. */
+export const HALT_MS = 1000;
+/** Son "dur"dan `elapsed` ms sonra saatte görünen süre: önce durur, "başla"yla akar, sıradaki "dur" anında (`ms`) `to`ya varır. */
+export function clockAt(from: number, to: number, ms: number, elapsed: number): number {
+  const halt = Math.min(HALT_MS, ms / 2); // satırlar çok sıksa durma da kısalır
+  return Math.round(from + (to - from) * Math.min(1, Math.max(0, (elapsed - halt) / (ms - halt))));
+}
+
+/** Oyun saati gerçek saatten hızlı akar (periyot ~1 dk izlenir). */
 function GeriSay({ from, to, ms }: { from: number; to: number; ms: number }) {
   const [sec, setSec] = useState(from);
   useEffect(() => {
     if (to >= from) return;
     const start = performance.now();
     const id = setInterval(() => {
-      const done = Math.min(1, (performance.now() - start) / ms);
-      setSec(Math.round(from + (to - from) * done));
-      if (done === 1) clearInterval(id);
-    }, 100);
+      const elapsed = performance.now() - start;
+      setSec(clockAt(from, to, ms, elapsed));
+      if (elapsed >= ms) clearInterval(id);
+    }, 50);
     return () => clearInterval(id);
   }, [from, to, ms]);
   return <span role="timer" className="num text-[13px] leading-none text-ink">{mmss(sec)}</span>;
 }
 
 /**
- * Periyodun kalan süresi, pistteki cihaz gibi: son açılan satırın süresinden sıradakinin süresine iner.
- * `shown` = açılan satır sayısı, `ms` = iki satır arası. Süresi olmayan eski maçta çizilmez.
+ * Periyodun kalan süresi, pistteki cihaz gibi: tuşta ve hakem durdurunca durur, garda dönülünce yeniden işler.
+ * `shown` = açılan satır sayısı, `ms` = sıradaki tuşun değmesine kalan süre (`landGap`). Süresi olmayan eski maçta çizilmez.
  */
 export function Sayac({ clock, shown, ms }: { clock: (number | null)[]; shown: number; ms: number }) {
   const from = clock[Math.max(0, shown - 1)];

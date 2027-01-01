@@ -20,6 +20,7 @@ import { periodBand, whiteLampSide } from "@/app/ui/liveBand";
 import type { SceneLook, TournamentLiveDTO } from "@/server/careerService";
 import { LogLines, Sayac, lastRevealedScore, scoringSide } from "../canli/matchParts";
 import { PistSahnesi } from "../canli/PistSahnesi";
+import { landGap } from "../canli/sahne";
 
 const NO_LOG: string[] = [];
 const EN_GARDE_MS = 2500; // geri sayımın sonunda eskrimciler garda geçer
@@ -166,7 +167,7 @@ export function PistEkrani({ tournamentId, live, match, locale }: { tournamentId
           white={onStage ? whiteLampSide(match.log, revealed, match.aName, match.bName) : undefined}
           hitFx
           band={onStage || between ? periodBand(locale, match!.log, onStage ? revealed : match!.log.length) : undefined}
-          clock={onStage && <Sayac clock={match.clock} shown={revealed} ms={p!.animMs / Math.max(1, match.log.length - match.floor)} />}
+          clock={onStage && <Sayac clock={match.clock} shown={revealed} ms={landGap(match.log, revealed, p!.animMs / Math.max(1, match.log.length - match.floor), match, p!.looks)} />}
         />
       )}
 
