@@ -386,6 +386,24 @@ export function careerQuarter(dayIndex: number, careerStartDay: number): number 
   return 1 + quarterOf(dayIndex) - quarterOf(careerStartDay);
 }
 
+/**
+ * Her sporcunun o günkü "yaş quarter'ı": oyuncuda kariyerinin açılışından, botta dünyanın başından sayılır. Yaş gösteren HER
+ * ekran bunu kullanır; takvim tarihinden hesaplamak aynı sporcuyu iki sayfada farklı yaşta gösteriyordu.
+ */
+export async function ageQuarters(players: readonly { id: number; isAI: boolean }[], day: number): Promise<Map<number, number>> {
+  const humans = players.filter((p) => !p.isAI).map((p) => p.id);
+  const states = humans.length
+    ? await prisma.gameState.findMany({ where: { humanPlayerId: { in: humans } }, select: { humanPlayerId: true, careerStartDay: true } })
+    : [];
+  const start = new Map(states.map((s) => [s.humanPlayerId, s.careerStartDay]));
+  return new Map(
+    players.map((p) => {
+      const from = start.get(p.id);
+      return [p.id, from == null ? quarterOf(day) : careerQuarter(day, from)];
+    }),
+  );
+}
+
 async function ensureCountry(code: string, name: string): Promise<number> {
   const existing = await prisma.country.findUnique({ where: { code } });
   if (existing) return existing.id;
@@ -1728,7 +1746,7 @@ async function buildRankingView(categoryId: string, quarter: number, humanId: nu
         return continentOfCountry(code) === scope.continent;
       })
     : rows;
-  const gameDate = new Date(worldDayStartMs(serverWorldDay(), worldClockConfig()));
+  const quarters = await ageQuarters(players, serverWorldDay());
   return scoped.map((r, i) => {
     const p = byId.get(r.playerId);
     return {
@@ -1748,7 +1766,7 @@ async function buildRankingView(categoryId: string, quarter: number, humanId: nu
       position: narrowed ? i + 1 : (r.position ?? i + 1),
       isHuman: r.playerId === humanId,
       avatar: p?.avatar ?? null,
-      age: p ? computeAge(p.birthDate, gameDate) : 8,
+      age: p ? currentAge(p.birthDate, quarters.get(p.id)!) : 8,
     };
   });
 }
@@ -1794,7 +1812,7 @@ export async function getNationalTeam(categoryId: string, country?: string): Pro
     include: { skills: true },
   });
   const byId = new Map(players.map((p) => [p.id, p]));
-  const gameDate = new Date(worldDayStartMs(serverWorldDay(), worldClockConfig()));
+  const quarters = await ageQuarters(players, serverWorldDay());
   return rows.map((r, i) => {
     const p = byId.get(r.playerId);
     return {
@@ -1804,7 +1822,7 @@ export async function getNationalTeam(categoryId: string, country?: string): Pro
       position: i + 1,
       isHuman: r.playerId === human.id,
       avatar: p?.avatar ?? null,
-      age: p ? computeAge(p.birthDate, gameDate) : 8,
+      age: p ? currentAge(p.birthDate, quarters.get(p.id)!) : 8,
     };
   });
 }
@@ -1850,12 +1868,7 @@ export async function getClubRoster(): Promise<ClubRosterPlayerDTO[]> {
     },
   });
   // Yaş, profildekiyle aynı kuralla (kariyer quarter'ı) — takvim tarihinden hesaplanınca bir yaş eksik görünüyordu.
-  const today = serverWorldDay();
-  const states = await prisma.gameState.findMany({
-    where: { humanPlayerId: { in: players.map((p) => p.id) } },
-    select: { humanPlayerId: true, careerStartDay: true },
-  });
-  const startDay = new Map(states.map((s) => [s.humanPlayerId, s.careerStartDay]));
+  const quarters = await ageQuarters(players, serverWorldDay());
   const now = Date.now();
   const rows: ClubRosterPlayerDTO[] = players.map((p) => {
     const isMe = p.id === human.id;
@@ -1863,7 +1876,7 @@ export async function getClubRoster(): Promise<ClubRosterPlayerDTO[]> {
     return {
       code: p.code,
       name: `${p.firstName} ${p.lastName}`,
-      age: currentAge(p.birthDate, careerQuarter(today, startDay.get(p.id) ?? today)),
+      age: currentAge(p.birthDate, quarters.get(p.id)!),
       weapon: p.weapon,
       gender: p.gender,
       profile: p.profile,
@@ -2829,11 +2842,11 @@ export async function getCareerHistory(): Promise<CareerHistoryDTO | null> {
   const oppPlayers = await prisma.player.findMany({
     where: { id: { in: topOppIds.map(([id]) => id) } },
   });
-  const rivalGameDate = new Date(worldDayStartMs(serverWorldDay(), worldClockConfig()));
+  const quarters = await ageQuarters(oppPlayers, serverWorldDay());
   const oppInfo = new Map(
     oppPlayers.map((p) => [
       p.id,
-      { name: `${p.firstName} ${p.lastName}`, avatar: p.avatar ?? null, age: computeAge(p.birthDate, rivalGameDate) },
+      { name: `${p.firstName} ${p.lastName}`, avatar: p.avatar ?? null, age: currentAge(p.birthDate, quarters.get(p.id)!) },
     ]),
   );
   const rivals = topOppIds.map(([id, r]) => {
@@ -2930,9 +2943,9 @@ export async function getTournament(id: number): Promise<TournamentResultDTO | n
     tourn.participants.map((p) => [p.playerId, `${p.player.firstName} ${p.player.lastName}`]),
   );
   // Avatar: oyuncunun o turnuva günündeki yaşına göre portre (katılımcı player objesinden).
-  const tourDate = new Date(tourn.worldDay != null ? worldDayStartMs(tourn.worldDay, worldClockConfig()) : tourn.date.getTime());
+  const quarters = await ageQuarters(tourn.participants.map((p) => p.player), tourn.worldDay ?? serverWorldDay());
   const avatarById = new Map(
-    tourn.participants.map((p) => [p.playerId, { avatar: p.player.avatar ?? null, age: computeAge(p.player.birthDate, tourDate) }]),
+    tourn.participants.map((p) => [p.playerId, { avatar: p.player.avatar ?? null, age: currentAge(p.player.birthDate, quarters.get(p.playerId)!) }]),
   );
   const sortedParticipants = [...tourn.participants].sort(
     (a, b) => (a.finalPosition ?? 999) - (b.finalPosition ?? 999),

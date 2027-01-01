@@ -9,6 +9,11 @@ Sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 Playtest (oyun sahibi) geri bildirimlerine göre oynanış iyileştirmeleri. Ayrıntılı liste
 `docs/NOTLAR.md`.
 
+### Düzeltildi (01.01 — Yaş bazı sayfalarda farklı görünüyordu)
+- Klasman, milli takım, rakipler ve turnuva katılımcıları yaşı takvim tarihinden hesaplıyordu; aynı sporcu profilde 9, klasmanda 8
+  görünebiliyordu. Artık her ekran aynı kuralı kullanır (`ageQuarters`): yaş sezonla (Quarter) artar, kariyerin açıldığı sezondan sayılır.
+  Yalnız gösterim düzeldi; kategori, puan ve kayıtlar değişmedi. +3 test.
+
 ### Eklendi (01.01 — 2D maçta boy farkı ve kılıç numarası)
 - Sporcular 2D pistte **kendi boylarıyla** görünür (boy yaşla uzar). Kol rakibin boyuna göre yukarı ya da aşağı uzanır, mesafe de değişir;
   uç her boyda hedefe değer. Turnuva ve dostluk maçında geçerli. Maç sonucuna etkisi yoktur, yalnız görüntüdür.

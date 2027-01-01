@@ -22,7 +22,7 @@ import { createRng } from "@/engine/probability";
 import { quarterOf } from "@/engine/season";
 import type { Locale } from "@/i18n";
 import { getLocale } from "@/i18n/server";
-import { careerQuarter, currentAge, GameError, loadState, nextLedgerJson, sceneLook, snapshotCombatant, type SceneLook } from "./careerService";
+import { ageQuarters, currentAge, GameError, loadState, nextLedgerJson, sceneLook, snapshotCombatant, type SceneLook } from "./careerService";
 import { notifySoon } from "./pushService";
 import { serverWorldDay } from "./world";
 
@@ -36,21 +36,6 @@ function loadPlayer(where: { id: number } | { code: string }) {
 type FriendlyPlayer = NonNullable<Awaited<ReturnType<typeof loadPlayer>>>;
 
 const nameOf = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
-
-/** Yaşın hesaplanacağı quarter: insanda kariyer başlangıcına göre, botta dünya quarter'ı. */
-async function ageQuarters(players: readonly { id: number; isAI: boolean }[], today: number): Promise<Map<number, number>> {
-  const humans = players.filter((p) => !p.isAI).map((p) => p.id);
-  const states = humans.length
-    ? await prisma.gameState.findMany({ where: { humanPlayerId: { in: humans } }, select: { humanPlayerId: true, careerStartDay: true } })
-    : [];
-  const start = new Map(states.map((s) => [s.humanPlayerId, s.careerStartDay]));
-  return new Map(
-    players.map((p) => {
-      const from = start.get(p.id);
-      return [p.id, from == null ? quarterOf(today) : careerQuarter(today, from)];
-    }),
-  );
-}
 
 function sideOf(p: { id: number; clubId: number | null; weapon: string; birthDate: Date }, quarter: number): FriendlySide {
   return { id: p.id, clubId: p.clubId, weapon: p.weapon, ageCategory: ageToCategory(currentAge(p.birthDate, quarter)) };
